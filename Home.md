@@ -9,6 +9,8 @@ If you writing a RESTful HTML server, you can benefit from framework-specific ad
 
 At any point, you can go low-level and use supplied utilities directly:
 
-* TBD
+* *TBD*
 
 If you want to learn how some things are done do not hesitate to inspect the source code, especially the tests and utilities.
+
+Some people wonder why I didn't provide an ORM. *TBD*
