@@ -54,7 +54,7 @@ It returns a retrieved object or `undefined`.
 
 ## `async get(item, fields, params)`
 
-An alias to `getByKey()`:
+An alias for `getByKey()`:
 
 ```js
 async get(item, fields, params) {
@@ -92,10 +92,23 @@ The following arguments are expected:
 
 * `key` &mdash; an object that is used to construct a database. It identifies a database record to be updated.
 * `item` &mdash; a partial object. See below for more details.
-* `deep` &mdash; a boolean value that defines a format of a patch. If it is truthy, it means that it is a partial object and only present values should be updated. Otherwise, it is a shallow patch, which means that non-key properties are dot-separated field names or numeric index values for arrays to indicate embedded objects. Additionally, a special property `__delete` can define an array of fields using the same dot-separated notation to delete properties.
+* `deep` &mdash; a boolean value that defines a format of a patch.
+  * If it is truthy, it means that it is a partial object and only present values should be updated.
+  * Otherwise, it is a shallow patch, which means that non-key properties are dot-separated field names or numeric index values for arrays to indicate embedded objects.
+    * Additionally, a special property `__delete` can define an array of fields using the same dot-separated notation to delete properties.
 * `params` &mdash; an optional parameter for [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., a conditional expression.
 
 Nothing is returned.
+
+## ``
+
+An alias for `patchByKey()`:
+
+```js
+async patch(item, deep, params) {
+  return this.patchByKey(item, item, deep, params);
+}
+```
 
 # Static methods
 
