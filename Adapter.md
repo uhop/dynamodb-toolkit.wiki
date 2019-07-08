@@ -1,0 +1,40 @@
+This is the main file of the toolkit. It returns a constructor that creates an adapter for a DynamoDB client.
+
+# Constructor
+
+The constructor takes one mandatory argument: `options`. It is a plain object which can include the following properties:
+
+* `keyFields` &mdash; a required array of strings that lists [keys of DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html#HowItWorks.CoreComponents.PrimaryKey). Its length can be 1 or 2. The first item corresponds to a mandatory *partition key* and the second one can be an optional *sort key*.
+* `specialTypes` &mdash; an optional simple object (hash). Its keys correspond to top-level property names and values override types used to represent a value. Only two overrides are supported right now. Both are for arrays of unique elements to be represented as sets. See [DynamoDB types](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBMapper.DataTypes.html) for more details. Supported overrides:
+  * `SS` &mdash; for an array of unique strings.
+  * `NS` &mdash; for an array of unique numbers.
+
+  Both options provide for more efficiency, open a possibility of advanced operations,
+  and transparently decoded back to an (unsorted) array of unique values. The default: `{}`.
+* `projectionFieldMap` &mdash; an optional simple object (hash). Its keys correspond to top-level property names in objects we want to store and values represent property names they map to when stored. See the example above. The default: `{}`.
+* `prepare(item, isPatch, deep)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to be stored to a database. It should have all proper keys are defined, technical fields are created if any, and compound properties are assembled if any. The following arguments are provided:
+  * `item` &mdash; an object to store.
+  * `isPatch` &mdash; a boolean value. If truthy we want to process an incomplete patch object. See `patch()` below.
+  * `deep` &mdash; a boolean value. If truthy we process a deep patch. See `patch()` below for more details. This argument makes sense only when `isPatch` is truthy.
+
+  The default: an identity function which returns `item` back without any transformations.
+* `prepareKey(item, index)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to define a key for a database using an optional index. The following arguments are provided:
+  * `item` &mdash; an object to derive keys from.
+  * `index` &mdash; a string value, which defines an index we will use this key with, or a falsy value for a database.
+  The default: a function that calls `prepare()` on `item` and returns an object with only `keyFields` present in it.
+* `revive(item, fieldMap)` &mdash; a function called in a context of `Adapter`. It receives an object from a database and returns a reconstructed object. It is the opposite of `prepare()`. Usually when `item` is sent to `prepare()` which result is sent to `revive()` &mdash; it should return the same object as the original `item`. The following arguments are provided:
+  * `item` &mdash; an object retrieved from a database.
+  * `fieldMap` &mdash; an object that defines what fields we want to see in the object or a falsy value if we want to see all fields. When specified its keys correspond to properties we want to see and values should be set to `1` (one).
+  
+  The default: an identity function which returns `item` back without any transformations.
+
+
+# Methods
+
+# Static methods
+
+## `make(options)`
+
+## `adapt(options)`
+
+An alias to `make(options)`.
