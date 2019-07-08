@@ -187,6 +187,21 @@ The returned value is an object with the following properties:
 
 If no items were found or an offset exceeds a total, the method does not throw an exception but returns a result with an empty array.
 
+### `async getAllByKeys(keys, fields, params)`
+
+An asynchronous method that lists objects by explicit keys. We can restrict a set of fields we want to retrieve.
+
+The following arguments are expected:
+
+* `keys` &mdash; a required array of key objects to be retrieved.
+* `fields` &mdash; an optional argument that can be one of:
+  * a comma-separated string of field names we want to retrieve.
+  * a simple object (hash). Its keys correspond to field names we want to retrieve while its values set to `1` (one).
+  * a falsy value if we want to retrieve all fields.
+* `params` &mdash; an optional parameters for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., `ConsistentRead`.
+
+The returned value is an array of retrieved objects. **Warning:** objects can be returned in a different order and generally they do not correspond the `keys` order.
+
 # Static methods
 
 ## `make(options)`
