@@ -35,11 +35,13 @@ Additional properties which are not used by `Adapter` but could be used by other
 
 When the constructor creates an object it copies top-level properties of `options` as an overlay. That way a programmer can override existing properties and methods or define new ones.
 
-# Item level methods
+# Methods
+
+## Item level methods
 
 These methods work with individual items.
 
-## `async getByKey(key, fields, params)`
+### `async getByKey(key, fields, params)`
 
 An asynchronous method that retrieves an object by its key.
 
@@ -54,7 +56,7 @@ The following arguments are expected:
 
 It returns a retrieved object or `undefined`.
 
-## `async get(item, fields, params)`
+### `async get(item, fields, params)`
 
 An alias for `getByKey()`:
 
@@ -64,7 +66,7 @@ async get(item, fields, params) {
 }
 ```
 
-## `async post(item)`
+### `async post(item)`
 
 An asynchronous method that saves a fully defined object. It throws an exception if an object with this key already exists at a database level using an efficient mechanism of conditional writing.
 
@@ -74,7 +76,7 @@ The following arguments are expected:
 
 Nothing is returned.
 
-## `async put(item, force, params)`
+### `async put(item, force, params)`
 
 An asynchronous method that saves a fully defined object. It can throw an exception if an object with this key does not exist at a database level using an efficient mechanism of conditional writing.
 
@@ -86,7 +88,7 @@ The following arguments are expected:
 
 Nothing is returned.
 
-## `async patchByKey(key, item, deep, params)`
+### `async patchByKey(key, item, deep, params)`
 
 An asynchronous method that updates an existing object in a database using a partial object. It throws an exception if an object with this key does not exist at a database level using an efficient mechanism of conditional writing. Only supplied fields are transmitted to a database.
 
@@ -102,7 +104,7 @@ The following arguments are expected:
 
 Nothing is returned.
 
-## `async patch(item, deep, params)`
+### `async patch(item, deep, params)`
 
 An alias for `patchByKey()`:
 
@@ -112,7 +114,7 @@ async patch(item, deep, params) {
 }
 ```
 
-## `async deleteByKey(key, params)`
+### `async deleteByKey(key, params)`
 
 An asynchronous method that deletes an object from a database.
 
@@ -123,7 +125,7 @@ The following arguments are expected:
 
 Nothing is returned.
 
-## `async delete(item, params)`
+### `async delete(item, params)`
 
 An alias for `deleteByKey()`:
 
@@ -133,7 +135,7 @@ async delete(item, params) {
 }
 ```
 
-## `async cloneByKey(key, mapFn, force, params)`
+### `async cloneByKey(key, mapFn, force, params)`
 
 An asynchronous method that clones (copies) an object from a database applying a custom transformation to it. It can throw an exception if an object with such key exists in a database.
 
@@ -146,7 +148,7 @@ The following arguments are expected:
 
 It returns a truthy value when an object was copied and a falsy value if it was not found.
 
-## `async clone(item, mapFn, force, params)`
+### `async clone(item, mapFn, force, params)`
 
 An alias for `cloneByKey()`:
 
@@ -156,7 +158,34 @@ async clone(item, mapFn, force, params) {
 }
 ```
 
-# Mass level methods
+## Mass level methods
+
+These methods work with a group of objects. Usually, they are used as building blocks for high-level functionality.
+
+### `async getAllByParams(params, options, fields)`
+
+An asynchronous method that lists objects using a parameter object, which should be constructed either to list all objects in a database or applying some criteria. The result is paged and optionally we can restrict a set of fields we want to retrieve.
+
+The following arguments are expected:
+
+* `params` &mdash; a required parameter for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). Usually, it is used to select database objects using some criteria.
+* `options` &mdash; an optional object which should define the following properties:
+  * `offset` &mdash; an optional start of a page as a number. Effectively it tells how many items to skip from the beginning. The default: `0` (zero).
+  * `limit` &mdash; an optional page size as a number. The default: `10`.
+    * For security reasons, there is an upper limit on a page size, which is `100` right now.
+* `fields` &mdash; an optional argument that can be one of:
+  * a comma-separated string of field names we want to retrieve.
+  * a simple object (hash). Its keys correspond to field names we want to retrieve while its values set to `1` (one).
+  * a falsy value if we want to retrieve all fields.
+
+The returned value is an object with the following properties:
+
+* `offset` &mdash; the same as `offset` argument.
+* `limit` &mdash; the same as `limit` argument.
+* `total` &mdash; the total number of selected elements.
+* `data` &mdash; an array of items on the page.
+
+If no items were found or an offset exceeds a total, the method does not throw an exception but returns a result with an empty array.
 
 # Static methods
 
