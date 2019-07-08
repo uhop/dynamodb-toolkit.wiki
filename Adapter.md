@@ -72,6 +72,18 @@ The following arguments are expected:
 
 Nothing is returned.
 
+## `async put(item, force, params)`
+
+An asynchronous method that saves a fully defined object. It can throw an exception if an object with this key does not exist at a database level using an efficient mechanism of conditional writing.
+
+The following arguments are expected:
+
+* `item` &mdash; an object to store.
+* `force` &mdash; a boolean value that defines if we need to check the existence of an object before attempting to write it. If we want to write an object unconditionally we set this argument to a truthy value. The default: falsy.
+* `params` &mdash; an optional parameter for [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., a conditional expression.
+
+Nothing is returned.
+
 # Static methods
 
 ## `make(options)`
