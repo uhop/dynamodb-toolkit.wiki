@@ -17,10 +17,10 @@ The API cheatsheet:
       * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
   * [Mass level methods](#mass-level-methods):
     * [async getAllByParams(params, options, fields)](#async-getallbyparamsparams-options-fields)
-    * [async getAllByKeys(keys, fields, params)](#async-getallbykeyskeys-fields-params)
-    * [async putAll(items)](#async-putallitems)
     * [async deleteAllByParams(params)](#async-deleteallbyparamsparams)
     * [async cloneAllByParams(params, mapFn)](#async-cloneallbyparamsparams-mapfn)
+    * [async getAllByKeys(keys, fields, params)](#async-getallbykeyskeys-fields-params)
+    * [async putAll(items)](#async-putallitems)
 * [Static methods](#static-methods):
   * [make(options)](#makeoptions)
   * [adapt(options)](#adaptoptions)
