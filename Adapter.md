@@ -2,17 +2,28 @@ This is the main file of the toolkit. It returns a constructor that creates an a
 
 The API cheatsheet:
 
-* Item-level methods:
-  * [async get(item, fields, params)](#async-getitem-fields-params)
-    * [async getByKey(key, fields, params)](#async-getbykeykey-fields-params)
-  * [async post(item)](#async-postitem)
-  * [async put(item, force, params)](#async-putitem-force-params)
-  * [async patch(item, deep, params)](#async-patchitem-deep-params)
-    * [async patchByKey(key, item, deep, params)](#async-patchbykeykey-item-deep-params)
-  * [async delete(item, params)](#async-deleteitem-params)
-    * [async deleteByKey(key, params)](#async-deletebykeykey-params)
-  * [async clone(item, mapFn, force, params)](#async-cloneitem-mapfn-force-params)
-    * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
+* [Constructor](#constructor)
+* [Methods](#methods):
+  * [Item level methods](#item-level-methods):
+    * [async get(item, fields, params)](#async-getitem-fields-params)
+      * [async getByKey(key, fields, params)](#async-getbykeykey-fields-params)
+    * [async post(item)](#async-postitem)
+    * [async put(item, force, params)](#async-putitem-force-params)
+    * [async patch(item, deep, params)](#async-patchitem-deep-params)
+      * [async patchByKey(key, item, deep, params)](#async-patchbykeykey-item-deep-params)
+    * [async delete(item, params)](#async-deleteitem-params)
+      * [async deleteByKey(key, params)](#async-deletebykeykey-params)
+    * [async clone(item, mapFn, force, params)](#async-cloneitem-mapfn-force-params)
+      * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
+  * [Mass level methods](#mass-level-methods):
+    * [async getAllByParams(params, options, fields)](#async-getallbyparamsparams-options-fields)
+    * [async getAllByKeys(keys, fields, params)](#async-getallbykeyskeys-fields-params)
+    * [async putAll(items)](#async-putallitems)
+    * [async deleteAllByParams(params)](#async-deleteallbyparamsparams)
+    * [async cloneAllByParams(params, mapFn)](#async-cloneallbyparamsparams-mapfn)
+* [Static methods](#static-methods):
+  * [make(options)](#makeoptions)
+  * [adapt(options)](#adaptoptions)
 
 # Constructor
 
