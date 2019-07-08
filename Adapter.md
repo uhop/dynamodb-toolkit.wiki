@@ -28,8 +28,29 @@ The constructor takes one mandatory argument: `options`. It is a plain object wh
   
   The default: an identity function which returns `item` back without any transformations.
 
+Additional properties which are not used by `Adapter` but could be used by other facilities like [KoaAdapter](./KoaAdapter):
+
+* `searchable` &mdash; an optional simple object (hash) that defines what fields will be searchable by the user. Its keys correspond to top-level searchable properties while its values should be set to `1` (one). The default: none.
+* `searchablePrefix` &mdash; an optional string that defines a prefix for searchable fields. See [filtering](./filtering) for more details. The default: none.
+
+When the constructor creates an object it copies top-level properties of `options` as an overlay. That way a programmer can override existing properties and methods or define new ones.
 
 # Methods
+
+## `async getByKey(key, fields, params)`
+
+An asynchronous method that retrieves an object by its key.
+
+The following arguments are expected:
+
+* `key` &mdash; an object that is used to create a key with `prepareKey()`.
+* `fields` &mdash; an optional argument that can be one of:
+  * a comma-separated string of field names we want to retrieve.
+  * a simple object (hash). Its keys correspond to field names we want to retrieve while its values set to `1` (one).
+  * a falsy value if we want to retrieve all fields.
+* `params` &mdash; an optional parameters for [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). Usually it is used to specify some specific properties not directly related to the operation. For example: `ConsistentRead`.
+
+It returns a retrieved object or `undefined`.
 
 # Static methods
 
