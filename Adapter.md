@@ -90,7 +90,7 @@ An asynchronous method that updates an existing object in a database using a par
 
 The following arguments are expected:
 
-* `key` &mdash; an object that is used to construct a database. It identifies a database record to be updated.
+* `key` &mdash; an object that is used to construct a database key. It identifies a database record to be updated.
 * `item` &mdash; a partial object. See below for more details.
 * `deep` &mdash; a boolean value that defines a format of a patch.
   * If it is truthy, it means that it is a partial object and only present values should be updated.
@@ -100,13 +100,34 @@ The following arguments are expected:
 
 Nothing is returned.
 
-## ``
+## `async patch(item, deep, params)`
 
 An alias for `patchByKey()`:
 
 ```js
 async patch(item, deep, params) {
   return this.patchByKey(item, item, deep, params);
+}
+```
+
+## `async deleteByKey(key, params)`
+
+An asynchronous method that deletes an object from a database.
+
+The following arguments are expected:
+
+* `key` &mdash; an object that is used to construct a database key. It identifies a database record to be deleted.
+* `params` &mdash; an optional parameter for [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., a conditional expression.
+
+Nothing is returned.
+
+## `async delete(item, params)`
+
+An alias for `delete()`:
+
+```js
+async delete(item, params) {
+  return this.deleteByKey(item, params);
 }
 ```
 
