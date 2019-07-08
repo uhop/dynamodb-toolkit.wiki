@@ -35,7 +35,9 @@ Additional properties which are not used by `Adapter` but could be used by other
 
 When the constructor creates an object it copies top-level properties of `options` as an overlay. That way a programmer can override existing properties and methods or define new ones.
 
-# Methods
+# Item level methods
+
+These methods work with individual items.
 
 ## `async getByKey(key, fields, params)`
 
@@ -123,13 +125,38 @@ Nothing is returned.
 
 ## `async delete(item, params)`
 
-An alias for `delete()`:
+An alias for `deleteByKey()`:
 
 ```js
 async delete(item, params) {
   return this.deleteByKey(item, params);
 }
 ```
+
+## `async cloneByKey(key, mapFn, force, params)`
+
+An asynchronous method that clones (copies) an object from a database applying a custom transformation to it. It can throw an exception if an object with such key exists in a database.
+
+The following arguments are expected:
+
+* `key` &mdash; an object that is used to construct a database key. It identifies a database record to be cloned.
+* `mapFn` &mdash; a function that takes an object read from a database, transforms it, then saves it back as a new object.
+* `force` &mdash; a boolean value that defines if we need to check the existence of an object before attempting to write it. If we want to write an object unconditionally we set this argument to a truthy value. The default: falsy.
+* `params` &mdash; an optional parameter for [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property) and [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., a conditional expression.
+
+It returns a truthy value when an object was copied and a falsy value if it was not found.
+
+## `async clone(item, mapFn, force, params)`
+
+An alias for `cloneByKey()`:
+
+```js
+async clone(item, mapFn, force, params) {
+  return this.cloneByKey(item, mapFn, force, params);
+}
+```
+
+# Mass level methods
 
 # Static methods
 
