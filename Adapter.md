@@ -237,6 +237,14 @@ It returns a number of processed items.
 
 ## `make(options)`
 
+A factory function which creates an `Adapter` instance:
+
+```js
+static make(options) {
+  return new Adapter(options);
+}
+```
+
 ## `adapt(options)`
 
 An alias to `make(options)`.
