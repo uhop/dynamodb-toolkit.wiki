@@ -202,6 +202,37 @@ The following arguments are expected:
 
 The returned value is an array of retrieved objects. **Warning:** objects can be returned in a different order and generally they do not correspond the `keys` order.
 
+### `async putAll(items)`
+
+An asynchronous method that saves an array of fully defined objects. This operation can create new objects and overwrite silently existing ones.
+
+The following arguments are expected:
+
+* `items` &mdash; an array of objects to store.
+
+Nothing is returned.
+
+### `async deleteAllByParams(params)`
+
+An asynchronous method that deletes database objects using some criteria.
+
+The following arguments are expected:
+
+* `params` &mdash; a required parameter for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). Usually, it is used to select database objects using some criteria.
+
+It returns a number of processed items.
+
+### `async cloneAllByParams(params, mapFn)`
+
+An asynchronous method that clones/copies existing database objects using some criteria by applying a transformation function.
+
+The following arguments are expected:
+
+* `params` &mdash; a required parameter for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). Usually, it is used to select database objects using some criteria.
+* `mapFn` &mdash; a function that takes an object read from a database, transforms it, then saves it back as a new object.
+
+It returns a number of processed items.
+
 # Static methods
 
 ## `make(options)`
