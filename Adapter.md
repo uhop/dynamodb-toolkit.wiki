@@ -1,5 +1,19 @@
 This is the main file of the toolkit. It returns a constructor that creates an adapter for a DynamoDB client.
 
+The API cheatsheet:
+
+* Item-level methods:
+  * [async get(item, fields, params)](#async-getitem-fields-params)
+    * [async getByKey(key, fields, params)](#async-getbykeykey-fields-params)
+  * [async post(item)](#async-postitem)
+  * [async put(item, force, params)](#async-putitem-force-params)
+  * [async patch(item, deep, params)](#async-patchitem-deep-params)
+    * [async patchByKey(key, item, deep, params)](#async-patchbykeykey-item-deep-params)
+  * [async delete(item, params)](#async-deleteitem-params)
+    * [async deleteByKey(key, params)](#async-deletebykeykey-params)
+  * [async clone(item, mapFn, force, params)](#async-cloneitem-mapfn-force-params)
+    * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
+
 # Constructor
 
 The constructor takes one mandatory argument: `options`. It is a plain object which can include the following properties:
