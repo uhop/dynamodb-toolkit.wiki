@@ -48,9 +48,29 @@ The following arguments are expected:
   * a comma-separated string of field names we want to retrieve.
   * a simple object (hash). Its keys correspond to field names we want to retrieve while its values set to `1` (one).
   * a falsy value if we want to retrieve all fields.
-* `params` &mdash; an optional parameters for [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). Usually it is used to specify some specific properties not directly related to the operation. For example: `ConsistentRead`.
+* `params` &mdash; an optional parameters for [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). Usually it is used to specify some specific properties not directly related to the operation, e.g., `ConsistentRead`.
 
 It returns a retrieved object or `undefined`.
+
+## `async get(item, fields, params)`
+
+An alias to `getByKey()`:
+
+```js
+async get(item, fields, params) {
+  return this.getByKey(item, fields, params);
+}
+```
+
+## `async post(item)`
+
+An asynchronous method that saves a fully defined object. It throws an exception if an object with this key already exists at a database level using an efficient mechanism of conditional writing.
+
+The following arguments are expected:
+
+* `item` &mdash; an object to store.
+
+Nothing is returned.
 
 # Static methods
 
