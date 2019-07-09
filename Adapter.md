@@ -16,6 +16,7 @@ The API cheatsheet:
     * [async clone(item, mapFn, force, params)](#async-cloneitem-mapfn-force-params)
       * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
   * [Mass level methods](#mass-level-methods):
+    * [massParams(options, params)](#massparamsoptions-params)
     * [async getAllByParams(params, options, fields)](#async-getallbyparamsparams-options-fields)
     * [async deleteAllByParams(params)](#async-deleteallbyparamsparams)
     * [async cloneAllByParams(params, mapFn)](#async-cloneallbyparamsparams-mapfn)
