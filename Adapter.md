@@ -25,6 +25,34 @@ The API cheatsheet:
   * [make(options)](#makeoptions)
   * [adapt(options)](#adaptoptions)
 
+How to use (example):
+
+```js
+const AWS = require('aws-sdk');
+const Adapter = require('dynamodb-toolkit');
+
+AWS.config.update({region: 'us-east-1'});
+const client = new AWS.DynamoDB();
+
+const adapter = new Adapter({
+  client,
+  table: 'test',
+  keyFields: ['name']
+});
+
+// ...
+
+const planet = await adapter.get('Alderaan');
+await adapter.patch({name: planet.name, diameter: planet.diameter * 2});
+// ...
+await adapter.clone({name: planet.name}, planet => {
+  const newPlanet = Object.assign({}, planet);
+  planet.name = planet.name + ' Two';
+  return newPlanet;
+});
+await adapter.delete({name: planet.name});
+```
+
 # Constructor
 
 The constructor takes one mandatory argument: `options`. It is a plain object which can include the following properties:
