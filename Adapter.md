@@ -215,6 +215,20 @@ async clone(item, mapFn, force, params) {
 
 These methods work with a group of objects. Usually, they are used as building blocks for high-level functionality.
 
+### `massParams(options, params)`
+
+A helper to simplify creating a parameter object for mass operations. It can be used together with `getAllByParams()`, `deleteAllByParams()`, and `cloneAllByParams()` described below.
+
+The following arguments are expected:
+
+* `options` &mdash; a required simple object (hash) with the following optional properties:
+  * `consistent` &mdash; an optional boolean property. When truthy a [consistent read](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html) is required. The default: falsy.
+  * `filter` &mdash; an optional string property. When specified it filters database objects using a substring search of `searchable` fields using `searchablePrefix` (see above the constructor options). The default: `''` (the empty string &mdash; no filtering).
+  * `fields` &mdash; an optional string property. When specified it is assumed to be a comma-separated list of fields which should be included in a read operation. The default: `''` (the empty string &mdash; all fields are included).
+* `params` &mdash; an optional parameter object suitable for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property).
+
+It returns a parameter object suitable for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property) with proper fields specified.
+
 ### `async getAllByParams(params, options, fields)`
 
 An asynchronous method that lists objects using a parameter object, which should be constructed either to list all objects in a database or applying some criteria. The result is paged and optionally we can restrict a set of fields we want to retrieve.
