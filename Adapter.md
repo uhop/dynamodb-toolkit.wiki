@@ -16,7 +16,7 @@ The API cheatsheet:
     * [async clone(item, mapFn, force, params)](#async-cloneitem-mapfn-force-params)
       * [async cloneByKey(key, mapFn, force, params)](#async-clonebykeykey-mapfn-force-params)
   * [Mass level methods](#mass-level-methods):
-    * [massParams(options, params)](#massparamsoptions-params)
+    * [makeParams(options, project, params)](#makeparamsoptions-project-params)
     * [async getAllByParams(params, options, fields)](#async-getallbyparamsparams-options-fields)
     * [async deleteAllByParams(params)](#async-deleteallbyparamsparams)
     * [async cloneAllByParams(params, mapFn)](#async-cloneallbyparamsparams-mapfn)
@@ -216,7 +216,7 @@ async clone(item, mapFn, force, params) {
 
 These methods work with a group of objects. Usually, they are used as building blocks for high-level functionality.
 
-### `massParams(options, params)`
+### `makeParams(options, project, params)`
 
 A helper to simplify creating a parameter object for mass operations. It can be used together with `getAllByParams()`, `deleteAllByParams()`, and `cloneAllByParams()` described below.
 
@@ -224,8 +224,9 @@ The following arguments are expected:
 
 * `options` &mdash; a required simple object (hash) with the following optional properties:
   * `consistent` &mdash; an optional boolean property. When truthy a [consistent read](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html) is required. The default: falsy.
-  * `filter` &mdash; an optional string property. When specified it filters database objects using a substring search of `searchable` fields using `searchablePrefix` (see above the constructor options). The default: `''` (the empty string &mdash; no filtering).
+  * `filter` &mdash; an optional string property. It will be ignored if `project` is falsy ()see below). When specified it filters database objects using a substring search of `searchable` fields using `searchablePrefix` (see above the constructor options). The default: `''` (the empty string &mdash; no filtering).
   * `fields` &mdash; an optional string property. When specified it is assumed to be a comma-separated list of fields which should be included in a read operation. The default: `''` (the empty string &mdash; all fields are included).
+* `project` &mdash; an optional boolean value. If truthy `options.filter` (if present) will be encoded into the returned value. Otherwise it will be ignored.
 * `params` &mdash; an optional parameter object suitable for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property).
 
 It returns a parameter object suitable for [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property) with proper fields specified.
