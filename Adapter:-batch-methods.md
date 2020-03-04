@@ -1,4 +1,4 @@
-Batch methods are used to generate structures ultimately consumable by batch-related API calls:
+Batch methods are used to generate structures consumable by batch-related API calls:
 
 * [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property)
 * [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property)
