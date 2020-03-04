@@ -7,8 +7,8 @@ Batch objects are used to generate structures consumable by batch-related Dynamo
 
 They can be created by [Adapter's batch methods](./Adapter:-batch-methods) and executed with the following utilities:
 
-* [applyBatch()](Utility:-applyBatch())
-* [applyTransation()](Utility:-applyTransaction())
+* [applyBatch()](./Utility:-applyBatch())
+* [applyTransation()](./Utility:-applyTransaction())
 
 A batch object has the following properties:
 
