@@ -5,7 +5,10 @@ Batch objects are used to generate structures consumable by batch-related Dynamo
 * [transactGetItems()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactGetItems-property)
 * [transactWriteItems()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property)
 
-They can be created by [Adapter's batch methods](./Adapter) and executed with the following utilities:
+They can be created by [Adapter's batch methods](./Adapter:-batch-methods) and executed with the following utilities:
+
+* [applyBatch()](Utility:-applyBatch())
+* [applyTransation()](Utility:-applyTransaction())
 
 A batch object has the following properties:
 
