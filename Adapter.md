@@ -43,7 +43,7 @@ const adapter = new Adapter({
 
 // ...
 
-const planet = await adapter.get('Alderaan');
+const planet = await adapter.get({name: 'Alderaan'});
 await adapter.patch({name: planet.name, diameter: planet.diameter * 2});
 // ...
 await adapter.clone({name: planet.name}, planet => {
@@ -58,34 +58,51 @@ await adapter.delete({name: planet.name});
 
 The constructor takes one mandatory argument: `options`. It is a plain object which can include the following properties:
 
-* `keyFields` &mdash; a required array of strings that lists [keys of DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html#HowItWorks.CoreComponents.PrimaryKey). Its length can be 1 or 2. The first item corresponds to a mandatory *partition key* and the second one can be an optional *sort key*.
-* `specialTypes` &mdash; an optional simple object (hash). Its keys correspond to top-level property names and values override types used to represent a value. Only two overrides are supported right now. Both are for arrays of unique elements to be represented as sets. See [DynamoDB types](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBMapper.DataTypes.html) for more details. Supported overrides:
-  * `SS` &mdash; for an array of unique strings.
-  * `NS` &mdash; for an array of unique numbers.
+* Main properties used to define a database:
+  * `keyFields` &mdash; a required array of strings that lists [keys of DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html#HowItWorks.CoreComponents.PrimaryKey). Its length can be 1 or 2. The first item corresponds to a mandatory *partition key* and the second one can be an optional *sort key*.
+  * `specialTypes` &mdash; an optional simple object (hash). Its keys correspond to top-level property names and values override types used to represent a value. Only two overrides are supported right now. Both are for arrays of unique elements to be represented as sets. See [DynamoDB types](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBMapper.DataTypes.html) for more details. Supported overrides:
+    * `SS` &mdash; for an array of unique strings.
+    * `NS` &mdash; for an array of unique numbers.
 
-  Both options provide for more efficiency, open a possibility of advanced operations,
-  and transparently decoded back to an (unsorted) array of unique values. The default: `{}`.
-* `projectionFieldMap` &mdash; an optional simple object (hash). Its keys correspond to top-level property names in objects we want to store and values represent property names they map to when stored. See the example above. The default: `{}`.
-* `prepare(item, isPatch, deep)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to be stored to a database. It should have all proper keys are defined, technical fields are created if any, and compound properties are assembled if any. The following arguments are provided:
-  * `item` &mdash; an object to store.
-  * `isPatch` &mdash; a boolean value. If truthy we want to process an incomplete patch object. See `patch()` below.
-  * `deep` &mdash; a boolean value. If truthy we process a deep patch. See `patch()` below for more details. This argument makes sense only when `isPatch` is truthy.
+    Both options provide for more efficiency, open a possibility of advanced operations,
+    and transparently decoded back to an (unsorted) array of unique values. The default: `{}`.
+  * `projectionFieldMap` &mdash; an optional simple object (hash). Its keys correspond to top-level property names in objects we want to store and values represent property names they map to when stored. See the example above. The default: `{}`.
+  * `topLevelFieldMap` &mdash; a boolean value. If it is truthy (the default) a field map uses only top-level properties. Otherwise deep properties can be used as names separated by a dot.
+* Methods used to prepare objects to be serialized and deserialized:
+  * `prepare(item, isPatch, deep)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to be stored to a database. It should have all proper keys are defined, technical fields are created if any, and compound properties are assembled if any. The following arguments are provided:
+    * `item` &mdash; an object to store.
+    * `isPatch` &mdash; a boolean value. If truthy we want to process an incomplete patch object. See `patch()` below.
+    * `deep` &mdash; a boolean value. If truthy we process a deep patch. See `patch()` below for more details. This argument makes sense only when `isPatch` is truthy.
 
-  The default: an identity function which returns `item` back without any transformations.
-* `prepareKey(item, index)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to define a key for a database using an optional index. The following arguments are provided:
-  * `item` &mdash; an object to derive keys from.
-  * `index` &mdash; a string value, which defines an index we will use this key with, or a falsy value for a database.
-  The default: a function that calls `prepare()` on `item` and returns an object with only `keyFields` present in it.
-* `revive(item, fieldMap)` &mdash; a function called in a context of `Adapter`. It receives an object from a database and returns a reconstructed object. It is the opposite of `prepare()`. Usually when `item` is sent to `prepare()` which result is sent to `revive()` &mdash; it should return the same object as the original `item`. The following arguments are provided:
-  * `item` &mdash; an object retrieved from a database.
-  * `fieldMap` &mdash; an object that defines what fields we want to see in the object or a falsy value if we want to see all fields. When specified its keys correspond to properties we want to see and values should be set to `1` (one).
-  
-  The default: an identity function which returns `item` back without any transformations.
+    The default: an identity function which returns `item` back without any transformations.
+  * `prepareKey(item, index)` &mdash; a function called in a context of `Adapter`. It should return an object suitable to define a key for a database using an optional index. The following arguments are provided:
+    * `item` &mdash; an object to derive keys from.
+    * `index` &mdash; a string value, which defines an index we will use this key with, or a falsy value for a database.
 
-Additional properties which are not used by `Adapter` but could be used by other facilities like [KoaAdapter](./KoaAdapter):
+    The default: a function that calls `prepare()` on `item` and returns an object with only `keyFields` present in it.
+  * `prepareListParams(item, index)` &mdash; a function called in a context of `Adapter` it should return a parameter object used by the DynamoDB API. The following arguments are provided:
+    * `item` &mdash; an object to derive list criteria from, e.g., a parent object.
+    * `index` &mdash; an optional index for listing.
 
-* `searchable` &mdash; an optional simple object (hash) that defines what fields will be searchable by the user. Its keys correspond to top-level searchable properties while its values should be set to `1` (one). The default: none.
-* `searchablePrefix` &mdash; an optional string that defines a prefix for searchable fields. See [filtering](./filtering) for more details. The default: none.
+    The default implementation ignores arguments and always returns an empty object.
+  * `revive(item, fieldMap)` &mdash; a function called in a context of `Adapter`. It receives an object from a database and returns a reconstructed object. It is the opposite of `prepare()`. Usually when `item` is sent to `prepare()` which result is sent to `revive()` &mdash; it should return the same object as the original `item`. The following arguments are provided:
+    * `item` &mdash; an object retrieved from a database.
+    * `fieldMap` &mdash; an object that defines what fields we want to see in the object or a falsy value if we want to see all fields. When specified its keys correspond to properties we want to see and values should be set to `1` (one).
+
+    The default: an identity function which returns `item` back without any transformations.
+  * `async validateItem(item, isPatch, deep)` &mdash; an asynchronous function called in a context of `Adapter` to validate an item before writing it to a database. If it throws an exception (returns a failed promise) it means that an object is unsuitable for a database, e.g., has no mandatory fields or malformed. The following arguments are provided:
+    * `item` &mdash; an object to store.
+    * `isPatch` &mdash; a boolean value. If truthy we want to process an incomplete patch object. See `patch()` below.
+    * `deep` &mdash; a boolean value. If truthy we process a deep patch. See `patch()` below for more details. This argument makes sense only when `isPatch` is truthy.
+
+    The default: an empty function that does nothing.
+  * `async checkConsistency(batch)` &mdash; an asynchronous function called in a context of `Adapter` to generate possible consistency checks for a batch object, e.g., a parent object is present. The following arguments are provided:
+    * `batch` &mdash; a batch object to check.
+
+    The return value can be `null` (no checks), a single batch object, or an array of batch objects. Usually the return value is a "check" action. The default: a function that returns `null` unconditionally.
+* Additional properties which are not used by `Adapter` but could be used by other facilities like [KoaAdapter](./KoaAdapter):
+  * `searchable` &mdash; an optional simple object (hash) that defines what fields will be searchable by the user. Its keys correspond to top-level searchable properties while its values should be set to `1` (one). The default: none.
+  * `searchablePrefix` &mdash; an optional string that defines a prefix for searchable fields. See [filtering](./filtering) for more details. The default: none.
 
 When the constructor creates an object it copies top-level properties of `options` as an overlay. That way a programmer can override existing properties and methods or define new ones.
 
