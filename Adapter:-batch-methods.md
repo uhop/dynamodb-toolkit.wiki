@@ -20,3 +20,25 @@ This method builds a structure suitable to run checks on an object from a databa
 * `params` &mdash; a mandatory `params` object as it is defined in [transactWriteItems()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property) for `ConditionCheck`. It should be used to specify conditions, indicies, and other pertinent technical or logical parameters.
 
 The method returns a "check" [batch object](./Batch-objects) with this shape: `{action: "check", params}`.
+
+# `async makePost(item)`
+
+This method builds a structure suitable to write new object to a database. The following parameters are supported:
+
+* `item` &mdash; a mandatory object to write to a database. It should contain all necessary key properties.
+
+The method returns a "put" [batch object](./Batch-objects) with this shape: `{action: "put", params}`.
+
+The only difference between this method and `makePut()` (described next) is that `makePost()` checks that there is no existing object with the same keys &mdash; it does not allow to override an exiting object.
+
+# `async makePut(item, [force, [params]])`
+
+This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
+
+* `item` &mdash; a mandatory object to write to a database. It should contain all necessary key properties.
+* `force` &mdash; an optional boolean value. If it is falsy (the default), a check is generated to make sure that the object is already exists. If it is truthy, the object will be written to a database no matter what.
+* `params` &mdash; an optional `params` object as it is defined by [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). It can be used to specify additional conditions, indicies, and other pertinent technical or logical parameters.
+
+The method returns a "put" [batch object](./Batch-objects) with this shape: `{action: "put", params}`.
+
+Unlike `makePost()` (see above) this method can be used to write data items unconditionally overriding existing objects, if any.
