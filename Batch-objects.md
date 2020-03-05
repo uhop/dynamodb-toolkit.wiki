@@ -9,6 +9,8 @@ They can be created by [Adapter's batch methods](./Adapter:-batch-methods) and e
 
 * [applyBatch()](./Utility:-applyBatch())
 * [applyTransaction()](./Utility:-applyTransaction())
+* [getBatch()](./Utility:-getBatch())
+* [getTransaction()](./Utility:-getTransaction())
 
 A batch object has the following properties:
 
