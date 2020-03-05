@@ -1,1 +1,1 @@
-Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()) and [applyTransaction](./Utility:-applyTransaction()).
+Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()) and [applyTransaction()](./Utility:-applyTransaction()).
