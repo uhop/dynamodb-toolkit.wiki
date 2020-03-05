@@ -1,1 +1,1 @@
-TBD
+This utility is used run a batch of updates as defined in [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property). It uses [batch objects](./Batch-objects) as input and process only "put" and "delete" actions ignoring the rest. These objects can be created by `makePost()`, `makePut()` and/or `makeDelete()` of [Adapter's batch methods](./Adapter:-batch-methods) or manually.
