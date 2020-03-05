@@ -11,3 +11,12 @@ This method builds a structure suitable to read an object from a database based 
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indicies, and other pertinent technical or logical parameters.
 
 The method returns a "get" [batch object](./Batch-objects) with this shape: `{action: "get", adapter, params}`.
+
+# `async makeCheck(key, params)`
+
+This method builds a structure suitable to run checks on an object from a database based on its combination of keys. The following parameters are supported:
+
+* `key` &mdash; a mandatory object, which contains necessary keys as properties.
+* `params` &mdash; a mandatory `params` object as it is defined in [transactWriteItems()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property) for `ConditionCheck`. It should be used to specify conditions, indicies, and other pertinent technical or logical parameters.
+
+The method returns a "check" [batch object](./Batch-objects) with this shape: `{action: "check", params}`.
