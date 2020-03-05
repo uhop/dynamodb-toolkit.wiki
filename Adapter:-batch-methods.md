@@ -1,4 +1,4 @@
-Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()) and [applyTransaction()](./Utility:-applyTransaction()). The batch methods deal with individual database records.
+Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()), [applyTransaction()](./Utility:-applyTransaction()), [getBatch()](./Utility:-getBatch()), and [getTransaction()](./Utility:-getTransaction()). The batch methods deal with individual database records.
 
 # `async makeGet(key, [fields, [params]])`
 
