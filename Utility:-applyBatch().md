@@ -9,7 +9,7 @@ The utility as an asynchronous function, which takes a variable number of parame
 const applyBatch = async (client, ...requests) { /*...*/ };
 ```
 
-It can be included like this:
+It can be included like that:
 
 ```js
 const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
@@ -17,17 +17,17 @@ const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
 
 # Arguments
 
-The first argument is mandatory and it should be a client object to process a batch. It can be `client` property of [Adapter](./Adapter) or it can be created manually:
+The first argument is mandatory and it should be a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
 
-```js
-const AWS = require('aws-sdk');
-const client = new AWS.DynamoDB();
-```
+All other arguments are batch requests, which can be one of these:
 
-Or using a helper function [createClient()](./Utility:-createClient()):
+* `null` &mdash; ignored.
+* [Batch object](./Batch-objects) &mdash; an individual request.
+* Array of [batch objects](./Batch-objects) &mdash; all of them will be run.
+  * `null` items will be safely ignored.
 
-```js
-const createClient = require('dynamodb-toolkit/utils/applyBatch');
-const AWS = require('aws-sdk');
-const client = new AWS.DynamoDB();
-```
+Only "put" and "delete" actions are included for processing.
+
+# Behavior
+
+The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise it fails with an underlying AWS error.
