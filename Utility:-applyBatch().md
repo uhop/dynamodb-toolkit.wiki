@@ -36,4 +36,4 @@ The function filters and unpacks all batch objects skipping `null`s, and forms a
 
 If it fails, successfully finished individual items will be committed to a database. If you want a transactional behavior (all or nothing), or more advanced actions like "check" or "patch" consider [applyTransaction()](./Utility:-applyTransaction()).
 
-Internally it is based on [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property) with an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm as defined by [backoff()](./Utility:-backoff()).
+Internally it is based on [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property) with an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm as defined by [backoff()](./Utility:-backoff()) and all `params` properties of actions are subject to restrictions described in the documentation for that method.
