@@ -6,32 +6,25 @@ The utility is a generator function, which takes several parameters:
 
 ```js
 // signature
-const applyBatch = async (client, ...requests) { /*...*/ };
+const backoff = function*(from = 50, to = 60000, finite = false) { /*...*/ };
 ```
 
 It can be included like that:
 
 ```js
-const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
+const backoff = require('dynamodb-toolkit/utils/backoff');
 ```
 
 # Arguments
 
-The first argument is mandatory and it should be a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
+All arguments are optional:
 
-All other arguments are batch requests, which can be one of these:
-
-* `null` &mdash; ignored.
-* [Batch object](./Batch-objects) &mdash; an individual request.
-* Array of [batch objects](./Batch-objects) &mdash; all of them will be run.
-  * `null` items will be safely ignored.
-
-Only "put" and "delete" actions are included for processing.
+* `from` &mdash; the minimal delay in milliseconds to generate. The default: 50.
+* `to` &mdash; the maximum delay in milliseconds to generate. The default: 60000.
+* `finite` &mdash; a boolean flag to stop generating values after we reached the largest delay. If it is truthy the generation stops. Otherwise, the generator will produce delay values based on the biggest number indefinitely. The default: `false`.
 
 # Behavior
 
-The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise it fails with an underlying AWS error.
+Using the exponential algorithm the function generates a series of values starting with `from`. Each next value is twice bigger than the previous one until `to` is reached. Every generated value is passed through a jitter function based on [random()](./Utilities:-random()) then returned to a caller.
 
-If it fails, successfully finished individual items will be committed to a database. If you want a transactional behavior (all or nothing), or more advanced actions like "check" or "patch" consider [applyTransaction()](./Utility:-applyTransaction()).
-
-Internally it is based on [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property) with an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm as defined by [backoff()](./Utility:-backoff()) and all `params` properties of actions are subject to restrictions described in the documentation for that method.
+The function can be used to organize possible loops when an underlying AWS DynamoDB operation cannot be performed right away. It is used in [getBatch()](./Utility:-getBatch()) (based on [batchGet()](./Utility:-batchGet())) and [applyBatch()](./Utility:-applyBatch()) (based on [batchWrite()](./Utility:-batchWrite())).
