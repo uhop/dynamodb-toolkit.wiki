@@ -4,7 +4,7 @@ If you want to read multiple objects consider [getBatch()](./Utility:-getBatch()
 
 # How to use
 
-The utility as an asynchronous function, which takes a variable number of parameters:
+The utility is an asynchronous function, which takes a variable number of parameters:
 
 ```js
 // signature
