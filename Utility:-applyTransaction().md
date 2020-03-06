@@ -1,4 +1,4 @@
-This utility is used to run a batch of updates as defined in [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property). It uses [batch objects](./Batch-objects) as input and process only "put" and "delete" actions ignoring the rest. These objects can be created by `makePost()`, `makePut()` and/or `makeDelete()` of [Adapter's batch methods](./Adapter:-batch-methods) or manually.
+This utility is used to run a batch of updates as defined in [transactWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property). It uses [batch objects](./Batch-objects) as input and can process "check", "put", "patch", and "delete" actions ignoring the rest ("get" actions). These objects can be created by `makeCheck()`, `makePost()`, `makePut()`, `makePatch()`, and/or `makeDelete()` of [Adapter's batch methods](./Adapter:-batch-methods) or manually.
 
 If you want to read multiple objects consider [getBatch()](./Utility:-getBatch()) or [getTransaction()](./Utility:-getTransaction()).
 
@@ -8,13 +8,13 @@ The utility as an asynchronous function, which takes a variable number of parame
 
 ```js
 // signature
-const applyBatch = async (client, ...requests) { /*...*/ };
+const applyTransaction = async (client, ...requests) { /*...*/ };
 ```
 
 It can be included like that:
 
 ```js
-const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
+const applyTransaction = require('dynamodb-toolkit/utils/applyTransaction');
 ```
 
 # Arguments
@@ -28,12 +28,16 @@ All other arguments are batch requests, which can be one of these:
 * Array of [batch objects](./Batch-objects) &mdash; all of them will be run.
   * `null` items will be safely ignored.
 
-Only "put" and "delete" actions are included for processing.
+Almost all actions ("check", "put", "patch", "delete", but not "get") are included for processing.
 
 # Behavior
 
-The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise it fails with an underlying AWS error.
+The function filters and unpacks all batch objects skipping `null`s, and forms a transaction. It is up to a developer not to exceed a size of the transaction (currently up to 25 actions).
 
-If it fails, successfully finished individual items will be committed to a database. If you want a transactional behavior (all or nothing), or more advanced actions like "check" or "patch" consider [applyTransaction()](./Utility:-applyTransaction()).
+All actions are applied sequentially. If any of actions fails the whole transaction is rejected and the function fails with an underlying AWS error. Otherwise, all actions are written to a database and the function returns a number of successful actions.
 
-Internally it is based on [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property) with an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm.
+Using a "patch" action it is possible to reduce significantly the amount of data transferred to a database. Using a "check" action checks of preconditions can be done before doing any modifications: existence of related objects (e.g., parents), certain property values (e.g., a read-only flag), and so on. The transactional nature allows to make multiple modifications to different database records as a whole without introducing data inconsistencies.
+
+If you do not want a transactional behavior (all or nothing), and don't use advanced actions like "check" or "patch" consider more efficient [applyBatch()](./Utility:-applyBatch()).
+
+Internally it is based on [transactWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property) and all `params` properties of actions are subject to restrictions described in the documentation for that method.
