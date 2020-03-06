@@ -15,6 +15,28 @@ It can be included like that:
 const backoff = require('dynamodb-toolkit/utils/backoff');
 ```
 
+Example:
+
+```js
+const backoff = require('dynamodb-toolkit/utils/backoff');
+const sleep = require('dynamodb-toolkit/utils/sleep');
+
+const batchWrite = async (client, params) => {
+  for (const delay of backoff()) { // generate delays
+    try {
+      const data = await client.batchWriteItem(params).promise();
+      if (!Object.keys(data.UnprocessedItems).length) break;
+      params = {RequestItems: data.UnprocessedItems};
+    } catch (error) {
+      if (error.code !== 'ProvisionedThroughputExceededException') {
+        throw error;
+      }
+    }
+    await sleep(delay); // delay if we still have unfinished business
+  }
+};
+```
+
 # Arguments
 
 All arguments are optional:
