@@ -1,12 +1,12 @@
-This utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using xxx.
+This utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using [backoff()][./Utility:-backoff()) and [sleep()](./Utility:-sleep()).
 
 # How to use
 
-The utility is an asynchronous function, which takes a variable number of parameters:
+The utility is an asynchronous function, which takes two mandatory parameters:
 
 ```js
 // signature
-const applyBatch = async (client, ...requests) { /*...*/ };
+const batchGet = async (client, params) => { /*...*/ };
 ```
 
 It can be included like that:
