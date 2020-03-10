@@ -1,4 +1,4 @@
-This low-level utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using [backoff()][./Utility:-backoff()) and [sleep()](./Utility:-sleep()).
+This low-level utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using [backoff()](./Utility:-backoff()) and [sleep()](./Utility:-sleep()).
 
 In most cases you may prefer to use the more high-level utility [getBatch()](./Utility:-getBatch()).
 
