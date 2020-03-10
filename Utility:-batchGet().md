@@ -1,4 +1,6 @@
-This utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using [backoff()][./Utility:-backoff()) and [sleep()](./Utility:-sleep()).
+This low-level utility is a thin wrapper for [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property). It implements retries using [backoff()][./Utility:-backoff()) and [sleep()](./Utility:-sleep()).
+
+In most cases you may prefer to use the more high-level utility [getBatch()](./Utility:-getBatch()).
 
 # How to use
 
@@ -12,38 +14,35 @@ const batchGet = async (client, params) => { /*...*/ };
 It can be included like that:
 
 ```js
-const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
+const batchGet = require('dynamodb-toolkit/utils/batchGet');
 ```
 
-Example (remove all existing children and create three predefined ones):
+Example (read objects by keys):
 
 ```js
-await applyBatch(
+await batchGet(
   adapter.client,
-  ...childrenKeys.map(key => adapter.makeDelete(key)),
-  adapter.makePost(child1),
-  adapter.makePost(child2),
-  adapter.makePost(child3)
+  {
+    [adapter.tableName]: {
+      Keys: keys.map(key => adapter.toDynamoKey(key)),
+      ProjectionExpression: 'AlbumTitle,AlbumYear'
+    }
+  }
 );
 ```
 
 # Arguments
 
-The first argument is mandatory and it should be a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
+Both arguments are mandatory:
 
-All other arguments are batch requests, which can be one of these:
-
-* `null` &mdash; ignored.
-* [Batch object](./Batch-objects) &mdash; an individual request.
-* Array of [batch objects](./Batch-objects) &mdash; all of them will be run.
-  * `null` items will be safely ignored.
-
-Only "put" and "delete" actions are included for processing.
+* `client` &mdash; a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
+* `params` &mdash; an object described in [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property).
 
 # Behavior
 
-The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise it fails with an underlying AWS error.
+This function returns an object organized as follows:
 
-If it fails, successfully finished individual items will be committed to a database. If you want a transactional behavior (all or nothing), or more advanced actions like "check" or "patch" consider [applyTransaction()](./Utility:-applyTransaction()). Otherwise, `applyBatch()` is more efficient because it can run multiple actions in parallel and out of order.
+* Its properties are names of tables used to read requested objects &mdash; the same way as `params` above.
+* Values of those properties are arrays of read items.
 
-Internally it is based on [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property) with an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm as defined by [backoff()](./Utility:-backoff()) and all `params` properties of actions are subject to restrictions described in the documentation for that method.
+**Warning:** the order of items is not guaranteed. Items' order is essentially random and do not correspond to the order of `Keys` in `params`. A developer should match returned items by keys.
