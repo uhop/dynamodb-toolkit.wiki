@@ -22,10 +22,10 @@ Example (remove all existing children and create three predefined ones):
 ```js
 await applyBatch(
   adapter.client,
-  ...childrenKeys.map(key => adapter.makeDelete(key)),
-  adapter.makePost(child1),
-  adapter.makePost(child2),
-  adapter.makePost(child3)
+  ...await Promise.all(childrenKeys.map(key => adapter.makeDelete(key))),
+  await adapter.makePost(child1),
+  await adapter.makePost(child2),
+  await adapter.makePost(child3)
 );
 ```
 
