@@ -23,9 +23,11 @@ Example (delete a child and overwrite a parent):
 await batchWrite(
   adapter.client,
   {
-    [adapter.tableName]: {
-      Keys: keys.map(key => adapter.toDynamoKey(key)),
-      ProjectionExpression: 'AlbumTitle,AlbumYear'
+    RequestItems: {
+      [adapter.tableName]: [
+        {DeleteRequest: {Key:  adapter.toDynamoKey(childKey)}},
+        {PutRequest:    {Item: adapter.toDynamo(newParentItem)}}
+      ]
     }
   }
 );
@@ -36,13 +38,8 @@ await batchWrite(
 Both arguments are mandatory:
 
 * `client` &mdash; a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
-* `params` &mdash; an object described in [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property).
+* `params` &mdash; an object described in [batchWriteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchWriteItem-property).
 
 # Behavior
 
-This function returns an object organized as follows:
-
-* Its properties are names of tables used to read requested objects &mdash; the same way as `params` above.
-* Values of those properties are arrays of read items.
-
-**Warning:** the order of items is not guaranteed. Items' order is essentially random and do not correspond to the order of `Keys` in `params`. A developer should match returned items by keys.
+This asynchronous function returns nothing.
