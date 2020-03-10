@@ -8,7 +8,7 @@ The utility is an asynchronous function, which takes a variable number of parame
 
 ```js
 // signature
-const applyTransaction = async (client, ...requests) { /*...*/ };
+const applyTransaction = async (client, ...requests) => { /*...*/ };
 ```
 
 It can be included like that:
