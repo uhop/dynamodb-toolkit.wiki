@@ -23,7 +23,7 @@ Example (modify name only if its parent has "readOnly" set to false):
 applyTransaction(
   adapter.client,
   adapter.makeCheck(parentKey, {
-    ConditionExpression: '#ro = :f)',
+    ConditionExpression: '#ro = :f',
     ExpressionAttributeNames: {'#ro': 'readOnly'},
     ExpressionAttributeValues: {':f': {BOOL: false}}
   }),
