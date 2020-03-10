@@ -29,22 +29,18 @@ const n3 = randomRange(10, 20);
 
 # `random(n, offset = 0)`
 
+The function returns a random number from `0` to `n-1` with equal probability within this range. Optionally it can be shifted by an offset.
+
 ## Arguments
 
-All arguments are optional:
-
-* `from` &mdash; the minimal delay in milliseconds to generate. The default: 50.
-* `to` &mdash; the maximum delay in milliseconds to generate. The default: 60000.
-* `finite` &mdash; a boolean flag to stop generating values after we reached the largest delay. If it is truthy the generation stops. Otherwise, the generator will produce delay values based on the biggest number indefinitely. The default: `false`.
-
-## Behavior
-
-Using the exponential algorithm the function generates a series of values starting with `from`. Each next value is twice bigger than the previous one until `to` is reached. Every generated value is passed through a jitter function based on [random()](./Utility:-random()) then returned to a caller.
-
-The function can be used to organize possible loops when an underlying AWS DynamoDB operation cannot be performed right away. It is used in [getBatch()](./Utility:-getBatch()) (based on [batchGet()](./Utility:-batchGet())) and [applyBatch()](./Utility:-applyBatch()) (based on [batchWrite()](./Utility:-batchWrite())).
+* `n` &mdash; a positive integer number, which defines the upper limit of a range. All generated numbers will be smaller than that.
+* `offset` &mdash; an optional number that serves as bias. The result of a random generator will be shifted by that value. The default: 0.
 
 # `randomRange(from, to)`
 
+The function returns a random number from `from` to `to-1` with equal probability within this range.
+
 ## Arguments
 
-## Behavior
+* `from` &mdash; a non-negative integer number, which defines the lower limit of a range. All generated numbers will be greater or equal to that.
+* `to` &mdash; a positive integer number, which defines the upper limit of a range. All generated numbers will be smaller than that.
