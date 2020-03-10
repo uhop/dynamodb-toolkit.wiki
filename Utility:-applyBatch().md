@@ -17,6 +17,18 @@ It can be included like that:
 const applyBatch = require('dynamodb-toolkit/utils/applyBatch');
 ```
 
+Example (remove all existing children and create three predefined ones):
+
+```js
+await applyBatch(
+  adapter.client,
+  ...childrenKeys.map(key => adapter.makeDelete(key)),
+  adapter.makePost(child1),
+  adapter.makePost(child2),
+  adapter.makePost(child3)
+);
+```
+
 # Arguments
 
 The first argument is mandatory and it should be a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
