@@ -17,6 +17,20 @@ It can be included like that:
 const applyTransaction = require('dynamodb-toolkit/utils/applyTransaction');
 ```
 
+Example (modify name only if its parent has "readOnly" set to false):
+
+```js
+applyTransaction(
+  adapter.client,
+  adapter.makeCheck(parentKey, {
+    ConditionExpression: '#ro = :f)',
+    ExpressionAttributeNames: {'#ro': 'readOnly'},
+    ExpressionAttributeValues: {':f': {BOOL: false}}
+  }),
+  adapter.makePatch(childKey, {name: 'abc'})
+);
+```
+
 # Arguments
 
 The first argument is mandatory and it should be a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
