@@ -8,7 +8,7 @@ The utility is an asynchronous function, which takes a variable number of parame
 
 ```js
 // signature
-const applyBatch = async (client, ...requests) { /*...*/ };
+const applyBatch = async (client, ...requests) => { /*...*/ };
 ```
 
 It can be included like that:
