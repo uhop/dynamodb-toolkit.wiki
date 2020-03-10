@@ -22,12 +22,12 @@ Example (modify name only if its parent has "readOnly" set to false):
 ```js
 applyTransaction(
   adapter.client,
-  adapter.makeCheck(parentKey, {
+  await adapter.makeCheck(parentKey, {
     ConditionExpression: '#ro = :f',
     ExpressionAttributeNames: {'#ro': 'readOnly'},
     ExpressionAttributeValues: {':f': {BOOL: false}}
   }),
-  adapter.makePatch(childKey, {name: 'abc'})
+  await adapter.makePatch(childKey, {name: 'abc'})
 );
 ```
 
