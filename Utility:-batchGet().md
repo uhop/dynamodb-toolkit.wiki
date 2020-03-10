@@ -23,9 +23,11 @@ Example (read objects by keys):
 await batchGet(
   adapter.client,
   {
-    [adapter.tableName]: {
-      Keys: keys.map(key => adapter.toDynamoKey(key)),
-      ProjectionExpression: 'AlbumTitle,AlbumYear'
+    RequestItems: {
+      [adapter.tableName]: {
+        Keys: keys.map(key => adapter.toDynamoKey(key)),
+        ProjectionExpression: 'AlbumTitle,AlbumYear'
+      }
     }
   }
 );
@@ -42,7 +44,7 @@ Both arguments are mandatory:
 
 This function returns an object organized as follows:
 
-* Its properties are names of tables used to read requested objects &mdash; the same way as `params` above.
+* Its properties are names of tables used to read requested objects &mdash; the same way as `RequestItems` in  `params` above.
 * Values of those properties are arrays of read items.
 
 **Warning:** the order of items is not guaranteed. Items' order is essentially random and do not correspond to the order of `Keys` in `params`. A developer should match returned items by keys.
