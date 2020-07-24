@@ -1,9 +1,9 @@
 Individual methods are building blocks or a REST-like API, which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
 
-* [`async getByKey(key [, fields [, params [, returnRaw]]])`](#)
-* [`async get(key [, fields [, params [, returnRaw]]])`](#)
-* [`async post(item)`](#)
-* [`async put(item [, force [, params]])`](#)
+* [`async getByKey(key [, fields [, params [, returnRaw]]])`](#async-getbykeykey--fields--params--returnraw)
+* [`async get(key [, fields [, params [, returnRaw]]])`](#async-getkey--fields--params--returnraw)
+* [`async post(item)`](#async-postitem)
+* [`async put(item [, force [, params]])`](#async-putitem--force--params)
 * [`async deleteByKey(key [, params])`](#)
 * [`async delete(key [, params])`](#)
 * [`async patchByKey(key, item [, force [, params]])`](#)
@@ -48,6 +48,20 @@ This method updates an existing object in a database. The following parameters a
 
 Unlike `post()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
 
+### `async deleteByKey(key [, params])`
+
+This method deletes an object from a database based on its combination of keys. The following parameters are supported:
+
+* `key` &mdash; a required object, which contains necessary keys as properties.
+* `params` &mdash; an optional `params` object as it is defined by [deleteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#deleteItem-property). It can be used to specify conditions, indices, and other pertinent technical or logical parameters.
+
+### `async delete(key [, params])`
+
+This method calls `deleteByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
+
+* As a handy alias.
+* To be overridden separately if required.
+
 # `async makePatch(key, item, [deep, [params]])`
 
 This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
@@ -58,12 +72,3 @@ This method builds a structure suitable to replace an existing object in a datab
 * `params` &mdash; an optional `params` object as it is defined by [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
 The method returns a "patch" [batch object](./Batch-objects) with this shape: `{action: "patch", params}`.
-
-# `async makeDelete(key, [params])`
-
-This method builds a structure suitable to delete an object from a database based on its combination of keys. The following parameters are supported:
-
-* `key` &mdash; a required object, which contains necessary keys as properties.
-* `params` &mdash; a required `params` object as it is defined by [deleteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#deleteItem-property). It can be used to specify conditions, indices, and other pertinent technical or logical parameters.
-
-The method returns a "delete" [batch object](./Batch-objects) with this shape: `{action: "delete", params}`.
