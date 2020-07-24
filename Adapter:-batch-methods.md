@@ -4,7 +4,7 @@ Batch methods are used to generate [batch objects](./Batch-objects), which are u
 * [`async makeCheck(key, params)`](#async-makecheckkey-params)
 * [`async makePost(item)`](#async-makepostitem)
 * [`async makePut(item [, force [, params]])`](#async-makeputitem--force--params)
-* [`async makePatch(key, item [, params])`](#async-makepatchkey-item--deep--params)
+* [`async makePatch(key, item [, params])`](#async-makepatchkey-item--params)
 * [`async makeDelete(key [, params])`](#async-makedeletekey--params)
 
 ### `async makeGet(key [, fields [, params]])`
