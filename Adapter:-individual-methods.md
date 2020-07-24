@@ -6,8 +6,8 @@ Individual methods are building blocks or a REST-like API, which manipulate indi
 * [`async put(item [, force [, params]])`](#async-putitem--force--params)
 * [`async deleteByKey(key [, params])`](#async-deletebykeykey--params)
 * [`async delete(key [, params])`](#async-deletekey--params)
-* [`async patchByKey(key, item [, params])`](#)
-* [`async patch(item [, params])`](#)
+* [`async patchByKey(key, item [, params])`](#async-patchbykeykey-item--params)
+* [`async patch(item [, params])`](#async-patchitem--params)
 * [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#)
 * [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#)
 
@@ -20,6 +20,10 @@ This method retrieves an object by its key. The following parameters are support
   * String with comma-separated field names.
   * Array of field names as strings.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas).
+  * If it is `"db-raw"`, an object will be returned in the so-called [database format](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Programming.LowLevelAPI.html). In most cases, data in this format is used, when you want to write it right back without many modifications and want to save on conversions.
+  * If it is `"raw"`, an object will be converted from the database format, but not "revived" (see: [Adapter: settings](./Adapter:-settings)). Again, usually, it is used when data is going to updated only slightly and written back to a database.
+  * Otherwise, it is will be converted to the user-space object.
 
 The method returns a requested object or `undefined` if it was not found.
 
