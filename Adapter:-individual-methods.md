@@ -1,0 +1,69 @@
+Individual methods are building blocks or a REST-like API, which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
+
+* [`async getByKey(key [, fields [, params [, returnRaw]]])`](#)
+* [`async get(key [, fields [, params [, returnRaw]]])`](#)
+* [`async post(item)`](#)
+* [`async put(item [, force [, params]])`](#)
+* [`async deleteByKey(key [, params])`](#)
+* [`async delete(key [, params])`](#)
+* [`async patchByKey(key, item [, force [, params]])`](#)
+* [`async patch(item [, params])`](#)
+* [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#)
+* [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#)
+
+### `async getByKey(key [, fields [, params [, returnRaw]]])`
+
+This method retrieves an object by its key. The following parameters are supported:
+
+* `key` &mdash; a required object, which contains necessary keys as properties.
+* `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database. If it is falsy, all non-technical fields will be retrieved. Otherwise, it can be one of two:
+  * String with comma-separated field names.
+  * Array of field names as strings.
+* `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+
+The method returns a requested object or `undefined` if it was not found.
+
+### `async get(key [, fields [, params [, returnRaw]]])`
+
+This method calls `getByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
+
+* As a handy alias.
+* To be overridden separately if required.
+
+### `async post(item)`
+
+This method writes a new object to a database. The following parameters are supported:
+
+* `item` &mdash; a required object to write to a database. It should contain all the necessary key properties.
+
+The only difference between this method and `put()` (described below) is that `post()` checks that there is no existing object with the same keys &mdash; it does not allow to override an exiting object and fails.
+
+### `async put(item [, force [, params]])`
+
+This method updates an existing object in a database. The following parameters are supported:
+
+* `item` &mdash; a required object to write to a database. It should contain all the necessary key properties.
+* `force` &mdash; an optional boolean value. If it is falsy (the default), a check is generated to make sure that the object already exists. If it is truthy, the object will be written to a database no matter what.
+* `params` &mdash; an optional `params` object as it is defined by [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+
+Unlike `post()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
+
+# `async makePatch(key, item, [deep, [params]])`
+
+This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
+
+* `key` &mdash; a required object, which contains necessary keys as properties.
+* `item` &mdash; a required [patch object](./Patch-formats) to update fields of an existing object in a database.
+* `deep` &mdash; an optional boolean value. If it is falsy (the default), a so-called "flat" patch format is expected. If it is truthy, a so-called "deep" patch format is expected. See [patch formats](./Patch-formats) for more details.
+* `params` &mdash; an optional `params` object as it is defined by [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+
+The method returns a "patch" [batch object](./Batch-objects) with this shape: `{action: "patch", params}`.
+
+# `async makeDelete(key, [params])`
+
+This method builds a structure suitable to delete an object from a database based on its combination of keys. The following parameters are supported:
+
+* `key` &mdash; a required object, which contains necessary keys as properties.
+* `params` &mdash; a required `params` object as it is defined by [deleteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#deleteItem-property). It can be used to specify conditions, indices, and other pertinent technical or logical parameters.
+
+The method returns a "delete" [batch object](./Batch-objects) with this shape: `{action: "delete", params}`.
