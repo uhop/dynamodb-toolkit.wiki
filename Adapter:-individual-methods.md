@@ -80,3 +80,14 @@ This method calls `patchByKey()` to do its job passing `item` as `key` as well. 
 
 * As a handy alias.
 * To be overridden separately if required.
+
+### `async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`
+
+TBD
+
+### `async clone(item, mapFn [, force [, params [, returnRaw]]])`
+
+This method calls `cloneByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
+
+* As a handy alias.
+* To be overridden separately if required.
