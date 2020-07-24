@@ -6,7 +6,7 @@ Individual methods are building blocks or a REST-like API, which manipulate indi
 * [`async put(item [, force [, params]])`](#async-putitem--force--params)
 * [`async deleteByKey(key [, params])`](#async-deletebykeykey--params)
 * [`async delete(key [, params])`](#async-deletekey--params)
-* [`async patchByKey(key, item [, force [, params]])`](#)
+* [`async patchByKey(key, item [, params])`](#)
 * [`async patch(item [, params])`](#)
 * [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#)
 * [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#)
@@ -40,7 +40,7 @@ The only difference between this method and `put()` (described below) is that `p
 
 ### `async put(item [, force [, params]])`
 
-This method updates an existing object in a database. The following parameters are supported:
+This method replaces an existing object in a database. The following parameters are supported:
 
 * `item` &mdash; a required object to write to a database. It should contain all the necessary key properties.
 * `force` &mdash; an optional boolean value. If it is falsy (the default), a check is generated to make sure that the object already exists. If it is truthy, the object will be written to a database no matter what.
@@ -62,13 +62,17 @@ This method calls `deleteByKey()` to do its job. It has exactly the same behavio
 * As a handy alias.
 * To be overridden separately if required.
 
-# `async makePatch(key, item, [deep, [params]])`
+### `async patchByKey(key, item [, params])`
 
-This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
+This method partially updates an existing object in a database. The following parameters are supported:
 
 * `key` &mdash; a required object, which contains necessary keys as properties.
 * `item` &mdash; a required [patch object](./Patch-formats) to update fields of an existing object in a database.
-* `deep` &mdash; an optional boolean value. If it is falsy (the default), a so-called "flat" patch format is expected. If it is truthy, a so-called "deep" patch format is expected. See [patch formats](./Patch-formats) for more details.
 * `params` &mdash; an optional `params` object as it is defined by [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
-The method returns a "patch" [batch object](./Batch-objects) with this shape: `{action: "patch", params}`.
+### `async patch(item [, params])`
+
+This method calls `patchByKey()` to do its job passing `item` as `key` as well. It has exactly the same behavior. It is defined for two reasons:
+
+* As a handy alias.
+* To be overridden separately if required.
