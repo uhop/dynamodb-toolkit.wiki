@@ -8,8 +8,8 @@ Individual methods are building blocks or a REST-like API, which manipulate indi
 * [`async delete(key [, params])`](#async-deletekey--params)
 * [`async patchByKey(key, item [, params])`](#async-patchbykeykey-item--params)
 * [`async patch(item [, params])`](#async-patchitem--params)
-* [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#)
-* [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#)
+* [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#async-clonebykeykey-mapfn--force--params--returnraw)
+* [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#async-cloneitem-mapfn--force--params--returnraw)
 
 ### `async getByKey(key [, fields [, params [, returnRaw]]])`
 
