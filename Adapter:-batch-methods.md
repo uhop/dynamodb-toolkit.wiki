@@ -1,11 +1,11 @@
 Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()), [applyTransaction()](./Utility:-applyTransaction()), [getBatch()](./Utility:-getBatch()), and [getTransaction()](./Utility:-getTransaction()). The batch methods deal with individual database records and return a built batch object.
 
-* [`async makeGet(key [, fields [, params]])`](#async-makegetkey-fields-params)
+* [`async makeGet(key [, fields [, params]])`](#async-makegetkey--fields--params)
 * [`async makeCheck(key, params)`](#async-makecheckkey-params)
 * [`async makePost(item)`](#async-makepostitem)
-* [`async makePut(item [, force [, params]])`](#async-makeputitem-force-params)
-* [`async makePatch(key, item [, deep [, params]])`](#async-makepatchkey-item-deep-params)
-* [`async makeDelete(key [, params])`](#async-makedeletekey-params)
+* [`async makePut(item [, force [, params]])`](#async-makeputitem--force--params)
+* [`async makePatch(key, item [, deep [, params]])`](#async-makepatchkey-item--deep--params)
+* [`async makeDelete(key [, params])`](#async-makedeletekey--params)
 
 ### `async makeGet(key [, fields [, params]])`
 
