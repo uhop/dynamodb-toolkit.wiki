@@ -4,7 +4,7 @@ Batch methods are used to generate [batch objects](./Batch-objects), which are u
 * [`async makeCheck(key, params)`](#async-makecheckkey-params)
 * [`async makePost(item)`](#async-makepostitem)
 * [`async makePut(item [, force [, params]])`](#async-makeputitem--force--params)
-* [`async makePatch(key, item [, deep [, params]])`](#async-makepatchkey-item--deep--params)
+* [`async makePatch(key, item [, params])`](#async-makepatchkey-item--deep--params)
 * [`async makeDelete(key [, params])`](#async-makedeletekey--params)
 
 ### `async makeGet(key [, fields [, params]])`
@@ -50,13 +50,12 @@ The method returns a "put" [batch object](./Batch-objects) with this shape: `{ac
 
 Unlike `makePost()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
 
-### `async makePatch(key, item [, deep [, params]])`
+### `async makePatch(key, item [, params])`
 
 This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
 
 * `key` &mdash; a required object, which contains necessary keys as properties.
 * `item` &mdash; a required [patch object](./Patch-formats) to update fields of an existing object in a database.
-* `deep` &mdash; an optional boolean value. If it is falsy (the default), a so-called "flat" patch format is expected. If it is truthy, a so-called "deep" patch format is expected. See [patch formats](./Patch-formats) for more details.
 * `params` &mdash; an optional `params` object as it is defined by [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
 The method returns a "patch" [batch object](./Batch-objects) with this shape: `{action: "patch", params}`.
