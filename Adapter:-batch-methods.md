@@ -7,7 +7,7 @@ Batch methods are used to generate [batch objects](./Batch-objects), which are u
 * [`async makePatch(key, item, [deep, [params]])`](#async-makepatchkey-item-deep-params)
 * [`async makeDelete(key, [params])`](#async-makedeletekey-params)
 
-# `async makeGet(key, [fields, [params]])`
+### `async makeGet(key, [fields, [params]])`
 
 This method builds a structure suitable to read an object from a database based on its combination of keys. The following parameters are supported:
 
@@ -19,7 +19,7 @@ This method builds a structure suitable to read an object from a database based 
 
 The method returns a "get" [batch object](./Batch-objects) with this shape: `{action: "get", adapter, params}`.
 
-# `async makeCheck(key, params)`
+### `async makeCheck(key, params)`
 
 This method builds a structure suitable to run checks on an object from a database based on its combination of keys. The following parameters are supported:
 
@@ -28,7 +28,7 @@ This method builds a structure suitable to run checks on an object from a databa
 
 The method returns a "check" [batch object](./Batch-objects) with this shape: `{action: "check", params}`.
 
-# `async makePost(item)`
+### `async makePost(item)`
 
 This method builds a structure suitable to write a new object to a database. The following parameters are supported:
 
@@ -38,7 +38,7 @@ The method returns a "put" [batch object](./Batch-objects) with this shape: `{ac
 
 The only difference between this method and `makePut()` (described next) is that `makePost()` checks that there is no existing object with the same keys &mdash; it does not allow to override an exiting object and fails.
 
-# `async makePut(item, [force, [params]])`
+### `async makePut(item, [force, [params]])`
 
 This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
 
@@ -50,7 +50,7 @@ The method returns a "put" [batch object](./Batch-objects) with this shape: `{ac
 
 Unlike `makePost()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
 
-# `async makePatch(key, item, [deep, [params]])`
+### `async makePatch(key, item, [deep, [params]])`
 
 This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
 
@@ -61,7 +61,7 @@ This method builds a structure suitable to replace an existing object in a datab
 
 The method returns a "patch" [batch object](./Batch-objects) with this shape: `{action: "patch", params}`.
 
-# `async makeDelete(key, [params])`
+### `async makeDelete(key, [params])`
 
 This method builds a structure suitable to delete an object from a database based on its combination of keys. The following parameters are supported:
 
