@@ -83,7 +83,32 @@ This method calls `patchByKey()` to do its job passing `item` as `key` as well. 
 
 ### `async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`
 
-TBD
+This method clones/copies an existing object modifies it with a function and saves it to a database. The following parameters are supported:
+
+* `key` &mdash; a required object, which contains necessary keys as properties.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `force` &mdash; an optional boolean value. If it is falsy (the default), a check is generated to make sure that the object already exists. If it is truthy, the object will be written to a database no matter what.
+* `params` &mdash; an optional `params` object as it is defined by [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas).
+
+If the original object was found by `key`, the method will return `true`. Otherwise, it will return `false`.
+
+This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
+
+```js
+async cloneByKey(key, mapFn, force, params, returnRaw) {
+  const item = await this.getByKey(key, null, this.cleanGetParams(params), returnRaw);
+  if (typeof item == 'undefined') return false;
+  const clonedItem = mapFn(item);
+  if (force) {
+    await this.put(clonedItem, true, params);
+  } else {
+    await this.post(clonedItem);
+  }
+  return true;
+}
+```
 
 ### `async clone(item, mapFn [, force [, params [, returnRaw]]])`
 
