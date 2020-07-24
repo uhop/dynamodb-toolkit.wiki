@@ -1,15 +1,19 @@
-Batch methods are used to generate [batch objects](./Batch-objects), which are used internally and can be used by [applyBatch()](./Utility:-applyBatch()), [applyTransaction()](./Utility:-applyTransaction()), [getBatch()](./Utility:-getBatch()), and [getTransaction()](./Utility:-getTransaction()). The batch methods deal with individual database records and return a built batch object.
+Individual methods are building blocks or a REST-like API, which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
 
-* [`async makeGet(key, [fields, [params]])`](#async-makegetkey-fields-params)
-* [`async makeCheck(key, params)`](#async-makecheckkey-params)
-* [`async makePost(item)`](#async-makepostitem)
-* [`async makePut(item, [force, [params]])`](#async-makeputitem-force-params)
-* [`async makePatch(key, item, [deep, [params]])`](#async-makepatchkey-item-deep-params)
-* [`async makeDelete(key, [params])`](#async-makedeletekey-params)
+* [`async getByKey(key [, fields [, params [, returnRaw]]])`](#)
+* [`async get(key [, fields [, params [, returnRaw]]])`](#)
+* [`async post(item)`](#)
+* [`async put(item [, force [, params]])`](#)
+* [`async deleteByKey(key [, params])`](#)
+* [`async delete(key [, params])`](#)
+* [`async patchByKey(key, item [, force [, params]])`](#)
+* [`async patch(item [, params])`](#)
+* [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#)
+* [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#)
 
-# `async makeGet(key, [fields, [params]])`
+# `async getByKey(key [, fields [, params [, returnRaw]]])`
 
-This method builds a structure suitable to read an object from a database based on its combination of keys. The following parameters are supported:
+This method retrieves an object by its key. The following parameters are supported:
 
 * `key` &mdash; a required object, which contains necessary keys as properties.
 * `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database. If it is falsy, all non-technical fields will be retrieved. Otherwise, it can be one of two:
@@ -17,38 +21,32 @@ This method builds a structure suitable to read an object from a database based 
   * Array of field names as strings.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
-The method returns a "get" [batch object](./Batch-objects) with this shape: `{action: "get", adapter, params}`.
+The method returns a requested object or `undefined` if it was not found.
 
-# `async makeCheck(key, params)`
+# `async get(key [, fields [, params [, returnRaw]]])`
 
-This method builds a structure suitable to run checks on an object from a database based on its combination of keys. The following parameters are supported:
+This method calls `getByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
 
-* `key` &mdash; a required object, which contains necessary keys as properties.
-* `params` &mdash; a required `params` object as it is defined in [transactWriteItems()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#transactWriteItems-property) for `ConditionCheck`. It should be used to specify conditions, indices, and other pertinent technical or logical parameters.
+* As a handy alias.
+* To be overridden separately if required.
 
-The method returns a "check" [batch object](./Batch-objects) with this shape: `{action: "check", params}`.
+# `async post(item)`
 
-# `async makePost(item)`
-
-This method builds a structure suitable to write a new object to a database. The following parameters are supported:
+This method writes a new object to a database. The following parameters are supported:
 
 * `item` &mdash; a required object to write to a database. It should contain all the necessary key properties.
 
-The method returns a "put" [batch object](./Batch-objects) with this shape: `{action: "put", params}`.
+The only difference between this method and `put()` (described below) is that `post()` checks that there is no existing object with the same keys &mdash; it does not allow to override an exiting object and fails.
 
-The only difference between this method and `makePut()` (described next) is that `makePost()` checks that there is no existing object with the same keys &mdash; it does not allow to override an exiting object and fails.
+# `async put(item [, force [, params]])`
 
-# `async makePut(item, [force, [params]])`
-
-This method builds a structure suitable to replace an existing object in a database. The following parameters are supported:
+This method updates an existing object in a database. The following parameters are supported:
 
 * `item` &mdash; a required object to write to a database. It should contain all the necessary key properties.
 * `force` &mdash; an optional boolean value. If it is falsy (the default), a check is generated to make sure that the object already exists. If it is truthy, the object will be written to a database no matter what.
 * `params` &mdash; an optional `params` object as it is defined by [putItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#putItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
-The method returns a "put" [batch object](./Batch-objects) with this shape: `{action: "put", params}`.
-
-Unlike `makePost()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
+Unlike `post()` (see above) this method can be used to write data items unconditionally overriding existing objects if any. If `force` is falsy, the method checks for an existing object and fails if it is not there.
 
 # `async makePatch(key, item, [deep, [params]])`
 
