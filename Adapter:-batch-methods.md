@@ -14,7 +14,7 @@ This method builds a structure suitable to read an object from a database based 
 * `key` &mdash; a required object, which contains necessary keys as properties.
 * `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database. If it is falsy, all non-technical fields will be retrieved. Otherwise, it can be one of two:
   * String with comma-separated field names.
-  * Object with properties named as required field names. Their payload is usually set to `1`.
+  * Array of field names as strings.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
 The method returns a "get" [batch object](./Batch-objects) with this shape: `{action: "get", adapter, params}`.
