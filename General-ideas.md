@@ -120,3 +120,11 @@ DynamoDB supports patching at the database level: [updateItem()](https://docs.aw
 When reading in multiple objects for security and performance reasons we should restrict how many objects can be retrieved at once. Frequently on the user side of a web application, it is implemented as a paged table or list.
 
 The toolkit provides paging out of the box and can implement it with an arbitrary `params` object.
+
+All paged results use the common data envelope. It is an object with the following properties:
+
+* `data` &mdash; an array of returned items.
+* `offset` &mdash; a number, which is used as an offset from a virtual global list of objects.
+* `limit` &mdash; a number, which is used as a limit. The size of `data` can be less than `limit` in some cases, e.g., for the last page.
+* `total` &mdash; an optional number, which is the total size of the virtual global list of objects.
+
