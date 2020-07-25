@@ -22,7 +22,7 @@ The naming conventions and practically all arguments are described in [Adapter: 
 This method is used by the user's data processing code to iterate over items. The following parameters are supported:
 
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
-* `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database.
+* `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
 
 The method returns an object with the following properties:
@@ -55,3 +55,33 @@ This method returns items according to `params`. The result is paged and subsett
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
 
 It returns `{data, offset, limit, total}` as described in [Paging](./General-ideas#paging).
+
+### `async getByKeys(keys [, fields [, params [, returnRaw]]])`
+
+This method retrieves several items by their keys with an optional subsetting. The following parameters are supported:
+
+* `keys` &mdash; an array of key objects.
+* `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
+* `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+
+It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
+
+### `async getAll(options, item [, index [, returnRaw]])`
+
+This method is similar to `getAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
+
+* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
+* `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+
+It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async getAll(options, item, index, returnRaw) {
+  const params = this.makeListParams(options, true, item, index);
+  return this.getAllByParams(params, options, returnRaw);
+}
+```
