@@ -25,5 +25,27 @@ This method is used by the user's data processing code to iterate over items. Th
 * `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
 
-The method returns a requested object or `undefined` if it was not found.
+The method returns an object with the following properties:
 
+* `items` &mdash; an array of retrieved items in the order.
+* `nextParams` &mdash; if `scanAllByParams()` may continue iterations, this is a value of the next `params`. Otherwise, it is `null`.
+
+Example of use:
+
+```js
+// start iterations
+let params = initialParams;
+while (params) {
+  const result = await adapter.scanAllByParams(params);
+
+  // do something with items
+  for (const item of result.items) console.log(item);
+
+  params = result.nextParams;
+}
+// done
+```
+
+### `async getAllByParams(params [, options [, returnRaw]])`
+
+This method returns items according to `params`. The result is paged and subsetted.
