@@ -85,3 +85,17 @@ By default `Adapter` works with the user-land representation receiving and retur
 * Otherwise, we want a user-land object.
 
 _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
+
+# Asynchronicity
+
+Almost all methods are asynchronous and return promises. It allows the user to write efficient asynchronous code. Callbacks are effectively eliminated. Welcome to the 21st century!
+
+# `params`
+
+Most DynamoDB methods accept so-called `params` argument, which defines many generic parameters: a table name, the way to traverse data, a key for individual objects, various expressions (key, filter, projection), technical data (names and values used in those expressions), and so on. All those properties affect how the information is selected, retrieved, or stored. See the documentation on individual methods to learn what properties can be specified.
+
+`Adapter` consistently uses `params` as well in many methods. If you see that name, you know what it is.
+
+# Batch methods
+
+[Batch methods](./Adapter:-batch-methods) are used to generate objects, which can be consumed by batches and transactions. They all named like `makeXXX()`, e.g, `makeGet()` or `makeCheck()`.
