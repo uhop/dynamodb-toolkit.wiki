@@ -106,6 +106,8 @@ Almost all methods are asynchronous and return promises. It allows the user to w
 
 An object that represents a key. Usually, it has one or two properties &mdash a required partition key and an optional sort key. When `Adapter` is defined, the user can supply `keyFields` (an array of key names), `prepareKey()` (converts from the user-land to a `raw` key object), and `restrictKey()` (removes unwanted properties from a `raw` key).
 
+A key object can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
+
 ## `fields`
 
 An optional string, which is a comma-separated list of property names or an array of property names we want to retrieve. Compound names are allowed, components are separated by `.` (dot). Example:
@@ -137,7 +139,13 @@ If it is not specified, it is assumed an empty object. `Adapter` always forces a
 
 ## `item`
 
-This is a 
+This is an object to save to the database. It can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
+
+For PATCH-type operations, an object may have a special format described in [patching](./Patching).
+
+## `force`
+
+This is a flag used for PUT-type operations. If it is present and truthy, an operation will force writing and can override existing objects or create new ones. If it is not present usually an operation will be performed only on existing objects.
 
 ## `returnRaw`
 
