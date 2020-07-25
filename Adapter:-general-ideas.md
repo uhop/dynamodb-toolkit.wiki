@@ -151,6 +151,10 @@ This is a flag used for PUT-type operations. If it is present and truthy, an ope
 
 Described above in [data representations](#three-data-representations).
 
+## `mapFn`
+
+This is a function that takes an object, transforms it, and returns another object suitable for writing to the database. The function can inspect what type of object is received &mdash; see [`item`](#item) above. Usually, a method has another argument &mdash; [`returnRaw`](#returnraw) described above, which forces the input object to a specified format. The function can return the new object in any format.
+
 # Batch methods
 
 [Batch methods](./Adapter:-batch-methods) are used to generate objects, which can be consumed by batches and transactions. They all named like `makeXXX()`, e.g, `makeGet()` or `makeCheck()`.
