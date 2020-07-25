@@ -170,6 +170,7 @@ This is a function that takes an object, transforms it, and returns another obje
 This optional object argument is used by some mass methods. It may have the following optional properties:
 
 * `consistent` &mdash; a boolean property to indicate consistent reads. Default: `false`.
+* `descending` &mdash; a boolean property to indicate a reversed traversal. Default: `false`.
 * `filter` &mdash; a string for filtering, which is usually implemented as a substring search. Default: none.
 * `fields` &mdash; a string of fields for subsetting. See [fields](#fields) above for details. Default: none.
 * `offset` &mdash; a number from 0, where to start listing items. Default: 0.
@@ -179,7 +180,7 @@ Not all methods use all properties.
 
 ## `index`
 
-This is the name of index as a string. It is used while iterating over objects by some mass methods.
+This is the name of an index as a string. It is used while iterating over objects by some mass methods.
 
 # Batch methods
 
