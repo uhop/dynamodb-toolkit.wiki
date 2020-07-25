@@ -97,7 +97,7 @@ A subsetting is a common performance optimization techniques when a developer ca
 
 The toolkit allows us to specify what fields to retrieve for all "get"-like operations. Usually, it is an argument called "fields" which is a string of comma-separated property names. If it is empty, not specified, or otherwise falsy, all fields are going to be retrieved.
 
-DynamoDB has a provision to do it at the database level: [PojectionExpression](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html), yet it is quite cumbersome to use especially for embedded objects. The toolkit simplifies it significantly.
+DynamoDB has a provision to do it at the database level: [ProjectionExpression](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html), yet it is quite cumbersome to use especially for embedded objects. The toolkit simplifies it significantly.
 
 ## Mass operations
 
