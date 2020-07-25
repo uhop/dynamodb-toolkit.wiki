@@ -72,8 +72,10 @@ This method calls `deleteByKey()` to do its job. It has exactly the same behavio
 
 This method partially updates an existing object in a database. The following parameters are supported:
 
-* `key` &mdash; a required object, which contains necessary keys as properties. If it has some extra properties, they are going to be removed.
-* `item` &mdash; a required [patch object](./Patching) to update fields of an existing object in a database. If it has some key properties, they are going to be removed because a patch cannot update keys.
+* `key` &mdash; a required object, which contains necessary keys as properties.
+  * If it has some extra properties, they are going to be removed.
+* `item` &mdash; a required [patch object](./Patching) to update fields of an existing object in a database.
+  * If it has some key properties, they are going to be removed because a patch cannot update keys.
 * `params` &mdash; an optional `params` object as it is defined by [updateItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#updateItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 
 ### `async patch(item [, params])`
