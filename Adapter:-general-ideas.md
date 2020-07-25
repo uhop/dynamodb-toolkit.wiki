@@ -96,9 +96,11 @@ In order to signal what representation is used for an incoming object, `Adapter`
 * [Adapter.Raw](./Adapter.Raw) for data in `raw` format.
 * Otherwise, an object is assumed to be in the user-land format.
 
-# Asynchronicity
+# General behavior
 
 Almost all methods are asynchronous and return promises. It allows the user to write efficient asynchronous code. Callbacks are effectively eliminated. Welcome to the 21st century!
+
+In the normal course of actions, a method returns a documented value. In the case of a failure, it throws an error returning nothing.
 
 # Common arguments
 
