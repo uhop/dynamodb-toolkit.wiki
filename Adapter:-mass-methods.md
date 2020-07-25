@@ -1,4 +1,4 @@
-Individual methods are building blocks or a REST-like API, which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
+Mass methods are patterned on [individual methods](./Adapter:-individual-methods) but work with multiple items at once. Mass methods are usually about efficiency and may cut some corners for speed. They rarely use transactions, or do consistency checks, relying on batch operations. If you need complex consistency checks, consider [generic methods](./Adapter:-generic-methods).
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
@@ -85,3 +85,47 @@ async getAll(options, item, index, returnRaw) {
   return this.getAllByParams(params, options, returnRaw);
 }
 ```
+
+### `async putAll(items)`
+
+This method writes multiple items to the database at once. It can override existing items. The following parameters are supported:
+
+* `items` &mdash; an array of items to write.
+
+It returns a number of processed items.
+
+### `async deleteAllByParams(params)`
+
+This method deletes all items that match `params`. The following parameters are supported:
+
+* `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+
+It returns a number of processed items.
+
+### `async deleteByKeys(keys)`
+
+This method deletes items by their keys. The following parameters are supported:
+
+* `keys` &mdash; an array of key objects.
+
+It returns a number of processed items.
+
+### `async deleteAll(options, item [, index])`
+
+This method is similar to `deleteAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
+
+* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
+* `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `index` &mdash; an optional string for the index name.
+
+It deletes found items and returns a number of processed items.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async deleteAll(options, item, index) {
+  const params = this.makeListParams(options, false, item, index);
+  return this.deleteAllByParams(params);
+}
+```
+
