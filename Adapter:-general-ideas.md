@@ -202,7 +202,7 @@ The idea of most mass methods is to select a group of items and perform the same
 
 Example: a user listed a number of items using a table. Now she wants to narrow it down with a substring search &mdash; that can be done by updating a `params` argument. Or she decided to select a few items manually &mdash; that can be done by building a list of keys.
 
-Methods that implement the first technique are usually called `xxxAllByParams()` with `xxxAll()` being a convenience name. Methods that implement the second technique are usually called `xxxByKeys()`.
+Methods that implement the first technique are usually called `xxxAllByParams()`. Methods that implement the same technique but build `params` out of other arguments, like `options`, are usually called `xxxAll()`. Methods that implement the second technique are usually called `xxxByKeys()`.
 
 Mass methods are usually about efficiency and may cut some corners for speed. They rarely use transactions, or do consistency checks, relying on batch operations.
 
