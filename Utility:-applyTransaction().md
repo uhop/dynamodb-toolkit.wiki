@@ -46,11 +46,11 @@ Almost all actions ("check", "put", "patch", "delete", but not "get") are includ
 
 # Behavior
 
-The function filters and unpacks all batch objects skipping `null`s, and forms a transaction. It is up to a developer not to exceed a size of the transaction (currently up to 25 actions).
+The function filters and unpacks all batch objects skipping `null`s, and forms a transaction. It is up to a developer not to exceed the size of the transaction (currently up to 25 actions). It returns the number of executed batch objects.
 
-All actions are applied sequentially. If any of actions fails the whole transaction is rejected and the function fails with an underlying AWS error. Otherwise, all actions are written to a database and the function returns a number of successful actions.
+All actions are applied sequentially. If any of the actions fail the whole transaction is rejected and the function fails with an underlying AWS error. Otherwise, all actions are written to a database and the function returns a number of successful actions.
 
-Using a "patch" action it is possible to reduce significantly the amount of data transferred to a database. Using a "check" action checks of preconditions can be done before doing any modifications: existence of related objects (e.g., parents), certain property values (e.g., a read-only flag), and so on. The transactional nature allows to make multiple modifications to different database records as a whole without introducing data inconsistencies.
+Using a "patch" action it is possible to reduce significantly the amount of data transferred to a database. Using a "check" action checks of preconditions can be done before doing any modifications: the existence of related objects (e.g., parents), certain property values (e.g., a read-only flag), and so on. The transactional nature allows us to make multiple modifications to different database records as a whole without introducing data inconsistencies.
 
 If you do not want a transactional behavior (all or nothing), and don't use advanced actions like "check" or "patch" consider more efficient [applyBatch()](./Utility:-applyBatch()).
 
