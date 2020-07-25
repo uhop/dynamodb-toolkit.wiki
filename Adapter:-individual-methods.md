@@ -20,14 +20,9 @@ The naming conventions and practically all arguments are described in [Adapter: 
 This method retrieves an object by its key. The following parameters are supported:
 
 * `key` &mdash; a required object, which contains necessary keys as properties.
-* `fields` &mdash; an optional string or object that defines a list of fields to be retrieved from a database. If it is falsy, all non-technical fields will be retrieved. Otherwise, it can be one of two:
-  * String with comma-separated field names.
-  * Array of field names as strings.
+* `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
-* `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas).
-  * If it is `"db-raw"`, an object will be returned in the so-called [database format](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Programming.LowLevelAPI.html). In most cases, data in this format is used, when you want to write it right back without many modifications and want to save on conversions.
-  * If it is `"raw"`, an object will be converted from the database format, but not "revived" (see: [Adapter: settings](./Adapter:-settings)). Again, usually, it is used when data is going to updated only slightly and written back to a database.
-  * Otherwise, it is will be converted to the user-space object.
+* `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas) (`db-raw`, `raw`, or nothing).
 
 The method returns a requested object or `undefined` if it was not found.
 
