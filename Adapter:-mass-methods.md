@@ -129,3 +129,98 @@ async deleteAll(options, item, index) {
 }
 ```
 
+### `async cloneAllByParams(params, mapFn [, returnRaw])`
+
+This method clones/copies all items that match `params` after mutating them with a user-supplied function. The following parameters are supported:
+
+* `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It returns a number of processed items.
+
+### `async cloneByKeys(keys, mapFn [, returnRaw])`
+
+This method clones/copies items by their keys after mutating them with a user-supplied function. The following parameters are supported:
+
+* `keys` &mdash; an array of key objects.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It returns a number of processed items.
+
+### `async cloneAll(options, mapFn, item [, index [, returnRaw]])`
+
+This method is similar to `cloneAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
+
+* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `index` &mdash; an optional string for the index name.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It clones/copies found items after mutating them with a user-supplied function and returns a number of processed items.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async cloneAll(options, mapFn, item, index, returnRaw) {
+  const params = this.makeListParams(options, false, item, index);
+  return this.cloneAllByParams(params, mapFn, returnRaw);
+}
+```
+
+### `async moveAllByParams(params, mapFn [, returnRaw])`
+
+This method moves/renames all items that match `params` after mutating them with a user-supplied function. The following parameters are supported:
+
+* `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It returns a number of processed items.
+
+### `async moveByKeys(keys, mapFn [, returnRaw])`
+
+This method moves/renames items by their keys after mutating them with a user-supplied function. The following parameters are supported:
+
+* `keys` &mdash; an array of key objects.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It returns a number of processed items.
+
+### `async moveAll(options, mapFn, item [, index [, returnRaw]])`
+
+This method is similar to `moveAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
+
+* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
+* `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
+  * Try to avoid paradoxes and modify keys of the object, so it will be saved as a different object.
+* `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `index` &mdash; an optional string for the index name.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+  * Note that this method does not return an item. `returnRaw` is used to specify data format for the argument of `mapFn`.
+
+It moves/renames found items after mutating them with a user-supplied function and returns a number of processed items.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async moveAll(options, mapFn, item, index, returnRaw) {
+  const params = this.makeListParams(options, false, item, index),
+    result = await this.cloneAllByParams(params, mapFn, returnRaw);
+  await this.deleteAllByParams(params);
+  return result;
+}
+```
