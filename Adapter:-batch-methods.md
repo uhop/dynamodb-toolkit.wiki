@@ -68,3 +68,23 @@ This method builds a structure suitable to delete an object from a database base
 * `params` &mdash; a required `params` object as it is defined by [deleteItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#deleteItem-property). It can be used to specify conditions, indices, and other pertinent technical or logical parameters.
 
 The method returns a "delete" [batch object](./Batch-objects) with this shape: `{action: "delete", params}`.
+
+# Example
+
+Batch methods are used to implement many [individual methods](./Adapter:-individual-methods). They are especially useful for writing custom algorithms. This is how `Adapter`'s `moveByKey()` is implemented:
+
+```js
+async moveByKey(key, mapFn, force, params, returnRaw) {
+  const item = await this.getByKey(key, null, this.cleanGetParams(params), returnRaw);
+  if (typeof item == 'undefined') return false;
+  const clonedItem = mapFn(item),
+    writeBatch = await (force ? this.makePut(clonedItem, true, params) : this.makePost(clonedItem)),
+    writeChecks = await this.checkConsistency(writeBatch),
+    deleteBatch = await this.makeDelete(key, params),
+    deleteChecks = await this.checkConsistency(deleteBatch);
+  await applyTransaction(this.client, writeChecks, writeBatch, deleteChecks, deleteBatch);
+  return true;
+}
+```
+
+All mutating operations (writing the cloned object and deleting the original) are grouped into one transaction together with possible consistency checks ensuring that our database stays consistent.
