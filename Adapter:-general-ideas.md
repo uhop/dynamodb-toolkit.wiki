@@ -158,3 +158,9 @@ This is a function that takes an object, transforms it, and returns another obje
 # Batch methods
 
 [Batch methods](./Adapter:-batch-methods) are used to generate objects, which can be consumed by batches and transactions. They all named like `makeXXX()`, e.g, `makeGet()` or `makeCheck()`.
+
+# Individual methods
+
+[Individual methods](./Adapter:-individual-methods) work on individual items. They organized using the REST paradigm, which is reflected in their names. Usually, they support the same semantics: `getXXX()` retrieves an object, `post()` creates a new object, `putXXX()` and `patchXXX()` update an existing object, and so on.
+
+`Adapter` provides common implementations for more higher-level operations: clone/copy and move/rename.
