@@ -2,10 +2,10 @@ Mass methods are patterned on [individual methods](./Adapter:-individual-methods
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* [`async scanAllByParams(params [, fields [, returnRaw]])`](#)
-* [`async getAllByParams(params [, options [, returnRaw]])`](#)
-* [`async getByKeys(keys [, fields [, params [, returnRaw]]])`](#)
-* [`async getAll(options, item [, index [, returnRaw]])`](#)
+* [`async scanAllByParams(params [, fields [, returnRaw]])`](#async-scanallbyparamsparams--fields--returnraw)
+* [`async getAllByParams(params [, options [, returnRaw]])`](#async-getallbyparamsparams--options--returnraw)
+* [`async getByKeys(keys [, fields [, params [, returnRaw]]])`](#async-getbykeyskeys--fields--params--returnraw)
+* [`async getAll(options, item [, index [, returnRaw]])`](#async-getalloptions-item--index--returnraw)
 * [`async putAll(items)`](#)
 * [`async deleteAllByParams(params)`](#)
 * [`async deleteByKeys(keys)`](#)
