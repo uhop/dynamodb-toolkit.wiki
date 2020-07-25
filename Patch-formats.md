@@ -16,7 +16,7 @@ Each database record property is identified by its path, which is a way to walk 
 }
 ```
 
-# "Flat" patch
+# Patch format
 
 It is a simple object, where keys specify required paths and values are used to add/replace a property. Example of a patch object, which can be applied to the previously described database record:
 
@@ -45,16 +45,3 @@ There is a special key: `_delete`, which indicates an array of paths to be remov
 ```
 
 It is possible to specify `__delete` without adding/replacing any fields.
-
-# "Deep" patch
-
-It is a simplified version, which cannot remove properties and cannot operate on compound values like arrays and objects. It can add/update only primitive values. It looks like an incomplete object. Only existing properties are added/updated. Example, which replicates the first "flat" example above:
-
-```js
-{
-  a: 'one',
-  b: [1, 2],
-  c: {d: 'two'}, // 'c.e' is unaffected
-  d: 'new value'
-}
-```
