@@ -87,7 +87,7 @@ This method calls `patchByKey()` to do its job passing `item` as `key` as well a
 
 ### `async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`
 
-This method clones/copies an existing object modifies it with a function and saves it to a database. The following parameters are supported:
+This method clones/copies an existing object by modifying it with a function and saving the result to the database. The following parameters are supported:
 
 * `key` &mdash; a required object, which contains necessary keys as properties.
 * `mapFn` &mdash; a required function. It takes an object in a format defined by `returnRaw` and returns a transformed object to be saved.
@@ -123,7 +123,7 @@ This method calls `cloneByKey()` to do its job. It has exactly the same behavior
 
 ### `async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`
 
-Effectively it is very similar to `cloneByKey()` described above and uses the same parameters. The difference is that after copying it deletes the original.
+This method moves/renames an existing object by modifying it with a function, saving the result to the database, and deleting the original. Effectively it is very similar to `cloneByKey()` described above and uses the same parameters. The difference is that after copying it deletes the original.
 
 This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
 
