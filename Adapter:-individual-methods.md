@@ -126,16 +126,15 @@ Effectively it is very similar to `cloneByKey()` described above and uses the sa
 This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
 
 ```js
-async cloneByKey(key, mapFn, force, params, returnRaw) {
+async moveByKey(key, mapFn, force, params, returnRaw) {
   const item = await this.getByKey(key, null, this.cleanGetParams(params), returnRaw);
   if (typeof item == 'undefined') return false;
-  const clonedItem = mapFn(item);
-  if (force) {
-    await this.put(clonedItem, true, params);
-  } else {
-    await this.post(clonedItem);
-  }
-  await this.deleteByKey(key, params);
+  const clonedItem = mapFn(item),
+    writeBatch = await (force ? this.makePut(clonedItem, true, params) : this.makePost(clonedItem)),
+    writeChecks = await this.checkConsistency(writeBatch),
+    deleteBatch = await this.makeDelete(key, params),
+    deleteChecks = await this.checkConsistency(deleteBatch);
+  await applyTransaction(this.client, writeChecks, writeBatch, deleteChecks, deleteBatch);
   return true;
 }
 ```
