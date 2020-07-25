@@ -110,6 +110,10 @@ An object that represents a key. Usually, it has one or two properties &mdash a 
 
 A key object can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
 
+## `keys`
+
+This is an array of keys (see `key` above). It is used by some mass methods.
+
 ## `fields`
 
 An optional string, which is a comma-separated list of property names or an array of property names we want to retrieve. Compound names are allowed, components are separated by `.` (dot). Example:
@@ -145,6 +149,10 @@ This is an object to save to the database. It can be in `db-raw` or `raw` format
 
 For PATCH-type operations, an object may have a special format described in [patching](./Patching).
 
+## `items`
+
+This is an array of items (see `item` above) to save to the database. It is used by some mass methods.
+
 ## `force`
 
 This is a flag used for PUT-type operations. If it is present and truthy, an operation will force writing and can override existing objects or create new ones. If it is not present usually an operation will be performed only on existing objects.
@@ -157,6 +165,22 @@ Described above in [data representations](#three-data-representations).
 
 This is a function that takes an object, transforms it, and returns another object suitable for writing to the database. The function can inspect what type of object is received &mdash; see [`item`](#item) above. Usually, a method has another argument &mdash; [`returnRaw`](#returnraw) described above, which forces the input object to a specified format. The function can return the new object in any format.
 
+## `options`
+
+This optional object argument is used by some mass methods. It may have the following optional properties:
+
+* `consistent` &mdash; a boolean property to indicate consistent reads. Default: `false`.
+* `filter` &mdash; a string for filtering, which is usually implemented as a substring search. Default: none.
+* `fields` &mdash; a string of fields for subsetting. See [fields](#fields) above for details. Default: none.
+* `offset` &mdash; a number from 0, where to start listing items. Default: 0.
+* `limit` &mdash; a number from 1 to 100 indicating how many items to retrieve.
+
+Not all methods use all properties.
+
+## `index`
+
+This is the name of index as a string. It is used while iterating over objects by some mass methods.
+
 # Batch methods
 
 [Batch methods](./Adapter:-batch-methods) are used to generate objects, which can be consumed by batches and transactions. They all named like `makeXXX()`, e.g, `makeGet()` or `makeCheck()`.
@@ -166,3 +190,26 @@ This is a function that takes an object, transforms it, and returns another obje
 [Individual methods](./Adapter:-individual-methods) work on individual items. They organized using the REST paradigm, which is reflected in their names. Usually, they support the same semantics: `getXXX()` retrieves an object, `post()` creates a new object, `putXXX()` and `patchXXX()` update an existing object, and so on.
 
 `Adapter` provides common implementations for more higher-level operations: clone/copy and move/rename.
+
+# Mass methods
+
+[Mass methods](./Adapter:-mass-methods) are patterned on individual methods but work with multiple items at once.
+
+The idea of most mass methods is to select a group of items and perform the same operation on all of them. The selection is usually done using two techniques:
+
+* a specially crafted `params` argument.
+* a list of keys to be processed.
+
+Example: a user listed a number of items using a table. Now she wants to narrow it down with a substring search &mdash; that can be done by updating a `params` argument. Or she decided to select a few items manually &mdash; that can be done by building a list of keys.
+
+Methods that implement the first technique are usually called `xxxAllByParams()` with `xxxAll()` being a convenience name. Methods that implement the second technique are usually called `xxxByKeys()`.
+
+Mass methods are usually about efficiency and may cut some corners for speed. They rarely use transactions, or do consistency checks, relying on batch operations.
+
+# Generic methods
+
+[Generic methods](./Adapter:-generic-methods) are implemented in terms of other methods. For example, most mass methods can be implemented with loops and individual methods. Such implementation would be slow, but it will have the same consistency guarantees as to the individual methods. In some cases, the user can prefer to use them instead of performance-optimized methods.
+
+# Utilities
+
+Adapter-specific [utilities](./Adapter:-utilities) are used in its implementation and can help the user to create their own algorithms. Most of them are data-conversion helpers.
