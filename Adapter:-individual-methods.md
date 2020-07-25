@@ -10,6 +10,8 @@ Individual methods are building blocks or a REST-like API, which manipulate indi
 * [`async patch(item [, params])`](#async-patchitem--params)
 * [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](#async-clonebykeykey-mapfn--force--params--returnraw)
 * [`async clone(item, mapFn [, force [, params [, returnRaw]]])`](#async-cloneitem-mapfn--force--params--returnraw)
+* [`async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`](#async-movebykeykey-mapfn--force--params--returnraw)
+* [`async move(item, mapFn [, force [, params [, returnRaw]]])`](#async-moveitem-mapfn--force--params--returnraw)
 
 ### `async getByKey(key [, fields [, params [, returnRaw]]])`
 
@@ -113,6 +115,34 @@ async cloneByKey(key, mapFn, force, params, returnRaw) {
 ### `async clone(item, mapFn [, force [, params [, returnRaw]]])`
 
 This method calls `cloneByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
+
+* As a handy alias.
+* To be overridden separately if required.
+
+### `async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`
+
+Effectively it is very similar to `cloneByKey()` described above and uses the same parameters. The difference is that after copying it deletes the original.
+
+This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
+
+```js
+async cloneByKey(key, mapFn, force, params, returnRaw) {
+  const item = await this.getByKey(key, null, this.cleanGetParams(params), returnRaw);
+  if (typeof item == 'undefined') return false;
+  const clonedItem = mapFn(item);
+  if (force) {
+    await this.put(clonedItem, true, params);
+  } else {
+    await this.post(clonedItem);
+  }
+  await this.deleteByKey(key, params);
+  return true;
+}
+```
+
+### `async move(item, mapFn [, force [, params [, returnRaw]]])`
+
+This method calls `moveByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
 
 * As a handy alias.
 * To be overridden separately if required.
