@@ -44,7 +44,7 @@ Only "put" and "delete" actions are included for processing.
 
 # Behavior
 
-The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise it fails with an underlying AWS error.
+The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise, it fails with an underlying AWS error. It returns the number of executed batch objects.
 
 If it fails, successfully finished individual items will be committed to a database. If you want a transactional behavior (all or nothing), or more advanced actions like "check" or "patch" consider [applyTransaction()](./Utility:-applyTransaction()). Otherwise, `applyBatch()` is more efficient because it can run multiple actions in parallel and out of order.
 
