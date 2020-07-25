@@ -84,17 +84,64 @@ By default `Adapter` works with the user-land representation receiving and retur
 * `"raw"` &mdash; we want a database object.
 * Otherwise, we want a user-land object.
 
+When `Adapter` is defined, the user can supply `prepare()` and `revive()` methods, which effectively convert to `raw` form the user-land and from `raw` to the user-land respectively.
+
 _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
+
+## Indicating representation
+
+In order to signal what representation is used for an incoming object, `Adapter` provides two wrappers/base classes:
+
+* [Adapter.DbRaw](./Adapter.DbRaw) for data in `db-raw` format.
+* [Adapter.Raw](./Adapter.Raw) for data in `raw` format.
+* Otherwise, an object is assumed to be in the user-land format.
 
 # Asynchronicity
 
 Almost all methods are asynchronous and return promises. It allows the user to write efficient asynchronous code. Callbacks are effectively eliminated. Welcome to the 21st century!
 
-# `params`
+# Common arguments
+
+## `key`
+
+An object that represents a key. Usually, it has one or two properties &mdash a required partition key and an optional sort key. When `Adapter` is defined, the user can supply `keyFields` (an array of key names), `prepareKey()` (converts from the user-land to a `raw` key object), and `restrictKey()` (removes unwanted properties from a `raw` key).
+
+## `fields`
+
+An optional string, which is a comma-separated list of property names or an array of property names we want to retrieve. Compound names are allowed, components are separated by `.` (dot). Example:
+
+```js
+// "raw" data
+const data = {
+  a: 1,
+  b: {c: 2, d: 3}
+  e: {}
+};
+
+const fields = 'a, b.c, e.f';
+
+// it will retrieve:
+const result = {
+  a: 1,
+  b: {c: 2}
+};
+```
+
+## `params`
 
 Most DynamoDB methods accept so-called `params` argument, which defines many generic parameters: a table name, the way to traverse data, a key for individual objects, various expressions (key, filter, projection), technical data (names and values used in those expressions), and so on. All those properties affect how the information is selected, retrieved, or stored. See the documentation on individual methods to learn what properties can be specified.
 
 `Adapter` consistently uses `params` as well in many methods. If you see that name, you know what it is.
+
+If it is not specified, it is assumed an empty object. `Adapter` always forces a table name it is created with.
+
+## `item`
+
+This is a 
+
+## `returnRaw`
+
+Described above in [data representations](#three-data-representations).
 
 # Batch methods
 
