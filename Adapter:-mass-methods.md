@@ -48,4 +48,10 @@ while (params) {
 
 ### `async getAllByParams(params [, options [, returnRaw]])`
 
-This method returns items according to `params`. The result is paged and subsetted.
+This method returns items according to `params`. The result is paged and subsetted. The following parameters are supported:
+
+* `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
+* `options` &mdash; an optional object described in [argument `options`](#). Only `offset`, `limit`, and `fields` properties are used.
+* `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+
+It returns `{data, offset, limit, total}` as described in [Paging](./General-ideas#paging).
