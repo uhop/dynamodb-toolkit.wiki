@@ -2,20 +2,20 @@ Adapter-specific utilities are used in its implementation and can help the user 
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* [`makeParams(options [, project [, params [, skipSelect]]])`]()
-* [`cloneParams(params)`]()
-* [`cleanGetParams(params)`]()
-* [`checkExistence(params [, invert])`]()
-* [`makeListParams(options, project, item [, index])`]()
-* [`addKeyFields(params [, skipSelect])`]()
-* [`convertFrom(item [, ignoreSpecialTypes])`]()
-* [`convertTo(item [, ignoreSpecialTypes])`]()
-* [`fromDynamo(item [, fields [, returnRaw]])`]()
-* [`toDynamo(item)`]()
-* [`toDynamoKey(key [, index])`]()
-* [`fromDynamoRaw(item)`]()
-* [`toDynamoRaw(item)`]()
-* [`async validateItems(items [, isPatch])`]()
+* [`makeParams(options [, project [, params [, skipSelect]]])`](#makeparamsoptions--project--params--skipselect)
+* [`cloneParams(params)`](#cloneparamsparams)
+* [`cleanGetParams(params)`](#cleangetparamsparams)
+* [`checkExistence(params [, invert])`](#checkexistenceparams--invert)
+* [`makeListParams(options, project, item [, index])`](#makelistparamsoptions-project-item--index)
+* [`addKeyFields(params [, skipSelect])`](#addkeyfieldsparams--skipselect)
+* [`convertFrom(item [, ignoreSpecialTypes])`](#convertfromitem--ignorespecialtypes)
+* [`convertTo(item [, ignoreSpecialTypes])`](#converttoitem--ignorespecialtypes)
+* [`fromDynamo(item [, fields [, returnRaw]])`](#fromdynamoitem--fields--returnraw)
+* [`toDynamo(item)`](#todynamoitem)
+* [`toDynamoKey(key [, index])`](#todynamokeykey--index)
+* [`fromDynamoRaw(item)`](#fromdynamorawitem)
+* [`toDynamoRaw(item)`](#todynamorawitem)
+* [`async validateItems(items [, isPatch])`](#async-validateitemsitems--ispatch)
 
 ### `makeParams(options [, project [, params [, skipSelect]]])`
 
