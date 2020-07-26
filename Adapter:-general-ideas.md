@@ -25,9 +25,11 @@ We can easily achieve that creating a database table with the following keys:
 * `planet` &mdash; our canonical planet name as a partition key.
 * `key` &mdash; a compound sort key:
   * Every planet will have a record with planet-specific information as a payload and a key `'P'`.
-  * Every country will have an entry with a key like that: `'C countryName'`. Examples: `'C Spain'`, `'C Vietnam'`.
-  * Every city will have an entry with a key like that: `'S countryName#cityName'`. Example: `'S France#Paris'`, `'S New Zealand#Auckland'`.
-    * We assume that `#` is not part of any country or city name. If it is, we should either use a different symbol or encode names to avoid our delimiter. Usually [encodeURIComponent](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) does the trick.
+  * Every country will have an entry with a key like that: `'C countryName'`.
+    * Examples: `'C Spain'`, `'C Vietnam'`.
+  * Every city will have an entry with a key like that: `'S countryName#cityName'`.
+    * Examples: `'S France#Paris'`, `'S New Zealand#Auckland'`.
+    * We assume here that `#` is not part of any country or city name. If it is, we should either use a different symbol or encode names to avoid our delimiter. Usually [encodeURIComponent](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) does the trick.
 
 Now if we want to list all countries on a planet, we can do a request like that (pseudo-code):
 
