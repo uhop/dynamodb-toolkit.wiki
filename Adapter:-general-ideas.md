@@ -117,7 +117,7 @@ In the normal course of actions, a method returns a documented value. In the cas
 
 An object that represents a key. Usually, it has one or two properties &mdash a required partition key and an optional sort key. When `Adapter` is defined, the user can supply `keyFields` (an array of key names), `prepareKey()` (converts from the user-land to a `raw` key object), and `restrictKey()` (removes unwanted properties from a `raw` key).
 
-A key object can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
+Unless documented otherwise, a key object can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
 
 ## `keys`
 
@@ -125,7 +125,7 @@ This is an array of keys (see `key` above). It is used by some mass methods.
 
 ## `fields`
 
-An optional string, which is a comma-separated list of property names or an array of property names we want to retrieve. Compound names are allowed, components are separated by `.` (dot). Example:
+An optional string, which is a comma-separated list of property names, or an array of property names we want to retrieve. Compound names are allowed, components are separated by `.` (dot). Example:
 
 ```js
 // "raw" data
@@ -156,7 +156,7 @@ If it is not specified, it is assumed an empty object. `Adapter` always forces a
 
 ## `item`
 
-This is an object to save to the database. It can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
+This is an object to save to the database. Unless documented otherwise, it can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
 
 For PATCH-type operations, an object may have a special format described in [patching](./Patching).
 
