@@ -93,8 +93,8 @@ Conversions:
 | From | To | Item action | Key action |
 |:-----|:---|:------------|:-----------|
 | `db-raw` | `raw` | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) |
-| `raw` | user-land | [`revive()`](#) | `revive()` |
-| user-land | `raw` | `prepare()` | `prepareKey()` |
+| `raw` | user-land | [`revive()`](./Adapter:-settings#reviverawitem--fields) | [`revive()`](./Adapter:-settings#reviverawitem--fields) |
+| user-land | `raw` | [`prepare()`](./Adapter:-settings#prepareitem--ispatch) | [`prepareKey()`](./Adapter:-settings#preparekeykey--index) |
 | `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
 
 As you can see `db-raw` to `raw` and back are purely technical transformations, while `raw` to the user-land and back may involve an arbitrary user-defined data restructuring.
