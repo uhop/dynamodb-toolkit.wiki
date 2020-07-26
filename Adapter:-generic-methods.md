@@ -16,9 +16,147 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-clonealloptions-mapfn-item--index--returnraw)
   * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-movealloptions-mapfn-item--index--returnraw)
 * Alternative implementations described in this document:
-  * [``](#)
-  * [``](#)
-  * [``](#)
-  * [``](#)
-  * [``](#)
-  * [``](#)
+  * [`async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`](#)
+  * [`async genericPutAll(items)`](#)
+  * [`async genericDeleteAllByParams(params)`](#)
+  * [`async genericDeleteByKeys(keys)`](#)
+  * [`async genericCloneAllByParams(params, mapFn [, returnRaw])`](#)
+  * [`async genericCloneByKeys(keys, mapFn [, returnRaw])`](#)
+  * [`async genericMoveAllByParams(params, mapFn [, returnRaw])`](#)
+  * [`async genericMoveByKeys(keys, mapFn [, returnRaw])`](#)
+
+### `async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`
+
+This method is a functional equivalent of [getByKeys()](./Adapter:-mass-methods#async-getbykeyskeys--fields--params--returnraw). Its implementation:
+
+```js
+async genericGetByKeys(keys, fields, params, returnRaw) {
+  params = this.cloneParams(params);
+  fields && addProjection(params, fields, this.projectionFieldMap, true);
+  const results = [];
+  for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i],
+      result = await this.getByKey(key, null, params, returnRaw);
+    typeof result != 'undefined' && results.push(result);
+  }
+  return results;
+}
+```
+
+### `async genericPutAll(items)`
+
+This method is a functional equivalent of [putAll()](./Adapter:-mass-methods#async-putallitems). Its implementation:
+
+```js
+async genericPutAll(items) {
+  for (let i = 0; i < items.length; ++i) {
+    const item = items[i];
+    await this.put(item, true);
+  }
+}
+```
+
+### `async genericDeleteAllByParams(params)`
+
+This method is a functional equivalent of [deleteAllByParams()](./Adapter:-mass-methods#async-deleteallbyparamsparams). Its implementation:
+
+```js
+async genericDeleteAllByParams(params) {
+  params = this.cloneParams(params);
+  params = this.addKeyFields(params, true);
+  let processed = 0;
+  while (params) {
+    const result = await readList.getItems(this.client, params),
+      items = result.items.map(item => this.fromDynamo(item, null));
+    processed += await this.deleteByKeys(items);
+    params = result.nextParams;
+  }
+  return processed;
+}
+```
+
+### `async genericDeleteByKeys(keys)`
+
+This method is a functional equivalent of [deleteByKeys()](./Adapter:-mass-methods#async-deletebykeyskeys). Its implementation:
+
+```js
+async genericDeleteByKeys(keys) {
+  let processed = 0;
+  for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i];
+    const result = await this.deleteByKey(key);
+    processed += typeof result == 'number' ? result : result ? 1 : 0;
+  }
+  return processed;
+}
+```
+
+### `async genericCloneAllByParams(params, mapFn [, returnRaw])`
+
+This method is a functional equivalent of [cloneAllByParams()](./Adapter:-mass-methods#async-cloneallbyparamsparams-mapfn--returnraw). Its implementation:
+
+```js
+async genericCloneAllByParams(params, mapFn, returnRaw) {
+  params = this.cloneParams(params);
+  params = this.addKeyFields(params, true);
+  let processed = 0;
+  while (params) {
+    const result = await readList.getItems(this.client, params),
+      items = result.items.map(item => this.fromDynamo(item, null, this.isDocClient ? 'raw' : 'db-raw'));
+    processed += await this.cloneByKeys(items, mapFn, returnRaw);
+    params = result.nextParams;
+  }
+  return processed;
+}
+```
+
+### `async genericCloneByKeys(keys, mapFn [, returnRaw])`
+
+This method is a functional equivalent of [cloneByKeys()](./Adapter:-mass-methods#async-clonebykeyskeys-mapfn--returnraw). Its implementation:
+
+```js
+async genericCloneByKeys(keys, mapFn, returnRaw) {
+  let processed = 0;
+  for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i];
+    const result = await this.cloneByKey(key, mapFn, true, null, returnRaw);
+    processed += typeof result == 'number' ? result : result ? 1 : 0;
+  }
+  return processed;
+}
+```
+
+### `async genericMoveAllByParams(params, mapFn [, returnRaw])`
+
+This method is a functional equivalent of [moveAllByParams()](./Adapter:-mass-methods#async-moveallbyparamsparams-mapfn--returnraw). Its implementation:
+
+```js
+async genericMoveAllByParams(params, mapFn, returnRaw) {
+  params = this.cloneParams(params);
+  params = this.addKeyFields(params, true);
+  let processed = 0;
+  while (params) {
+    const result = await readList.getItems(this.client, params),
+      items = result.items.map(item => this.fromDynamo(item, null, this.isDocClient ? 'raw' : 'db-raw'));
+    processed += await this.moveByKeys(items, mapFn, returnRaw);
+    params = result.nextParams;
+  }
+  return processed;
+}
+```
+
+### `async genericMoveByKeys(keys, mapFn [, returnRaw])`
+
+This method is a functional equivalent of [moveByKeys()](./Adapter:-mass-methods#async-movebykeyskeys-mapfn--returnraw). Its implementation:
+
+```js
+async genericMoveByKeys(keys, mapFn, returnRaw) {
+  let processed = 0;
+  for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i];
+    const result = await this.moveByKey(key, mapFn, true, null, returnRaw);
+    processed += typeof result == 'number' ? result : result ? 1 : 0;
+  }
+  return processed;
+}
+```
