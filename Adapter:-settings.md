@@ -42,7 +42,7 @@ This property allows to accurately retrieve from a database only required fields
 
 Default: `{}` &mdash; no special mapping.
 
-Example (based on the [Fictional planets](Adapter:-general-ideas#example-fictional-planets)):
+Example (based on the [Fictional planets](./Adapter:-general-ideas#example-fictional-planets)):
 
 ```js
 const adapter = Adapter({
