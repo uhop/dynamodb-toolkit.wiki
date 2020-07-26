@@ -105,10 +105,159 @@ This is a dictionary object. Its keys define top-level user-land fields, which w
 
 Default: `{}` &mdash; no searchable fields.
 
+By default, `Adapter` uses a case-insensitive substring search forming `FilterExpression` with `contains()`. For that, it expects to have a field duplicated with a prefix specified by `searchablePrefix` (described below, the default is `'-search-'`). The value of a search field should be a lower-cased value of the original field. A filter (or search) value will be lower-cased as well.
+
+A substring search is performed on all searchable fields of an item. If any of them contains a substring, it will be selected.
+
+Aa an example let's update `prepare()` from our previous example:
+
+```js
+const adapter = Adapter({
+  client,
+  table: 'planets',
+  keyFields: ['planet', 'key'],
+  projectionFieldMap: {county: 'key', city: 'key'},
+  searchable: {planet: 1, country: 1, city: 1},
+
+  prepare(item, isPath) {
+    // let's skip all the previous code for brevity
+    // it can be copied from the previous example
+
+    // now let's set up technical fields for search/filtering
+    Object.keys(this.searchable).forEach(key => {
+      if (!rawItem.hasOwnProperty(key)) return; // the field is missing
+      rawItem[this.searchablePrefix + key] = ('' + rawItem[key).toLowerCase();
+    });
+
+    return rawItem;
+  }
+});
+
+// ...
+
+const item = await adapter.getAll({filter: 'italy', fields: 'planet, country, city'});
+console.log(item.data); // [{planet: 'Earth', county: 'Italy', city: 'Rome'}]
+```
+
 ### `prepare(item [, isPatch])`
+
+This method takes a user-land object and converts it to `raw` preparing to be stored in a database. While doing so, it can rearrange it, aggregate fields, add or remove fields. It works together with `revive()` (see below) to round-trip objects to and from a database.
+
+The following parameters are supported:
+
+* `item` &mdash; a **required** user-land object.
+* `isPatch` &mdash; an optional boolean. When truthy, `item` is in the [patch format](./Patching#patch-format).
+
+It returns a prepared object in the `raw` format.
+
+As an example let's write the proper `prepare()` for the [Fictional planets](./Adapter:-general-ideas#example-fictional-planets):
+
+```js
+prepare(item, isPath) {
+  const rawItem = {...item};
+  // drop fields that will be folded in the compound key
+  delete rawItem.country;
+  delete rawItem.city;
+  if (isPatch) {
+    // drop all keys from a patch
+    delete rawItem.planet;
+  } else {
+    // add missing compound key
+    if (!item.country) {
+      // no country => a planet item
+      rawItem.key = 'P';
+      rawItem['-t'] = 1; // we will use it to index planets
+    } else if (!item.city) {
+      // no city => a country item
+      rawItem.key = 'C ' + item.country;
+    } else {
+      // a city item
+      rawItem.key = 'S ' + item.country + '#' + item.city;
+    }
+  }
+  // now let's set up technical fields for search/filtering
+  Object.keys(this.searchable).forEach(key => {
+    if (!rawItem.hasOwnProperty(key)) return; // the field is missing
+    rawItem[this.searchablePrefix + key] = ('' + rawItem[key).toLowerCase();
+  });
+  return rawItem;
+}
+```
+
 ### `prepareKey(key [, index])`
+
+This method is similar to `prepare()` above but works with key objects. The following parameters are supported:
+
+* `key` &mdash; a **required** user-land object.
+* `index` &mdash; an optional string. When specified, it should be the name of an index for the key.
+
+It returns a prepared key object in the `raw` format.
+
+As an example let's write a companion for our `prepare()` above:
+
+```js
+prepareKey(key, index) {
+  if (index === '-t-planet-index') {
+    // the planet index
+    return {'-t': 1, planet: key.planet};
+  }
+  // the main index
+  if (!item.country) {
+    // no country => a planet item
+    return {planet: item.planet, key: 'P'};
+  }
+  if (!item.city) {
+    // no city => a country item
+    return {planet: item.planet, key: 'C ' + item.country};
+  }
+  // a city item
+  rawItem.key = 'S ' + item.country + '#' + item.city;
+  return {planet: item.planet, key: 'S ' + item.country + '#' + item.city};
+}
+```
+
 ### `revive(rawItem [, fields])`
+
+This method takes a `raw` object and converts it to the user-land reviving it after being stored in a database. While doing so, it can rearrange it, aggregate fields, add or remove fields. It works together with `prepare()` (see above) to round-trip objects to and from a database.
+
+The following parameters are supported:
+
+* `rawItem` &mdash; a **required** `raw` object.
+* `fields` &mdash; an optional comma-separated string of field names or an array of such names. If specified, it could restrict the resulting object to such fields. Otherwise, it is up to `revive()` to decide how to present data.
+
+It returns a prepared object in the user-land format.
+
+As an example let's write the counterpart for `prepare()` above:
+
+```js
+revive(rawItem, fields) {
+  const item = {...rawItem};
+  delete item.key; // this is our compound key
+  if (rawItem.key[0] === 'C') {
+    // a country item
+    item.country = rawItem.key.substr(2);
+  } else if (rawItem.key[0] === 'S') {
+    // a city item
+    const parts = rawItem.key.split('#');
+    item.country = parts[0].substr(2);
+    item.city = parts[1];
+  }
+  if (fields) return subsetObject(item, fields);
+  // let's remove all technical fields that start with a dash
+  // that will include '-t' and all '-search-*' fields
+  Object.keys(item).forEach(key => {
+    if (key[0] === '/') {
+      delete item[key];
+    }
+  });
+  return item;
+}
+```
+
 ### `prepareListParams(item [, index])`
+
+
+
 ### `converter`
 ### `converterOptions`
 ### `searchablePrefix`
