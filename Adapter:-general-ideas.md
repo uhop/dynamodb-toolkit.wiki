@@ -84,16 +84,16 @@ By default `Adapter` works with the user-land representation receiving and retur
 * `"raw"` &mdash; we want a database object.
 * Otherwise, we want a user-land object.
 
-When `Adapter` is defined, the user can supply `prepare()` and `revive()` methods, which effectively convert to `raw` form the user-land and from `raw` to the user-land respectively.
+When `Adapter` is defined, the user can supply `prepare()`, `prepareKey()`, and `revive()` methods, which effectively convert to `raw` form the user-land and from `raw` to the user-land respectively.
 
 Conversions:
 
-| From | To | Action |
-|:-----|:---|:-------|
-| `db-raw` | `raw` | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) |
-| `raw` | user-land | `revive()` |
-| user-land | `raw` | `prepare()` |
-| `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
+| From | To | Item action | Key action |
+|:-----|:---|:------------|:-----------|
+| `db-raw` | `raw` | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) |
+| `raw` | user-land | `revive()` | `revive()` |
+| user-land | `raw` | `prepare()` | `prepareKey()` |
+| `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
 
 _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
 
