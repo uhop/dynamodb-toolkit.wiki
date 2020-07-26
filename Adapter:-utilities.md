@@ -113,10 +113,25 @@ This method converts an object retrieved from DynamoDB to a requested data forma
 * `fields` &mdash; an optional string or an array of strings, which specify what fields we are interested in. See [fields](./Adapter:-general-ideas#fields) for more details.
 * `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas) (`db-raw`, `raw`, or nothing).
 
-It returns a converted object in a given format.
+It returns a converted object in a given format. The object is marked according to [Indicating data representation](./Adapter:-general-ideas#indicating-representation).
 
 ### `toDynamo(item)`
+
+This method converts an object from any data format to a storable format (`db-raw` for `AWS.DynamoDB` client, `raw` for `AWS.DynamoDB.DocumentClient`). The following parameters are supported:
+
+* `item` &mdash; a **required** object. It should be in a supported format. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details. The format is recognized as described in [Indicating data representation](./Adapter:-general-ideas#indicating-representation).
+
+It returns a converted object.
+
 ### `toDynamoKey(key [, index])`
+
+This method converts a key object from any data format to a storable format (`db-raw` for `AWS.DynamoDB` client, `raw` for `AWS.DynamoDB.DocumentClient`). It works similarly to `toDynamo()` above. Additionally, it sanitizes a key by remove non-key properties. The following parameters are supported:
+
+* `key` &mdash; a **required** object. It should be in a supported format. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details. The format is recognized as described in [Indicating data representation](./Adapter:-general-ideas#indicating-representation).
+* `index` &mdash; an optional string for the index name.
+
+It returns a converted object.
+
 ### `fromDynamoRaw(item)`
 ### `toDynamoRaw(item)`
 ### `async validateItems(items [, isPatch])`
