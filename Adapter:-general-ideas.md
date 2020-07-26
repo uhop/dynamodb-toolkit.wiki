@@ -209,7 +209,7 @@ Mass methods are usually about efficiency and may cut some corners for speed. Th
 
 # Generic methods
 
-[Generic methods](./Adapter:-generic-methods) are implemented in terms of other methods. For example, most mass methods can be implemented with loops and individual methods. Such implementation would be slow, but it will have the same consistency guarantees as to the individual methods. In some cases, the user can prefer to use them instead of performance-optimized methods.
+[Generic methods](./Adapter:-generic-methods) are implemented in terms of other methods. For example, most mass methods can be implemented with loops and individual methods. Such implementations could be slow, but it will have the same consistency guarantees as individual methods. In some cases, the user can prefer to use them instead of performance-optimized methods.
 
 # Utilities
 
