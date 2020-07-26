@@ -133,5 +133,40 @@ This method converts a key object from any data format to a storable format (`db
 It returns a converted object.
 
 ### `fromDynamoRaw(item)`
+
+This method converts an object from a storable format (`db-raw` for `AWS.DynamoDB` client, `raw` for `AWS.DynamoDB.DocumentClient`) to `raw`. No `specialTypes` processing is performed. It is used to process `Key` and `ExpressionAttributeValues` of `params`.
+
+The following parameters are supported:
+
+* `item` &mdash; a **required** object. It can be in the native DynamoDB format or the JSON-like format used by `DocumentClient` depending on what type of client is used by the adapter. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details.
+
+It returns a converted object.
+
 ### `toDynamoRaw(item)`
+
+This method converts an object from `raw to a storable format (`db-raw` for `AWS.DynamoDB` client, `raw` for `AWS.DynamoDB.DocumentClient`). No `specialTypes` processing is performed. It is used to create `Key` and `ExpressionAttributeValues` of `params`.
+
+The following parameters are supported:
+
+* `item` &mdash; a **required** object. It should be in `raw` format. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details.
+
+It returns a converted object.
+
 ### `async validateItems(items [, isPatch])`
+
+This method validates an array of items by running `validateItem()` on every item. The following parameters are supported:
+
+* `items` &mdash; a **required** array of items.
+* `isPatch` &mdash; an optional boolean. If truthy, `items` contain patches.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async validateItems(items, isPatch) {
+  for (let i = 0; i < items.length; ++i) {
+    await this.validateItem(items[i], isPatch);
+  }
+}
+```
+
+It returns nothing but may throw an error if an item is not validated properly.
