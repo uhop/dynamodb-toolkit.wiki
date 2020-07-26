@@ -37,7 +37,7 @@ Now we can use the efficient [query()](https://docs.aws.amazon.com/AWSJavaScript
 
 How to list all cities of a country alphabetically? The same way. The example for Spain:
 
-* `planet = "Earth" AND begins_with(key, "S Spain")`
+* `planet = "Earth" AND begins_with(key, "S Spain#")`
 
 All country-city pairs?
 
