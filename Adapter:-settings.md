@@ -2,15 +2,16 @@ This document describes what user settings can be supplied to customize an adapt
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* Important properties you are likely to define:
+* You have to define these:
   * [`keyFields`](#)
+  * [`prepare(item [, isPatch])`](#)
+  * [`revive(rawItem [, fields])`](#)
+* Important properties you are likely to define:
   * [`specialTypes`](#)
   * [`projectionFieldMap`](#)
   * [`searchable`](#)
 * Important methods you are likely to define:
-  * [`prepare(item [, isPatch])`](#)
   * [`prepareKey(key [, index])`](#)
-  * [`revive(rawItem [, fields])`](#)
   * [`prepareListParams(item [, index])`](#)
 * Other properties:
   * [`converter`](#)
@@ -150,6 +151,8 @@ The following parameters are supported:
 
 It returns a prepared object in the `raw` format.
 
+The default implementation does nothing returning `item` as is, which is handy if you don't need to transform objects before storing them to a database.
+
 As an example let's write the proper `prepare()` for the [Fictional planets](./Adapter:-general-ideas#example-fictional-planets):
 
 ```js
@@ -193,6 +196,17 @@ This method is similar to `prepare()` above but works with key objects. The foll
 
 It returns a prepared key object in the `raw` format.
 
+The default implementation runs `prepare()` on `key` then restricts its properties to `keyFields`:
+
+```js
+prepareKey(key, index) {
+  const rawKey = this.prepare(key);
+  return this.restrictKey(rawKey, index);
+}
+```
+
+The default implementation ignores `index`, so it will be handy only for simple tables.
+
 As an example let's write a companion for our `prepare()` above:
 
 ```js
@@ -227,6 +241,8 @@ The following parameters are supported:
 
 It returns a prepared object in the user-land format.
 
+The default implementation just restricts `rawItem` to `fields` if it is specified, or returns `rawItem` unchanged, which is handy if you don't need to transform objects after retrieving them from a database.
+
 As an example let's write the counterpart for `prepare()` above:
 
 ```js
@@ -256,7 +272,45 @@ revive(rawItem, fields) {
 
 ### `prepareListParams(item [, index])`
 
+This method prepares a `params` object suitable to list multiple items according to some criteria defined by `item` and `index`.
 
+The following parameters are supported:
+
+* `item` &mdash; a **required** object. Generally, its format is not defined, and it is up to `prepareListParams()` to interpret it.
+* `index` &mdash; an optional string. When specified, it should be the name of an index.
+
+It returns a prepared `params` object.
+
+The default implementation returns an empty `params`: `{}`.
+
+As an example let's write a code to list our planetary data:
+
+```js
+prepareListParams(item, index) {
+  if (index === '-t-planet-index') {
+    // list planets
+    return {
+      IndexName: index,
+      KeyConditionExpression: '#t = :t',
+      ExpressionAttributeNames: {'#t': '-t'},
+      ExpressionAttributeValues: this.toDynamoRaw({':t': 1})
+    };
+  }
+  let keyPrefix;
+  if (item.country) {
+    // list cities
+    keyPrefix = 'S ' + item.country + '#';
+  } else {
+    // list countries
+    keyPrefix = 'C ';
+  }
+  return {
+    KeyConditionExpression: '#p = :p AND begins_with(#k, :k)',
+    ExpressionAttributeNames: {'#p': 'planet', '#k': 'key'},
+    ExpressionAttributeValues: this.toDynamoRaw({':p': item.planet, ':k': keyPrefix})
+  };
+}
+```
 
 ### `converter`
 ### `converterOptions`
