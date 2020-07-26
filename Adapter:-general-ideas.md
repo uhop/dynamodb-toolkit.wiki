@@ -88,6 +88,13 @@ When `Adapter` is defined, the user can supply `prepare()` and `revive()` method
 
 _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
 
+| From | To | Action |
+|:-----|:---|:-------|
+| `db-raw` | `raw` | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) |
+| `raw` | user-land | `revive()` |
+| user-land | `raw` | `prepare()` |
+| `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
+
 ## Indicating representation
 
 In order to signal what representation is used for an incoming object, `Adapter` provides two wrappers/base classes:
@@ -135,6 +142,8 @@ const result = {
 };
 ```
 
+If not specified or falsy, all fields will be returned (usually technical fields are removed).
+
 ## `params`
 
 Most DynamoDB methods accept so-called `params` argument, which defines many generic parameters: a table name, the way to traverse data, a key for individual objects, various expressions (key, filter, projection), technical data (names and values used in those expressions), and so on. All those properties affect how the information is selected, retrieved, or stored. See the documentation on individual methods to learn what properties can be specified.
@@ -159,7 +168,7 @@ This is a flag used for PUT-type operations. If it is present and truthy, an ope
 
 ## `returnRaw`
 
-Described above in [data representations](#three-data-representations).
+Described above in [Data representations](#three-data-representations).
 
 ## `mapFn`
 
