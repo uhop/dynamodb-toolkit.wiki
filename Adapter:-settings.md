@@ -3,25 +3,25 @@ This document describes what user settings can be supplied to customize an adapt
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
 * You have to define these:
-  * [`keyFields`](#)
-  * [`prepare(item [, isPatch])`](#)
-  * [`revive(rawItem [, fields])`](#)
+  * [`keyFields`](#keyfields)
+  * [`prepare(item [, isPatch])`](#prepareitem--ispatch)
+  * [`revive(rawItem [, fields])`](#reviverawitem--fields)
 * Important properties you are likely to define:
-  * [`specialTypes`](#)
-  * [`projectionFieldMap`](#)
-  * [`searchable`](#)
+  * [`specialTypes`](#specialtypes)
+  * [`projectionFieldMap`](#projectionfieldmap)
+  * [`searchable`](#searchable)
 * Important methods you are likely to define:
-  * [`prepareKey(key [, index])`](#)
-  * [`prepareListParams(item [, index])`](#)
+  * [`prepareKey(key [, index])`](#preparekeykey--index)
+  * [`prepareListParams(item [, index])`](#preparelistparamsitem--index)
 * Other properties:
-  * [`converter`](#)
-  * [`converterOptions`](#)
-  * [`searchablePrefix`](#)
+  * [`converter`](#converter)
+  * [`converterOptions`](#converteroptions)
+  * [`searchablePrefix`](#searchableprefix)
 * Other methods:
-  * [`restrictKey(rawKey [, index])`](#)
-  * [`updateParams(params [, options])`](#)
-  * [`async validateItem(item [, isPatch])`](#)
-  * [`async checkConsistency(batch)`](#)
+  * [`restrictKey(rawKey [, index])`](#restrictkeyrawkey--index)
+  * [`updateParams(params [, options])`](#updateparamsparams--options)
+  * [`async validateItem(item [, isPatch])`](#async-validateitemitem--ispatch)
+  * [`async checkConsistency(batch)`](#async-checkconsistencybatch)
 
 ### `keyFields`
 
