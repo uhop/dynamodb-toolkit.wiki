@@ -160,3 +160,30 @@ async genericMoveByKeys(keys, mapFn, returnRaw) {
   return processed;
 }
 ```
+
+# How to use generic methods
+
+There are two ways to do it:
+
+1. Call them as needed.
+2. Replace the existing method with a generic method.
+
+The second approach updates the behavior of existing methods that rely on the overridden method.
+
+The example that demonstrates two styles of overriding:
+
+```js
+const adapter = new Adapter({
+  client,
+  table: 'test',
+  keyFields: ['name'],
+
+  // ...
+
+  // now comes the override #1:
+  putAll: Adapter.prototype.genericPutAll
+});
+
+// now comes the override #2
+adapter.getByKeys = adapter.genericGetByKeys;
+```
