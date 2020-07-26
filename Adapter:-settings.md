@@ -178,11 +178,13 @@ prepare(item, isPath) {
       rawItem.key = 'S ' + item.country + '#' + item.city;
     }
   }
-  // now let's set up technical fields for search/filtering
-  Object.keys(this.searchable).forEach(key => {
-    if (!rawItem.hasOwnProperty(key)) return; // the field is missing
-    rawItem[this.searchablePrefix + key] = ('' + rawItem[key).toLowerCase();
-  });
+  if (this.searchablePrefix) {
+    // now let's set up technical fields for search/filtering
+    Object.keys(this.searchable).forEach(key => {
+      if (!rawItem.hasOwnProperty(key)) return; // the field is missing
+      rawItem[this.searchablePrefix + key] = ('' + rawItem[key).toLowerCase();
+    });
+  }
   return rawItem;
 }
 ```
@@ -296,6 +298,8 @@ prepareListParams(item, index) {
       ExpressionAttributeValues: this.toDynamoRaw({':t': 1})
     };
   }
+  // item will be in the form of {planet} to list countries for a planet,
+  // or {planet, country} to list cities for a country on a planet.
   let keyPrefix;
   if (item.country) {
     // list cities
@@ -313,9 +317,80 @@ prepareListParams(item, index) {
 ```
 
 ### `converter`
+
+This property is an object that defines how to marshall/unmarshall data to and from a database. It is patterned on [AWS.DynamoDB.Converter](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html) and should have four methods:
+
+* [`input(data [, options])`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#input-property)
+* [`marshall(data [, options])`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property)
+* [`output(data [, options])`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#output-property)
+* [`unmarshall(data [, options])`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property)
+
+(Only `marshall()` and `unmarshall()` are used by `Adapter`).
+
+`dynamodb-toolkit` comes with its own implementation of those methods ([Utility: converter](./Utility:-converter)), which has a slightly different way to convert sets (IMHO, more convenient). If you want to use the standard `AWS.DynamoDB.Converter`, just assign it to this property.
+
+Default: [converter](./Utility:-converter).
+
 ### `converterOptions`
+
+As you can see in `converter`, all four methods use `options`, which define how they do conversions. If you don't want to use the default, you can assign it to `converterOptions` to be used for all conversions.
+
 ### `searchablePrefix`
+
+If you want to duplicate top-level fields to implement a case-insensitive search, this is a prefix that will be used for the duplication.
+See `prepare()` above for the example.
+
+Default: `'-search-'`.
+
 ### `restrictKey(rawKey [, index])`
+
+This is a utility method to remove unnecessary property from a key object according to `index`.
+
+The following parameters are supported:
+
+* `rawKey` &mdash; a **required** key object in the `raw` format.
+* `index` &mdash; an optional string. When specified, it should be the name of an index.
+
+It returns a prepared key object.
+
+The default implementation ignores `index` and returns an object with properties listed in `keyFileds`.
+
 ### `updateParams(params [, options])`
+
+This is a utility method to inspect and update `params` for a mutating operation. It can add writing conditions to ensure database integrity.
+
+The following parameters are supported:
+
+* `params` &mdash; a **required** `params` object.
+* `options` &mdash; an optional object with the following properties:
+  * `name` &mdash; a **required** string that indicates the type of operation: `'post'`, `'put'`, `'patch'`, or `'delete'`.
+  * `force` &mdash; an optional boolean. It is present only for `put` operations. See [`Adapter.put()`](https://github.com/uhop/dynamodb-toolkit/wiki/Adapter:-individual-methods#async-putitem--force--params) for more details.
+
+It returns a prepared `params` object.
+
+The default implementation does nothing and returns `params` unchanged.
+
 ### `async validateItem(item [, isPatch])`
+
+This method checks an object for consistency.
+
+The following parameters are supported:
+
+* `item` &mdash; a **required** user-land object.
+* `isPatch` &mdash; an optional boolean. When truthy, `item` is in the [patch format](./Patching#patch-format).
+
+It is not supposed to return anything but to throw a descriptive error if `item` is inconsistent
+
+The default implementation does nothing.
+
 ### `async checkConsistency(batch)`
+
+This method checks a batch (see [batch methods](./Adapter:-batch-methods)) and returns possible additional checks to ensure database integrity. The original batch and additional checks run as a transaction.
+
+The following parameters are supported:
+
+* `batch` &mdash; a **required** batch object.
+
+It should return `null` if no additional checks are required, or another batch object, or an array of batch objects, which should be performed in a transaction before applying the original batch.
+
+The default implementation does nothing and always returns `null` &mdash; no additional checks are required.
