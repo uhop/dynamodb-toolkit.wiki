@@ -1,4 +1,4 @@
-Adapter-specific utilities are used in its implementation and can help the user to create their own algorithms. Most of them are data-conversion helpers.
+Adapter-specific utilities are used in its implementation and can help the user to create their own algorithms. Most of them are helpers for data-conversion and making `params` objects.
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
@@ -8,8 +8,8 @@ The naming conventions and practically all arguments are described in [Adapter: 
 * [`checkExistence(params [, invert])`]()
 * [`makeListParams(options, project, item [, index])`]()
 * [`addKeyFields(params [, skipSelect])`]()
-* [`convertTo(item [, ignoreSpecialTypes])`]()
 * [`convertFrom(item [, ignoreSpecialTypes])`]()
+* [`convertTo(item [, ignoreSpecialTypes])`]()
 * [`fromDynamo(item [, fields [, returnRaw]])`]()
 * [`toDynamo(item)`]()
 * [`toDynamoKey(key [, index])`]()
@@ -66,3 +66,57 @@ This method generates a `param` object suitable for mass operations. The followi
 * `options` &mdash; a **required** object. The method may use all possible properties of [options](./Adapter:-general-ideas#options).
 * `params` &mdash; an optional `params` object, which serves as a foundation. See [params](./Adapter:-general-ideas#params) for more details.
 * `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `index` &mdash; an optional string for the index name.
+
+It returns a new `params` object.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+makeListParams(options, project, item, index) {
+  return this.makeParams(options, project, this.prepareListParams(item, index));
+}
+```
+
+### `addKeyFields(params [, skipSelect])`
+
+This method adds key fields to `ProjectionExpression`. The following parameters are supported:
+
+* `params` &mdash; an optional `params` object, which serves as a foundation. See [params](./Adapter:-general-ideas#params) for more details.
+* `skipSelect` &mdash; an optional boolean. If truthy, no `Select` property is set. It is required for certain DynamoDB methods.
+
+It returns a new `params` object.
+
+### `convertFrom(item [, ignoreSpecialTypes])`
+
+This method converts an object from the native DynamoDB format to the regular JSON-like format using the configured converter. The following parameters are supported:
+
+* `item` &mdash; a ** required** object in the native DynamoDB format. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details.
+* `ignoreSpecialTypes` &mdash; an optional boolean. If truthy, no special conversions are performed. See [Utility: convertTypes](./Utility:-convertTypes) for more details.
+
+It returns a converted object.
+
+### `convertTo(item [, ignoreSpecialTypes])`
+
+This method converts an object from the regular JSON-like format to the native DynamoDB format using the configured converter. The following parameters are supported:
+
+* `item` &mdash; a ** required** object in the JSON-like format. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details.
+* `ignoreSpecialTypes` &mdash; an optional boolean. If truthy, no special conversions are performed. See [Utility: convertTypes](./Utility:-convertTypes) for more details.
+
+It returns a converted object.
+
+### `fromDynamo(item [, fields [, returnRaw]])`
+
+This method converts an object retrieved from DynamoDB to a requested data format. The following parameters are supported:
+
+* `item` &mdash; a **required** object. It can be in the native DynamoDB format or the JSON-like format used by `DocumentClient`. See [Data representation](./Adapter:-general-ideas#three-data-representations) for more details.
+* `fields` &mdash; an optional string or an array of strings, which specify what fields we are interested in. See [fields](./Adapter:-general-ideas#fields) for more details.
+* `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas) (`db-raw`, `raw`, or nothing).
+
+It returns a converted object in a given format.
+
+### `toDynamo(item)`
+### `toDynamoKey(key [, index])`
+### `fromDynamoRaw(item)`
+### `toDynamoRaw(item)`
+### `async validateItems(items [, isPatch])`
