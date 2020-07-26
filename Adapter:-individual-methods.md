@@ -33,6 +33,14 @@ This method calls `getByKey()` to do its job. It has exactly the same behavior. 
 * As a handy alias.
 * To be overridden separately if required.
 
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async get(item, fields, params, returnRaw) {
+  return this.getByKey(item, fields, params, returnRaw);
+}
+```
+
 ### `async post(item)`
 
 This method writes a new object to a database. The following parameters are supported:
@@ -65,6 +73,14 @@ This method calls `deleteByKey()` to do its job. It has exactly the same behavio
 * As a handy alias.
 * To be overridden separately if required.
 
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async delete(item, params) {
+  return this.deleteByKey(item, params);
+}
+```
+
 ### `async patchByKey(key, item [, params])`
 
 This method partially updates an existing object in a database. The following parameters are supported:
@@ -82,6 +98,14 @@ This method calls `patchByKey()` to do its job passing `item` as `key` as well a
 * As a handy alias.
 * To be overridden separately if required.
 
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async patch(item, params) {
+  return this.patchByKey(item, item, params);
+}
+```
+
 ### `async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`
 
 This method clones/copies an existing object by modifying it with a function and saving the result to the database. The following parameters are supported:
@@ -95,7 +119,9 @@ This method clones/copies an existing object by modifying it with a function and
 
 If the original object was found by `key`, the method will return `true`. Otherwise, it will return `false`.
 
-This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
+This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
 
 ```js
 async cloneByKey(key, mapFn, force, params, returnRaw) {
@@ -118,11 +144,21 @@ This method calls `cloneByKey()` to do its job. It has exactly the same behavior
 * As a handy alias.
 * To be overridden separately if required.
 
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async clone(item, mapFn, force, params, returnRaw) {
+  return this.cloneByKey(item, mapFn, force, params, returnRaw);
+}
+```
+
 ### `async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`
 
 This method moves/renames an existing object by modifying it with a function, saving the result to the database, and deleting the original. Effectively it is very similar to `cloneByKey()` described above and uses the same parameters. The difference is that after copying it deletes the original.
 
-This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion. It is defined in terms of other methods like that:
+This method is not a canonical REST operation, but it is frequent enough to warrant its inclusion.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
 
 ```js
 async moveByKey(key, mapFn, force, params, returnRaw) {
@@ -144,3 +180,11 @@ This method calls `moveByKey()` to do its job. It has exactly the same behavior.
 
 * As a handy alias.
 * To be overridden separately if required.
+
+This is a generic method, which is implemented in terms of other methods. This is its full implementation:
+
+```js
+async move(item, mapFn, force, params, returnRaw) {
+  return this.moveByKey(item, mapFn, force, params, returnRaw);
+}
+```
