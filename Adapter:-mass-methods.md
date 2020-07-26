@@ -73,6 +73,7 @@ This method is similar to `getAllByParams()` but it builds `params` using generi
 
 * `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
 * `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
+* `index` &mdash; an optional string for the index name.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
 
 It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
