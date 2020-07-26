@@ -16,14 +16,14 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-clonealloptions-mapfn-item--index--returnraw)
   * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-movealloptions-mapfn-item--index--returnraw)
 * Alternative implementations described in this document:
-  * [`async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`](#)
-  * [`async genericPutAll(items)`](#)
-  * [`async genericDeleteAllByParams(params)`](#)
-  * [`async genericDeleteByKeys(keys)`](#)
-  * [`async genericCloneAllByParams(params, mapFn [, returnRaw])`](#)
-  * [`async genericCloneByKeys(keys, mapFn [, returnRaw])`](#)
-  * [`async genericMoveAllByParams(params, mapFn [, returnRaw])`](#)
-  * [`async genericMoveByKeys(keys, mapFn [, returnRaw])`](#)
+  * [`async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`](#async-genericgetbykeyskeys--fields--params--returnraw)
+  * [`async genericPutAll(items)`](#async-genericputallitems)
+  * [`async genericDeleteAllByParams(params)`](#async-genericdeleteallbyparamsparams)
+  * [`async genericDeleteByKeys(keys)`](#async-genericdeletebykeyskeys)
+  * [`async genericCloneAllByParams(params, mapFn [, returnRaw])`](#async-genericcloneallbyparamsparams-mapfn--returnraw)
+  * [`async genericCloneByKeys(keys, mapFn [, returnRaw])`](#async-genericclonebykeyskeys-mapfn--returnraw)
+  * [`async genericMoveAllByParams(params, mapFn [, returnRaw])`](#async-genericmoveallbyparamsparams-mapfn--returnraw)
+  * [`async genericMoveByKeys(keys, mapFn [, returnRaw])`](#async-genericmovebykeyskeys-mapfn--returnraw)
 
 ### `async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`
 
