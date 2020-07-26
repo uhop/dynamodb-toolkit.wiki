@@ -9,13 +9,13 @@ The naming conventions and practically all arguments are described in [Adapter: 
 * [`async putAll(items)`](#async-putallitems)
 * [`async deleteAllByParams(params)`](#async-deleteallbyparamsparams)
 * [`async deleteByKeys(keys)`](#async-deletebykeyskeys)
-* [`async deleteAll(options, item [, index])`](#)
-* [`async cloneAllByParams(params, mapFn [, returnRaw])`](#)
-* [`async cloneByKeys(keys, mapFn [, returnRaw])`](#)
-* [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](#)
-* [`async moveAllByParams(params, mapFn [, returnRaw])`](#)
-* [`async moveByKeys(keys, mapFn [, returnRaw])`](#)
-* [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](#)
+* [`async deleteAll(options, item [, index])`](#async-deletealloptions-item--index)
+* [`async cloneAllByParams(params, mapFn [, returnRaw])`](#async-cloneallbyparamsparams-mapfn--returnraw)
+* [`async cloneByKeys(keys, mapFn [, returnRaw])`](#async-clonebykeyskeys-mapfn--returnraw)
+* [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](#async-clonealloptions-mapfn-item--index--returnraw)
+* [`async moveAllByParams(params, mapFn [, returnRaw])`](#async-moveallbyparamsparams-mapfn--returnraw)
+* [`async moveByKeys(keys, mapFn [, returnRaw])`](#async-movebykeyskeys-mapfn--returnraw)
+* [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](#async-movealloptions-mapfn-item--index--returnraw)
 
 ### `async scanAllByParams(params [, fields [, returnRaw]])`
 
