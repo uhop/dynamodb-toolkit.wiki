@@ -86,7 +86,7 @@ By default `Adapter` works with the user-land representation receiving and retur
 
 When `Adapter` is defined, the user can supply `prepare()` and `revive()` methods, which effectively convert to `raw` form the user-land and from `raw` to the user-land respectively.
 
-_**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
+Conversions:
 
 | From | To | Action |
 |:-----|:---|:-------|
@@ -94,6 +94,8 @@ _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AW
 | `raw` | user-land | `revive()` |
 | user-land | `raw` | `prepare()` |
 | `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
+
+_**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
 
 ## Indicating representation
 
