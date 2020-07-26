@@ -11,10 +11,11 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`](./Adapter:-individual-methods#async-movebykeykey-mapfn--force--params--returnraw)
   * [`async move(item, mapFn [, force [, params [, returnRaw]]])`](./Adapter:-individual-methods#async-moveitem-mapfn--force--params--returnraw)
 * Existing mass methods:
-  * [``](#)
-  * [``](#)
-  * [``](#)
-  * [``](#)
+  * [`async getAll(options, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-getalloptions-item--index--returnraw)
+  * [`async deleteAll(options, item [, index])`](./Adapter:-mass-methods#async-deletealloptions-item--index)
+  * [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-clonealloptions-mapfn-item--index--returnraw)
+  * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-movealloptions-mapfn-item--index--returnraw)
+* Alternative implementations described in this document:
   * [``](#)
   * [``](#)
   * [``](#)
