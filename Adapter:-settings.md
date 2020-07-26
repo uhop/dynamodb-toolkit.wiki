@@ -93,7 +93,7 @@ const adapter = Adapter({
 
 // ...
 
-const item = await adapter.get({planet: 'Earth', country: 'Italy, city: 'Rome'}, 'city, population');
+const item = await adapter.get({planet: 'Earth', country: 'Italy', city: 'Rome'}, 'city, population');
 console.log(item); // {city: 'Rome', population: 2860009}
 ```
 
