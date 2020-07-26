@@ -14,7 +14,7 @@ This document describes accepted conventions and design decisions.
 
 Internally DynamoDB uses a specific data format, which is explained in the documentation. For example, see [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). There is a way to convert this "database format" into a regular JSON-like data structure and back. While it is possible to work with the native format, it is pretty cumbersome, and frequently we have to marshall our data back and forth. So we deal at least with two different data representations expressed as various JSON-like data structures.
 
-Working with data the user discovers pretty quickly that the database data representation and the user-land data representation should be different.
+Working with data the user discovers pretty quickly that the database data representation and the user-land data representation should be different. The former should frequently include "technical fields", which are constants or derived from other fields. You will see examples of it below and throughout the documentation.
 
 ## Example: fictional planets
 
@@ -24,33 +24,35 @@ We can easily achieve that creating a database table with the following keys:
 
 * `planet` &mdash; our canonical planet name as a partition key.
 * `key` &mdash; a compound sort key:
-  * Every planet will have a record with planet-specific information as a payload and a key `"P"`.
-  * Every country will have an entry with a key like that: `"C countryName"`. Examples: `"C Spain"`, `"C Vietnam"`.
-  * Every city will have an entry with a key like that: `"S countryName#cityName"`. Example: `"S France#Paris"`, `"S New Zealand#Auckland"`.
+  * Every planet will have a record with planet-specific information as a payload and a key `'P'`.
+  * Every country will have an entry with a key like that: `'C countryName'`. Examples: `'C Spain'`, `'C Vietnam'`.
+  * Every city will have an entry with a key like that: `'S countryName#cityName'`. Example: `'S France#Paris'`, `'S New Zealand#Auckland'`.
     * We assume that `#` is not part of any country or city name. If it is, we should either use a different symbol or encode names to avoid our delimiter. Usually [encodeURIComponent](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) does the trick.
 
 Now if we want to list all countries on a planet, we can do a request like that (pseudo-code):
 
-* `planet = "Earth" AND begins_with(key, "C ")`
+* `planet = 'Earth' AND begins_with(key, 'C ')`
 
 Now we can use the efficient [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) to list countries alphabetically. If we want the reversed order, we can specify `ScanIndexForward: false` in our `params`.
 
 How to list all cities of a country alphabetically? The same way. The example for Spain:
 
-* `planet = "Earth" AND begins_with(key, "S Spain#")`
+* `planet = 'Earth' AND begins_with(key, 'S Spain#')`
 
-All country-city pairs?
+All country-city pairs ordered by countries first then by cities?
 
-* `planet = "Earth" AND begins_with(key, "S ")`
+* `planet = 'Earth' AND begins_with(key, 'S ')`
 
 How to list all planets? Now we have a problem. We can't. In order to do it we have to create an index like that:
 
-* `t` &mdash; a partition key. This is an artificial value, which is always set to, say, 1. We'll take care of that when creating objects.
+* `-t` &mdash; a partition key. This is an artificial value, which is always set to, say, 1. We'll take care of that when creating objects.
 * `planet` &mdash; a sort key, which is already existing property.
 
-Now we can list all planets alphabetically:
+(It is a convention to use a distinctive prefix, like a dash `-`, for technical fields. `dynamodb-toolkit` does not force us to do so, it is just a good convention).
 
-* `t = 1 AND begins_with(planet, "")`
+Now we can list all planets alphabetically (pseudo-code):
+
+* `'-t' = 1`
 
 We can add more indices to order/search our objects differently, but it will lead to more technical fields. For example, imagine that we want to introduce a simple substring search in certain fields. DynamoDB can do it with `FilterExpression` and `contains()` function. The problem is it is case-sensitive. What if we want the case-insensitive search? One way to do it is to duplicate a field and lower-case it and do the same with a search value. More technical fields.
 
@@ -59,14 +61,14 @@ Those technical fields make sense at the database level, but pollute our object 
 Additionally, we have different representations for our objects (skipping the native representation for simplicity):
 
 * Planets:
-  * In DB (database) we have: `{planet: "Earth", key: "D", t: 1 /* more planet-specific data */}`
-  * In UL (user-land) we want: `{planet: "Earth", /* more planet-specific data */}`
+  * In DB (database) we have: `{planet: 'Earth', key: 'D', '-t': 1 /* more planet-specific data */}`
+  * In UL (user-land) we want: `{planet: 'Earth', /* more planet-specific data */}`
 * Countries:
-  * DB: `{planet: "Earth", key: "C Ethiopia" /* more country-specific data */}`
-  * UL: `{planet: "Earth", country: "Ethiopia" /* more country-specific data */}`
+  * DB: `{planet: 'Earth', key: 'C Ethiopia' /* more country-specific data */}`
+  * UL: `{planet: 'Earth', country: 'Ethiopia' /* more country-specific data */}`
 * Cities:
-  * DB: `{planet: "Earth", key: "S Peru#Lima" /* more city-specific data */}`
-  * UL: `{planet: "Earth", country: "Peru", city: "Lima" /* more city-specific data */}`
+  * DB: `{planet: 'Earth', key: 'S Peru#Lima' /* more city-specific data */}`
+  * UL: `{planet: 'Earth', country: 'Peru', city: 'Lima' /* more city-specific data */}`
 
 (As you can see we have `t` defined only for planets. It means that our `t`/`planet` index will list only planet records ignoring the rest. If we want to create more indices for different types of records we should do it by creating technical keys with different names).
 
@@ -91,9 +93,11 @@ Conversions:
 | From | To | Item action | Key action |
 |:-----|:---|:------------|:-----------|
 | `db-raw` | `raw` | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) | [`unmarshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#unmarshall-property) |
-| `raw` | user-land | `revive()` | `revive()` |
+| `raw` | user-land | [`revive()`](#) | `revive()` |
 | user-land | `raw` | `prepare()` | `prepareKey()` |
 | `raw` | `db-raw` | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) | [`marshall()`](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/Converter.html#marshall-property) |
+
+As you can see `db-raw` to `raw` and back are purely technical transformations, while `raw` to the user-land and back may involve an arbitrary user-defined data restructuring.
 
 _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#constructor-property) and [AWS.DynamoDB.DocumentClient](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB/DocumentClient.html) clients. The latter works "natively" with `raw` data converting it to/fro `db-raw` automatically. Requesting `db-raw` format from `DocumentClient` will require an additional conversion reducing the performance._
 
