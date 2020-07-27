@@ -42,7 +42,7 @@ This method takes a list of names and converts them to the item's keys.
 The following parameters are supported:
 
 * `ctx` &mdash; a **required** [Koa context](https://koajs.com/#context) object.
-* `forceQuery` &mdash; an optional boolean. If truthy, the list of names should be extracted from a [query](https://koajs.com/#request-query). Otherwise, for PUT and POST methods it will be extracted from a body, which should be an array of string names.
+* `forceQuery` &mdash; an optional boolean. If truthy, the list of names should be extracted from [ctx.query](https://koajs.com/#request-query). Otherwise, for PUT and POST methods it will be extracted from a body, which should be an array of string names.
 
 It returns an array of key objects.
 
