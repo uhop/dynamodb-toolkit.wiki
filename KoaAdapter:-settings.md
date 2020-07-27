@@ -1,9 +1,9 @@
 This document describes what user settings can be supplied to customize a [Koa](https://koajs.com/) adapter instance.
 
-* [`augmentItemFromContext(item, ctx)`](#)
-* [`augmentCloneFromContext(ctx)`](#)
-* [`extractKeys(ctx [, forceQuery])`](#)
-* [`namesToKeys(ctx, names)`](#)
+* [`augmentItemFromContext(item, ctx)`](#augmentitemfromcontextitem-ctx)
+* [`augmentCloneFromContext(ctx)`](#augmentclonefromcontextctx)
+* [`extractKeys(ctx [, forceQuery])`](#extractkeysctx--forcequery)
+* [`namesToKeys(ctx, names)`](#namestokeysctx-names)
 
 ### `augmentItemFromContext(item, ctx)`
 
