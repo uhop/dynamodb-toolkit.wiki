@@ -6,6 +6,7 @@
   * [`async put(ctx)`](#async-putctx)
   * [`async patch(ctx)`](#async-patchctx)
   * [`async delete(ctx)`](#async-deletectx)
+* Advanced methods:
   * [`async clone(ctx)`](#async-clonectx)
   * [`async move(ctx)`](#async-movectx)
 * Internal helpers:
