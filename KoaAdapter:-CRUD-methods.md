@@ -1,16 +1,16 @@
 [CRUD](https://en.wikipedia.org/wiki/Create,_read,_update_and_delete) methods deal with individual items. 
 
 * Main methods (all of them take one parameter: [ctx](https://koajs.com/#context)):
-  * [`async get(ctx)`](#)
-  * [`async post(ctx)`](#)
-  * [`async put(ctx)`](#)
-  * [`async patch(ctx)`](#)
-  * [`async delete(ctx)`](#)
-  * [`async clone(ctx)`](#)
-  * [`async move(ctx)`](#)
+  * [`async get(ctx)`](#async-getctx)
+  * [`async post(ctx)`](#async-postctx)
+  * [`async put(ctx)`](#async-putctx)
+  * [`async patch(ctx)`](#async-patchctx)
+  * [`async delete(ctx)`](#async-deletectx)
+  * [`async clone(ctx)`](#async-clonectx)
+  * [`async move(ctx)`](#async-movectx)
 * Internal helpers:
-  * [`async doClone(ctx, mapFn)`](#)
-  * [`async doMove(ctx, mapFn)`](#)
+  * [`async doClone(ctx, mapFn)`](#async-doclonectx-mapfn)
+  * [`async doMove(ctx, mapFn)`](#async-domovectx-mapfn)
 
 ### `async get(ctx)`
 
@@ -83,6 +83,11 @@ The following parameters are supported:
 * `mapFn` &mdash; a **required** function. It takes an item, transforms it, and returns a new object ready to be stored in a database.
 
 If an item specified by `ctx` (extracted with [augmentItemFromContext()](./KoaAdapter:-settings#augmentitemfromcontextitem-ctx)) is not found, the method returns 404. Otherwise, 204 with no body.
+
+The reasons why `clone()` and `doClone()` are separated:
+
+* `clone()` and `doClone()` can be overridden separately to augment their functionality.
+* Multiple facades for clone operations can be created. Usually, they use the same `doClone()` as a back-end providing different cloning functions.
 
 ### `async doMove(ctx, mapFn)`
 
