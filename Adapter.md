@@ -20,7 +20,7 @@ You can read more about those properties and many new ones in [Adapter: settings
 
 # Methods
 
-All methods are described in their respective sections. They are listed here for convenience:
+All these methods are provided for you. They are described in their respective sections. They are listed here for convenience:
 
 * [Batch methods](./Adapter:-batch-methods):
   * [`async makeGet(key [, fields [, params]])`](./Adapter:-batch-methods#async-makegetkey--fields--params)
