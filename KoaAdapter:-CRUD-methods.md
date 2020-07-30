@@ -87,7 +87,7 @@ If an item specified by `ctx` (extracted with [augmentItemFromContext()](./KoaAd
 
 The reasons why `clone()` and `doClone()` are separated:
 
-* `clone()` and `doClone()` can be overridden separately to augment their functionality.
+* They can be overridden separately to augment their functionality.
 * Multiple facades for clone operations can be created. Usually, they use the same `doClone()` as a back-end providing different cloning functions.
 
 ### `async doMove(ctx, mapFn)`
