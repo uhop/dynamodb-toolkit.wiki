@@ -30,7 +30,7 @@ The following query parameters are supported:
 
 ### `async getByNames(ctx)`
 
-This method returns an array of objects read by names. Names are extracted by [extractKeys()](./KoaAdapter:-settings#extractkeysctx--forcequery). It is meant to be used with the GET or PUT verbs.
+This method returns an array of objects read by names using [Adapter.getByKeys()](./Adapter:-mass-methods#async-getbykeyskeys--fields--params--returnraw). Names are extracted by [extractKeys()](./KoaAdapter:-settings#extractkeysctx--forcequery). It is meant to be used with the GET or PUT verbs.
 
 The following query parameters are supported:
 
@@ -39,8 +39,65 @@ The following query parameters are supported:
 
 ### `async deleteAll(ctx)`
 
-This method is set up exactly like `getAll()` but instead of listing items, it deletes them according to criteria. It is meant to be used with the DELETE verb.
+This method is set up like `getAll()` but instead of listing items, it deletes them according to the specified criteria using [Adapter.deleteAll()](./Adapter:-mass-methods#async-deletealloptions-item--index). It is meant to be used with the DELETE verb.
 
 The following query parameters are supported:
 
 * `filter` &mdash; an optional string for filtering, which is implemented as a substring search. See [Adapter.searchable](./Adapter:-settings#searchable).
+
+### `async deleteByNames(ctx)`
+
+This method is set up like `getByNames()` but instead of listing items, it deletes them using [Adapter.deleteByKeys](./Adapter:-mass-methods#async-deletebykeyskeys). It is meant to be used with the DELETE or PUT verb.
+
+### `async cloneAll(ctx)`
+
+This method is set up like `getAll()` but instead of listing items, it clones them according to the specified criteria using `doCloneAll()` described below. See [clone()](/KoaAdapter:-CRUD-methods#async-clonectx). It is meant to be used with the PUT verb.
+
+### `async cloneByNames(ctx)`
+
+This method is set up like `getByNames()` but instead of listing items, it clones them using `doCloneByNames()` described below. It is meant to be used with the PUT verb.
+
+### `async moveAll(ctx)`
+
+This method is set up like `getAll()` but instead of listing items, it moves them according to the specified criteria using `doMoveAll()` described below. See [move()](/KoaAdapter:-CRUD-methods#async-movectx). It is meant to be used with the PUT verb.
+
+### `async moveByNames(ctx)`
+
+This method is set up like `getByNames()` but instead of listing items, it moves them using `doMoveByNames()` described below. It is meant to be used with the PUT verb.
+
+### `async doCloneAll(ctx, mapFn)`
+
+This is a helper method to do custom clones with different cloning functions.
+
+The following parameters are supported:
+
+* `ctx` &mdash; a **required** [Koa context](https://koajs.com/#context) object.
+* `mapFn` &mdash; a **required** function. It takes an item, transforms it, and returns a new object ready to be stored in a database.
+
+The following query parameters are supported:
+
+* `filter` &mdash; an optional string for filtering, which is implemented as a substring search. See [Adapter.searchable](./Adapter:-settings#searchable).
+
+The body should be an object that will be mixed into every selected object to be cloned.
+
+The reasons why `cloneAll()` and `doCloneAll()` are separated:
+
+* They can be overridden separately to augment their functionality.
+* Multiple facades for clone operations can be created. Usually, they use the same `doCloneAll()` as a back-end providing different cloning functions.
+
+### `async doCloneByNames(ctx, mapFn)`
+
+This is a helper method to do custom clones by names with different cloning functions.
+
+The following parameters are supported:
+
+* `ctx` &mdash; a **required** [Koa context](https://koajs.com/#context) object.
+* `mapFn` &mdash; a **required** function. It takes an item, transforms it, and returns a new object ready to be stored in a database.
+
+The body should be an object that will be mixed into every selected object to be cloned.
+
+The reasons why `cloneNyNames()` and `doCloneByNames()` are separated:
+
+* They can be overridden separately to augment their functionality.
+* Multiple facades for clone operations can be created. Usually, they use the same `doCloneByNames()` as a back-end providing different cloning functions.
+
