@@ -51,7 +51,7 @@ This method is set up like `getByNames()` but instead of listing items, it delet
 
 ### `async cloneAll(ctx)`
 
-This method is set up like `getAll()` but instead of listing items, it clones them according to the specified criteria using `doCloneAll()` described below. See [clone()](/KoaAdapter:-CRUD-methods#async-clonectx). It is meant to be used with the PUT verb.
+This method is set up like `getAll()` but instead of listing items, it clones them according to the specified criteria using `doCloneAll()` described below. See [clone()](./KoaAdapter:-CRUD-methods#async-clonectx). It is meant to be used with the PUT verb.
 
 ### `async cloneByNames(ctx)`
 
@@ -59,7 +59,7 @@ This method is set up like `getByNames()` but instead of listing items, it clone
 
 ### `async moveAll(ctx)`
 
-This method is set up like `getAll()` but instead of listing items, it moves them according to the specified criteria using `doMoveAll()` described below. See [move()](/KoaAdapter:-CRUD-methods#async-movectx). It is meant to be used with the PUT verb.
+This method is set up like `getAll()` but instead of listing items, it moves them according to the specified criteria using `doMoveAll()` described below. See [move()](./KoaAdapter:-CRUD-methods#async-movectx). It is meant to be used with the PUT verb.
 
 ### `async moveByNames(ctx)`
 
@@ -67,7 +67,7 @@ This method is set up like `getByNames()` but instead of listing items, it moves
 
 ### `async doCloneAll(ctx, mapFn)`
 
-This is a helper method to do custom clones with different cloning functions.
+This is a helper method to do custom clones with different cloning functions. See [doClone()](/KoaAdapter:-CRUD-methods#async-doclonectx-mapfn).
 
 The following parameters are supported:
 
@@ -96,8 +96,15 @@ The following parameters are supported:
 
 The body should be an object that will be mixed into every selected object to be cloned.
 
-The reasons why `cloneNyNames()` and `doCloneByNames()` are separated:
+The reasons why `cloneByNames()` and `doCloneByNames()` are separated:
 
 * They can be overridden separately to augment their functionality.
 * Multiple facades for clone operations can be created. Usually, they use the same `doCloneByNames()` as a back-end providing different cloning functions.
 
+### `async doMoveAll(ctx, mapFn)`
+
+This method is a twin of `doCloneAll()` described above. The only difference is it removes the original item after a copy operation.
+
+### `async doMoveByNames(ctx, mapFn)`
+
+This method is a twin of `doCloneByNames()` described above. The only difference is it removes the original item after a copy operation.
