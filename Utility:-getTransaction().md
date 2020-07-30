@@ -42,6 +42,14 @@ Only "get" actions are included for processing.
 
 # Behavior
 
+The function can read items from different tables. The returned value is an array of items with the following properties:
+
+* `table` &mdash; a table name for the item.
+* `item` &mdash; the item itself.
+* `adapter` &mdash; the adapter instance used to create the corresponding batch.
+
+Don't forget that this is an asynchronous function, so you should either deal with promises or `await` the result.
+
 The function filters and unpacks all batch objects skipping `null`s, and forms a transaction. It is up to a developer not to exceed the size of the transaction (currently up to 25 actions). It returns an array of retrieved items.
 
 All actions are applied sequentially. If any of the actions fail the whole transaction is rejected and the function fails with an underlying AWS error. Otherwise, the function returns the requested items.
