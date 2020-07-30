@@ -115,7 +115,7 @@ It returns a number of processed items.
 
 This method is similar to `deleteAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
 
-* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). All available properties can be used.
+* `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). Only `filter` can be used.
 * `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
 * `index` &mdash; an optional string for the index name.
 
