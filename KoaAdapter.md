@@ -35,6 +35,8 @@ All these methods are provided for you. They are described in their respective s
   * [`async doMoveAll(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-domoveallctx-mapfn)
   * [`async doMoveByNames(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-domoveallctx-mapfn)
 * [KoaAdapter-specific utilities](./KoaAdapter:-utilities):
+  * [`makeOptions(ctx)`](./KoaAdapter:-utilities#makeoptionsctx)
+  * [`makeParams(ctx, project, params)`](./KoaAdapter:-utilities#makeparamsctx-project-params)
 
 # Static methods
 
