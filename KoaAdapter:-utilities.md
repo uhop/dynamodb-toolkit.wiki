@@ -1,7 +1,7 @@
 KoaAdapter-specific utilities are used in its implementation and can help the user to create their own algorithms.
 
-* [`makeOptions(ctx)`](#)
-* [`makeParams(ctx, project, params)`](#)
+* [`makeOptions(ctx)`](#makeoptionsctx)
+* [`makeParams(ctx, project, params)`](#makeparamsctx-project-params)
 
 ### `makeOptions(ctx)`
 
