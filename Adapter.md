@@ -13,8 +13,8 @@ The constructor takes one **required** argument: `options`. It is a plain object
 
 In most cases you want to define the following methods:
 
-* `prepare()` &mdash; prepares an object to be stored in a database.
-* `revive()` &mdash; revives an object from a database. It is a counterpart for `prepare()`.
+* [prepare()](./Adapter:-settings#prepareitem--ispatch) &mdash; prepares an object to be stored in a database.
+* [revive()](./Adapter:-settings#reviverawitem--fields) &mdash; revives an object from a database. It is a counterpart for `prepare()`.
 
 You can read more about those properties and many new ones in [Adapter: settings](./Adapter:-settings). All of them allow us to customize and fine-tune every aspect of `Adapter`.
 
