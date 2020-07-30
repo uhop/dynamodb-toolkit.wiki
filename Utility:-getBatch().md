@@ -41,6 +41,13 @@ Only "get" actions are included for processing.
 
 # Behavior
 
+The function can read items from different tables. The returned value is an array of items with the following properties:
+
+* `table` &mdash; a table name for the item.
+* `item` &mdash; the item itself.
+
+Don't forget that this is an asynchronous function, so you should either deal with promises or `await` the result.
+
 The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 100 items per batch). When all batches are successfully finished it returns a promise resolved to an array of retrieved items. Otherwise, it fails with an underlying AWS error. It returns the number of successfully read items. Failed (e.g., missing) items are not included. Items can be out of order, which does not correspond to the order of batches.
 
 If you want a transactional behavior (all or nothing), consider using [getTransaction()](./Utility:-getTransaction()). Otherwise, `getBatch()` is more efficient because it can run multiple actions in parallel and out of order.
