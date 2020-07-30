@@ -128,3 +128,6 @@ All paged results use the common data envelope. It is an object with the followi
 * `limit` &mdash; a number, which is used as a limit. The size of `data` can be less than `limit` in some cases, e.g., for the last page.
 * `total` &mdash; an optional number, which is the total size of the virtual global list of objects.
 
+## Cloning/copying and moving/renaming
+
+DynamoDB does not allow changes to key fields of existing objects. It means that any change to them should be done by copying existing objects to new ones and possibly removing the originals. That's why it is important to provide cloning and moving operations in addition to the regular [CRUD](https://en.wikipedia.org/wiki/Create,_read,_update_and_delete).
