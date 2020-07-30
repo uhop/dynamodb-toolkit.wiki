@@ -1,20 +1,20 @@
 Mass methods deal with multiple items at once.
 
 * Main methods (all of them take one parameter: [ctx](https://koajs.com/#context)):
-  * [`async getAll(ctx)`](#)
-  * [`async getByNames(ctx)`](#)
-  * [`async deleteAll(ctx)`](#)
-  * [`async deleteByNames(ctx)`](#)
+  * [`async getAll(ctx)`](#async-getallctx)
+  * [`async getByNames(ctx)`](#async-getbynamesctx)
+  * [`async deleteAll(ctx)`](#async-deleteallctx)
+  * [`async deleteByNames(ctx)`](#async-deletebynamesctx)
 * Advanced methods:
-  * [`async cloneAll(ctx)`](#)
-  * [`async cloneByNames(ctx)`](#)
-  * [`async moveAll(ctx)`](#)
-  * [`async moveByNames(ctx)`](#)
+  * [`async cloneAll(ctx)`](#async-cloneallctx)
+  * [`async cloneByNames(ctx)`](#async-clonebynamesctx)
+  * [`async moveAll(ctx)`](#async-moveallctx)
+  * [`async moveByNames(ctx)`](#async-movebynamesctx)
 * Internal helpers:
-  * [`async doCloneAll(ctx, mapFn)`](#)
-  * [`async doCloneByNames(ctx, mapFn)`](#)
-  * [`async doMoveAll(ctx, mapFn)`](#)
-  * [`async doMoveByNames(ctx, mapFn)`](#)
+  * [`async doCloneAll(ctx, mapFn)`](#async-docloneallctx-mapfn)
+  * [`async doCloneByNames(ctx, mapFn)`](#async-doclonebynamesctx-mapfn)
+  * [`async doMoveAll(ctx, mapFn)`](#async-domoveallctx-mapfn)
+  * [`async doMoveByNames(ctx, mapFn)`](#async-domoveallctx-mapfn)
 
 ### `async getAll(ctx)`
 
