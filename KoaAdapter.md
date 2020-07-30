@@ -11,6 +11,31 @@ The constructor takes the following parameters:
 
 All these methods are provided for you. They are described in their respective sections but listed here for convenience:
 
+* [Individual (CRUD) methods](./KoaAdapter:-CRUD-methods):
+  * [`async get(ctx)`](./KoaAdapter:-CRUD-methods#async-getctx)
+  * [`async post(ctx)`](./KoaAdapter:-CRUD-methods#async-postctx)
+  * [`async put(ctx)`](./KoaAdapter:-CRUD-methods#async-putctx)
+  * [`async patch(ctx)`](./KoaAdapter:-CRUD-methods#async-patchctx)
+  * [`async delete(ctx)`](./KoaAdapter:-CRUD-methods#async-deletectx)
+  * [`async clone(ctx)`](./KoaAdapter:-CRUD-methods#async-clonectx)
+  * [`async move(ctx)`](./KoaAdapter:-CRUD-methods#async-movectx)
+  * [`async doClone(ctx, mapFn)`](./KoaAdapter:-CRUD-methods#async-doclonectx-mapfn)
+  * [`async doMove(ctx, mapFn)`](./KoaAdapter:-CRUD-methods#async-domovectx-mapfn)
+* [Mass methods](./KoaAdapter:-mass-methods):
+  * [`async getAll(ctx)`](./KoaAdapter:-mass-methods#async-getallctx)
+  * [`async getByNames(ctx)`](./KoaAdapter:-mass-methods#async-getbynamesctx)
+  * [`async deleteAll(ctx)`](./KoaAdapter:-mass-methods#async-deleteallctx)
+  * [`async deleteByNames(ctx)`](./KoaAdapter:-mass-methods#async-deletebynamesctx)
+  * [`async cloneAll(ctx)`](./KoaAdapter:-mass-methods#async-cloneallctx)
+  * [`async cloneByNames(ctx)`](./KoaAdapter:-mass-methods#async-clonebynamesctx)
+  * [`async moveAll(ctx)`](./KoaAdapter:-mass-methods#async-moveallctx)
+  * [`async moveByNames(ctx)`](./KoaAdapter:-mass-methods#async-movebynamesctx)
+  * [`async doCloneAll(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-docloneallctx-mapfn)
+  * [`async doCloneByNames(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-doclonebynamesctx-mapfn)
+  * [`async doMoveAll(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-domoveallctx-mapfn)
+  * [`async doMoveByNames(ctx, mapFn)`](./KoaAdapter:-mass-methods#async-domoveallctx-mapfn)
+* [KoaAdapter-specific utilities](./KoaAdapter:-utilities):
+
 # Static methods
 
 ## `make(adapter [, overlay])`
