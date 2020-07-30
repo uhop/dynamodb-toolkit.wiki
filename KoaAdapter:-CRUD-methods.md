@@ -21,7 +21,7 @@ The key is extracted from `ctx` with [augmentItemFromContext()](./KoaAdapter:-se
 
 The following query parameters are supported:
 
-* `filter` &mdash; an optional comma-separated list of names. Names can be compound separating sub-object names with a dot.
+* `fields` &mdash; an optional comma-separated list of names. Names can be compound separating sub-object names with a dot.
 * `consistent` &mdash; an optional boolean. If truthy, it forces the read to be consistent.
 
 ### `async post(ctx)`
