@@ -45,7 +45,7 @@ All arguments are optional:
 * `to` &mdash; the maximum delay in milliseconds to generate. The default: 60000.
 * `finite` &mdash; a boolean flag to stop generating values after we reached the largest delay. If it is truthy the generation stops. Otherwise, the generator will produce delay values based on the biggest number indefinitely. The default: `false`.
 
-# Behavior
+# Behavior and the returned value
 
 Using the exponential algorithm the function generates a series of values starting with `from`. Each next value is twice bigger than the previous one until `to` is reached. Every generated value is passed through a jitter function based on [random](./Utility:-random) then returned to a caller.
 
