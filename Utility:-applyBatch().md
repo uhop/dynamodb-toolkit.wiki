@@ -42,7 +42,7 @@ All other arguments are batch requests, which can be one of these:
 
 Only "put" and "delete" actions are included for processing.
 
-# Behavior
+# Behavior and returned value
 
 The function filters and unpacks all batch objects skipping `null`s, and forms as many batches as needed (up to 25 items per batch). When all batches are successfully finished it returns a promise resolved to a total number of processed batch objects. Otherwise, it fails with an underlying AWS error. It returns the number of executed batch objects.
 
