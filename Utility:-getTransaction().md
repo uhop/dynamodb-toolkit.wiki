@@ -40,7 +40,7 @@ All other arguments are batch requests, which can be one of these:
 
 Only "get" actions are included for processing.
 
-# Behavior
+# Behavior and the returned value
 
 The function can read items from different tables. The returned value is an array of items with the following properties:
 
