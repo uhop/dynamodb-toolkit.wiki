@@ -1,6 +1,10 @@
-A patch is specified as special JSON-like data format.
+A patch is specified as a special JSON-like data format. It uses [paths](./Path) to specify updated fields.
 
-Each database record property is identified by its path, which is a way to walk to it. For example:
+# Patch format
+
+It is a simple object, where keys specify required paths and values are used to add/replace a property.
+
+For example, we want to update this database record:
 
 ```js
 {
@@ -16,9 +20,8 @@ Each database record property is identified by its path, which is a way to walk 
 }
 ```
 
-# Patch format
 
-It is a simple object, where keys specify required paths and values are used to add/replace a property. Example of a patch object, which can be applied to the previously described database record:
+Example of a patch object, which can be applied to the previously described database record:
 
 ```js
 {
@@ -32,7 +35,7 @@ It is a simple object, where keys specify required paths and values are used to 
 
 Values can be any valid values including arrays and objects &mdash; they just assigned to a property.
 
-There is a special key: `_delete`, which indicates an array of paths to be removed from a database record. If specified, it always should be an array of strings. Example:
+There is a special key: `__delete`, which indicates an array of paths to be removed from a database record. If specified, it always should be an array of strings. Example:
 
 ```js
 {
