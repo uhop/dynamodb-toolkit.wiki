@@ -1,5 +1,7 @@
 A patch is specified as a special JSON-like data format. It uses [paths](./Path) to specify updated fields.
 
+Patching is supported by DynamoDB natively and it is very efficient: only changed fields are transmitted to the database significantly reducing the bandwidth.
+
 # Patch format
 
 It is a simple object, where keys specify required paths and values are used to add/replace a property.
@@ -48,3 +50,7 @@ There is a special key: `__delete`, which indicates an array of paths to be remo
 ```
 
 It is possible to specify `__delete` without adding/replacing any fields.
+
+# Utilities
+
+If the user wants to patch objects in memory, [applyPatch()](./Utilities:-applyPatch()) implements it.
