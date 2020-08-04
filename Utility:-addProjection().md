@@ -33,7 +33,7 @@ params = addProjection(params,
 
 The following parameters are supported:
 
-* `params` &mdash; a required `params` object, which will be modified.
+* `params` &mdash; a **required** `params` object, which will be modified.
 * `fields` &mdash; an optional string or an array of strings. It should be a comma-separated list of [paths](./Path) or an array of paths.
   * Only these fields will be transferred from the database taking into account potential renamings.
   * If this parameter is falsy, `params` will be returned unchanged.
