@@ -41,6 +41,6 @@ const batchWrite = async (client, params) => {
 
 The only argument is a non-negative integer number of milliseconds to sleep.
 
-# Behavior
+# Behavior and the returned value
 
 The asynchronous function returns a promise, which will be resolved in a given number of milliseconds. It is useful to introduce delays between requests or to organize a server throttling.
