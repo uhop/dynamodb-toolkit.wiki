@@ -34,7 +34,7 @@ params = addProjection(params,
 The following parameters are supported:
 
 * `params` &mdash; a required `params` object, which will be modified.
-* `fields` &mdash; an optional string. It should be a comma-separated list of [paths](./Path) or an array of paths.
+* `fields` &mdash; an optional string or an array of strings. It should be a comma-separated list of [paths](./Path) or an array of paths.
   * Only these fields will be transferred from the database taking into account potential renamings.
   * If this parameter is falsy, `params` will be returned unchanged.
 * `projectionFieldMap` &mdash; an optional object. Its keys correspond to top-level user-land property names (no paths are allowed), while the corresponding values are set to a field name in the database, which will have the requested property. See [Adapter.projectionFieldMap](./Adapter:-settings#projectionfieldmap) for more details.
