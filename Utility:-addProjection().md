@@ -22,7 +22,10 @@ const addProjection = require('dynamodb-toolkit/utils/addProjection');
 
 // ...
 
-params = addProjection(params, 'planet, country, data.population, data.capital', {country: 1, city: 1});
+params = addProjection(params,
+  'planet, country, data.population, data.capital',
+  {country: 'key', city: 'key'}
+);
 // now params contains the correct projection
 ```
 
@@ -34,7 +37,7 @@ The following parameters are supported:
 * `fields` &mdash; an optional string. It should be a comma-separated list of [paths](./Path) or an array of paths.
   * Only these fields will be transferred from the database taking into account potential renamings.
   * If this parameter is falsy, `params` will be returned unchanged.
-* `projectionFieldMap` &mdash; an optional object. Its keys correspond to top-level user-land property names (no paths are allowed), while the corresponding values are set to 1. See [Adapter.projectionFieldMap](./Adapter:-settings#projectionfieldmap) for more details.
+* `projectionFieldMap` &mdash; an optional object. Its keys correspond to top-level user-land property names (no paths are allowed), while the corresponding values are set to a field name in the database, which will have the requested property. See [Adapter.projectionFieldMap](./Adapter:-settings#projectionfieldmap) for more details.
   * If falsy, no translation is performed.
 * `skipSelect` &mdash; an optional boolean. If it is falsy (e.g., not present) the utility sets `params.Select` to `SPECIFIC_ATTRIBUTES`.
   * While [DynamoDB.scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property) and [DynamoDB.query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) require this property, methods of an individual retrieval (like [DynamoDB.getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property)) fail, when it is present.
