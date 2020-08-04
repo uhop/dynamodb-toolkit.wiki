@@ -44,7 +44,7 @@ All other arguments are batch requests, which can be one of these:
 
 Almost all actions ("check", "put", "patch", "delete", but not "get") are included for processing.
 
-# Behavior
+# Behavior and the returned value
 
 The function filters and unpacks all batch objects skipping `null`s, and forms a transaction. It is up to a developer not to exceed the size of the transaction (currently up to 25 actions). It returns the number of executed batch objects.
 
