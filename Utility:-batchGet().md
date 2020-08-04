@@ -40,7 +40,7 @@ Both arguments are mandatory:
 * `client` &mdash; a client object to process a batch. See [creating client](./Creating-client) for more information on what it is and where to get one.
 * `params` &mdash; an object described in [batchGetItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#batchGetItem-property).
 
-# Behavior
+# Behavior and the returned value
 
 This function returns an object organized as follows:
 
