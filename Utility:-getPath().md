@@ -43,3 +43,5 @@ The following parameters are supported:
 # Behavior and the returned value
 
 The utility returns a value, which corresponds to `path`, or `defaultValue` if the path could not be completed.
+
+If an intermediary object cannot have settable properties (e.g., `null`, or not an object and not a function) `defaultValue` is returned.
