@@ -2,39 +2,28 @@ This utility is used to update a `params` object with `ProjectionExpression` bui
 
 # How to use
 
-The utility is an asynchronous function, which takes one mandatory argument:
+The utility takes the following properties:
 
 ```js
 // signature
-const sleep = async (ms) => { /*...*/ };
+const addProjection = (params, fields, projectionFieldMap, skipSelect, separator = '.') => { /*...*/ };
 ```
 
 It can be included like that:
 
 ```js
-const sleep = require('dynamodb-toolkit/utils/sleep');
+const addProjection = require('dynamodb-toolkit/utils/addProjection');
 ```
 
 Example:
 
 ```js
-const backoff = require('dynamodb-toolkit/utils/backoff');
-const sleep = require('dynamodb-toolkit/utils/sleep');
+const addProjection = require('dynamodb-toolkit/utils/addProjection');
 
-const batchWrite = async (client, params) => {
-  for (const delay of backoff()) { // generate delays
-    try {
-      const data = await client.batchWriteItem(params).promise();
-      if (!Object.keys(data.UnprocessedItems).length) break;
-      params = {RequestItems: data.UnprocessedItems};
-    } catch (error) {
-      if (error.code !== 'ProvisionedThroughputExceededException') {
-        throw error;
-      }
-    }
-    await sleep(delay); // delay if we still have unfinished business
-  }
-};
+// ...
+
+params = addProjection(params, '');
+
 ```
 
 # Arguments
