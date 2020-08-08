@@ -27,9 +27,9 @@ const setPath = require('dynamodb-toolkit/utils/setPath');
 const record = {a: 1};
 
 setPath(record, 'a', 2);     // {a: 2}
-getPath(record, 'b', []);    // {a: 2, b: []}
-getPath(record, 'b.0', 3);   // {a: 2, b: [3]}
-getPath(record, 'b.1.c', 4); // {a: 2, b: [3, {c: 4}]}
+setPath(record, 'b', []);    // {a: 2, b: []}
+setPath(record, 'b.0', 3);   // {a: 2, b: [3]}
+setPath(record, 'b.1.c', 4); // {a: 2, b: [3, {c: 4}]}
 ```
 
 # Arguments
