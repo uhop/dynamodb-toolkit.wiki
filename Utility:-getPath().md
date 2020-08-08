@@ -1,5 +1,7 @@
 This utility reads from an object using a [path](./Path). If some intermediate object is missing, instead of throwing an exception it returns a predefined default value.
 
+Companion utilities: [setPath()](./Utility:-setPath()) and [deletePath()](./Utility:-deletePath()).
+
 # How to use
 
 The utility takes the following properties:
