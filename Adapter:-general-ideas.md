@@ -154,7 +154,7 @@ If not specified or falsy, all fields will be returned (usually technical fields
 
 ## `params`
 
-Most DynamoDB methods accept so-called `params` argument, which defines many generic parameters: a table name, the way to traverse data, a key for individual objects, various expressions (key, filter, projection), technical data (names and values used in those expressions), and so on. All those properties affect how the information is selected, retrieved, or stored. See the documentation on individual methods to learn what properties can be specified.
+Most DynamoDB methods accept so-called `params` argument, which defines many generic parameters: a table name, the way to traverse data, a key for individual objects, various expressions (key, filter, projection), technical data (names and values used in those expressions), and so on. All those properties affect how the information is selected, retrieved, or stored. See the documentation on [CRUD methods](./Adapter:-CRUD-methods) to learn what properties can be specified.
 
 `Adapter` consistently uses `params` as well in many methods. If you see that name, you know what it is.
 
@@ -203,15 +203,15 @@ This is the name of an index as a string. It is used while iterating over object
 
 [Batch methods](./Adapter:-batch-methods) are used to generate objects, which can be consumed by batches and transactions. They all named like `makeXXX()`, e.g, `makeGet()` or `makeCheck()`.
 
-# Individual methods
+# CRUD methods
 
-[Individual methods](./Adapter:-individual-methods) work on individual items. They organized using the REST paradigm, which is reflected in their names. Usually, they support the same semantics: `getXXX()` retrieves an object, `post()` creates a new object, `putXXX()` and `patchXXX()` update an existing object, and so on.
+[CRUD methods](./Adapter:-CRUD-methods) work on individual items. They organized using the REST paradigm, which is reflected in their names. Usually, they support the same semantics: `getXXX()` retrieves an object, `post()` creates a new object, `putXXX()` and `patchXXX()` update an existing object, and so on.
 
 `Adapter` provides common implementations for more higher-level operations: clone/copy and move/rename.
 
 # Mass methods
 
-[Mass methods](./Adapter:-mass-methods) are patterned on individual methods but work with multiple items at once.
+[Mass methods](./Adapter:-mass-methods) are patterned on CRUD methods but work with multiple items at once.
 
 The idea of most mass methods is to select a group of items and perform the same operation on all of them. The selection is usually done using two techniques:
 
@@ -226,7 +226,7 @@ Mass methods are usually about efficiency and may cut some corners for speed. Th
 
 # Generic methods
 
-[Generic methods](./Adapter:-generic-methods) are implemented in terms of other methods. For example, most mass methods can be implemented with loops and individual methods. Such implementations could be slow, but it will have the same consistency guarantees as individual methods. In some cases, the user can prefer to use them instead of performance-optimized methods.
+[Generic methods](./Adapter:-generic-methods) are implemented in terms of other methods. For example, most mass methods can be implemented with loops and individual (CRUD) methods. Such implementations could be slow, but it will have the same consistency guarantees as CRUD methods. In some cases, the user can prefer to use them instead of performance-optimized methods.
 
 # Utilities
 
