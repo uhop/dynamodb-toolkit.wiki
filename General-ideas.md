@@ -85,7 +85,7 @@ The toolkit has provisions to create such technical fields that exist only at a 
 
 When updating a database it is possible to:
 
-* Inspect and update `param` object, e.g., to include writing conditions.
+* Inspect and update `params` object, e.g., to include writing conditions.
 * Inspect and validate objects asynchronously before writing them to the database.
 * Inspect and validate a batch asynchronously, if it violates any logical database constraints.
 
