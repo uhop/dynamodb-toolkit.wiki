@@ -1,4 +1,4 @@
-The following utilities dealing with [paths](./Path) and [patches](./Patches) are available:
+The following utilities dealing with [paths](./Path) and [patches](./Patching) are available:
 
 * Paths:
   * [getPath()](./Utility:-getPath()) &mdash; gets a value from an object using a path.
