@@ -1,4 +1,4 @@
-Mass methods are patterned on [individual methods](./Adapter:-individual-methods) but work with multiple items at once. Mass methods are usually about efficiency and may cut some corners for speed. They rarely use transactions, or do consistency checks, relying on batch operations. If you need complex consistency checks, consider [generic methods](./Adapter:-generic-methods).
+Mass methods are patterned on [individual (CRUD) methods](./Adapter:-CRUD-methods) but work with multiple items at once. Mass methods are usually about efficiency and may cut some corners for speed. They rarely use transactions, or do consistency checks, relying on batch operations. If you need complex consistency checks, consider [generic methods](./Adapter:-generic-methods).
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
