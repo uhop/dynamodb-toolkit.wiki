@@ -73,7 +73,7 @@ The method returns a "delete" [batch object](./Batch-objects) with this shape: `
 
 # Example
 
-Batch methods are used to implement many [individual methods](./Adapter:-individual-methods). They are especially useful for writing custom algorithms. This is how `Adapter`'s `moveByKey()` is implemented:
+Batch methods are used to implement many [individual (CRUD) methods](./Adapter:-CRUD-methods). They are especially useful for writing custom algorithms. This is how `Adapter`'s `moveByKey()` is implemented:
 
 ```js
 async moveByKey(key, mapFn, force, params, returnRaw) {
