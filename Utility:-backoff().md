@@ -1,4 +1,4 @@
-This utility is used to generate a sequence of numbers (time in milliseconds) that satisfies an [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm.
+This utility is used to generate a sequence of numbers (time in milliseconds) that satisfies the [exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) algorithm.
 
 # How to use
 
