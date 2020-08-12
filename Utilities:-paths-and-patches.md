@@ -1,10 +1,10 @@
 The following utilities dealing with [paths](./Path) and [patches](./Patches) are available:
 
 * Paths:
-  * [getPath()](./Utility:-getPath())
-  * [setPath()](./Utility:-setPath())
-  * [deletePath()](./Utility:-deletePath())
+  * [getPath()](./Utility:-getPath()) &mdash; gets a value from an object using a path.
+  * [setPath()](./Utility:-setPath()) &mdash; sets a value to an object using a path.
+  * [deletePath()](./Utility:-deletePath()) &mdash; deletes a property from an object using a path.
 * Patches:
-  * [applyPatch()](./Utility:-applyPatch())
+  * [applyPatch()](./Utility:-applyPatch()) &mdash; applies a patch to an object.
 
 All these utilities work with objects in memory. If you want to patch an object in the database consider [prepareUpdate()](./Utility:-prepareUpdate()).
