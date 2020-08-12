@@ -8,7 +8,7 @@ The following utilities implement operations on groups of database objects:
   * [readList()](./Utility:-readList()) &mdash; reads using a `params` object.
   * [readListByKeys()](./Utility:-readListByKeys()) &mdash; reads using a list of keys.
 * Write:
-  * [writeList()](./Utility:-writeList()) &mdash; writes a list of objects with remapping objects.
+  * [writeList()](./Utility:-writeList()) &mdash; writes a list of items with remapping objects.
 * Delete:
   * [deleteList()](./Utility:-deleteList()) &mdash; deletes using a `params` object.
   * [deleteListByKeys()](./Utility:-deleteListByKeys()) &mdash; deletes using a list of keys.
