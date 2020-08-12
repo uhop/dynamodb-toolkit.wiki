@@ -1,4 +1,4 @@
-Individual methods are building blocks or a REST-like API, which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
+Individual methods are building blocks or a REST-like API ([CRUD](https://en.wikipedia.org/wiki/Create,_read,_update_and_delete)), which manipulate individual objects. Internally they use [batch methods](./Adapter:-batch-methods) to generate transactions or call corresponding DynamoDB methods directly.
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
