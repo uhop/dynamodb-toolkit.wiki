@@ -4,6 +4,7 @@ The following utilities dealing with [paths](./Path) and [patches](./Patches) ar
   * [getPath()](./Utility:-getPath()) &mdash; gets a value from an object using a path.
   * [setPath()](./Utility:-setPath()) &mdash; sets a value to an object using a path.
   * [deletePath()](./Utility:-deletePath()) &mdash; deletes a property from an object using a path.
+  * [subsetObject()](./Utility:-subsetObject()) &mdash; picks values from an object according to a list of paths.
 * Patches:
   * [applyPatch()](./Utility:-applyPatch()) &mdash; applies a patch to an object.
 
