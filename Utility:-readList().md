@@ -4,7 +4,7 @@ For REST-style services consider using [paginateList()](./Utility:-paginateList(
 
 # How to use
 
-Three interfaces are provided:
+Two interfaces and a shortcut are provided:
 
 ```js
 // signatures
