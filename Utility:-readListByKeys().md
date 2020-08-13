@@ -2,7 +2,7 @@ This utility retrieves a list of items by keys.
 
 # How to use
 
-Two interfaces and a shortcut are provided:
+The following interface is provided:
 
 ```js
 // signature
