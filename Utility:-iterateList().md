@@ -45,7 +45,7 @@ The following parameters are supported:
 
 # Behavior and the returned value
 
-The functions return an asynchronous generator suitable to be iterated with `for await(...)`.
+The functions return an asynchronous generator suitable to be iterated with `for await(...)`. `iterateList()` iterates over results of [query()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#query-property) or [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). `iterateList.byItem()` iterates over individual items.
 
 It duplicates the functionality of [readList()](./Utility:-readList()) and provides a more convenient interface. The big difference is that asynchronous generators are supported starting with Node 10, while `readList()` will work in earlier versions.
 
