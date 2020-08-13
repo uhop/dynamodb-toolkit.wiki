@@ -39,6 +39,6 @@ The following parameters are supported:
 
 # Behavior and the returned value
 
-The function returns a number of processed items.
+All items will be written to the database overriding existing items. It returns a number of processed items.
 
 Internally it uses [applyBatch()](./Utility:-applyBatch()).
