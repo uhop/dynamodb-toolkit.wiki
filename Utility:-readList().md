@@ -2,6 +2,8 @@ This utility retrieves a list of items. It can be used to iterate over items.
 
 For REST-style services consider using [paginateList()](./Utility:-paginateList()).
 
+An alternative way to iterate over retrieved items is [iterateList()](./Utility:-iterateList()) &mdash; it implements an asynchronous generator, which provides an arguably cleaner version of iterations.
+
 # How to use
 
 Two interfaces and a shortcut are provided:
