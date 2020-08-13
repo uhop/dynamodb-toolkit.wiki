@@ -1,10 +1,14 @@
-This utility is mostly used to implement REST-style requests for a list of objects. Sending a list of objects we want to restrict its number for security and performance reasons. This utility does exactly that using [paging](./General-ideas#paging) with the predefined envelope. The main focus of the function is to implement paging efficiently. Using a generic `params` object it can implement other important techniques, which are required for data consistency and to cut down on the bandwidth:
+This utility is mostly used to implement REST-style requests for a list of objects. Sending a list of objects we want to restrict its number for security and performance reasons. This utility does exactly that using [paging](./General-ideas#paging) with the predefined envelope. The main focus of the function is to implement paging efficiently.
+
+Using a generic `params` object it can implement other important techniques, which are required for data consistency and to cut down on the bandwidth:
 
 * [Subsetting](./General-ideas#subsetting) &mdash; retrieving only required fields (even buried deep in sub-objects).
 * Filtering &mdash; selecting items server-side.
 * Sorting &mdash; managing how items are ordered server-side.
 
 Internally this utility uses [paginateListNoLimit()](./Utility:-paginateListNoLimit()) and [getTotal()](./Utility:-getTotal()).
+
+If it is required to iterate over selected items in a utility, it doesn't make much sense to use this function, because it spends a lot of effort trying to form perfect pages. Consider using [iterateList()](./Utility:-iterateList()) for that.
 
 # How to use
 
