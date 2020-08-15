@@ -46,6 +46,6 @@ The following parameters are supported:
 
 # Behavior and the returned value
 
-The function deletes requested items and returns their number. Duplicated keys are prohibited by DynamoDB. If a key does not correspond to any item, it will be skipped and no error will be thrown.
+The function deletes the requested items and returns their number. Duplicated keys are prohibited by DynamoDB. If a key does not correspond to any item, it will be skipped and no error will be thrown.
 
 Internally it uses [applyBatch()](./Utility:-applyBatch()) for efficiency.
