@@ -35,7 +35,7 @@ The following parameters are supported:
 * `tableName` &mdash; a **required** table name as a string. It will override `TableName` in `params`.
 * `items` &mdash; a **required** array of items to write.
 * `mapFn` &mdash; a **required** function. It takes an item from `items` and returns a transformed item.
-  * Transfomed items should be in `db-raw` or `raw` format depending on `client`'s type. See [data representations](./Adapter:-general-ideas#three-data-representations) for more details.
+  * Botht the original and transfomed items are in `db-raw` or `raw` format depending on `client`'s type. See [data representations](./Adapter:-general-ideas#three-data-representations) for more details.
 
 # Behavior and the returned value
 
