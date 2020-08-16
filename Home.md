@@ -21,6 +21,8 @@ This toolkit is a no-dependency micro-library for [AWS DynamoDB](https://aws.ama
 
 The main object is [Adapter](./Adapter). That's all you need to write a command-line utility.
 
+* [Batch methods](./Adapter:-batch-methods)
+
 If you writing a RESTful HTTP server, you can benefit from framework-specific adapters:
 
 * [Koa](https://koajs.com/) &mdash; [KoaAdapter](./KoaAdapter).
