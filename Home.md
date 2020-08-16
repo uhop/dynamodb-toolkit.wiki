@@ -45,6 +45,15 @@ At any point, you can go low-level and use supplied utilities directly:
 * [Miscellaneous](./Utilities:-miscellaneous)
 * [Settings](./Utilities:-settings)
 
+# Advanced
+
 If you want to learn how some things are done do not hesitate to inspect the source code, especially the tests and utilities.
 
-Some people wonder why I didn't provide a classic ORM. *TBD*
+More background information can be gleaned in these pages:
+
+* [General ideas](./General-ideas)
+  * [Paths](./Path)
+  * [Batch objects](./Batch-objects)
+  * [Patching](./Patching)
+  * [Creating client](./Creating-client)
+* [Adapter's general ideas](./Adapter:-general-ideas)
