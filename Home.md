@@ -38,7 +38,7 @@ If you writing a RESTful HTTP server, you can benefit from framework-specific ad
 
 At any point, you can go low-level and use supplied utilities directly:
 
-* *TBD*
+* [`params`](./Utilities:-params)
 
 If you want to learn how some things are done do not hesitate to inspect the source code, especially the tests and utilities.
 
