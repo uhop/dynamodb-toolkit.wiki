@@ -1,4 +1,4 @@
-This utility normalizes a list of projected fields. See [addProjection()](./Utility:-addProjection()) and [Adapter's fields](/Adapter:-general-ideas#fields).
+This utility normalizes a list of projected fields. See [addProjection()](./Utility:-addProjection()) and [Adapter's fields](./Adapter:-general-ideas#fields).
 
 # How to use
 
