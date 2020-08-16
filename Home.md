@@ -25,6 +25,7 @@ The main object is [Adapter](./Adapter). That's all you need to write a command-
 * [Batch methods](./Adapter:-batch-methods)
 * [CRUD](./Adapter:-CRUD-methods)
 * [Mass methods](./Adapter:-mass-methods)
+* [Generic methods](./Adapter:-generic-methods)
 * [Utilities](./Adapter:-utilities)
 
 If you writing a RESTful HTTP server, you can benefit from framework-specific adapters:
