@@ -15,4 +15,4 @@ const AWS = require('aws-sdk');
 const client = makeClient(AWS, {profile: 'prod'});
 ```
 
-`makeClient()` can take a profile name and read corresponding `credentials` and `config` files to extract necessary secrets and a region. If `profile` is not specified, the command-line arguments will be inspected to find it.
+`makeClient()` can take a profile name and read corresponding `credentials` and `config` files to extract necessary secrets and a region. If `profile` is not specified, the command-line arguments will be inspected to find it. See [makeClient()](./Utility:-makeClient()) for more details.
