@@ -39,6 +39,11 @@ If you writing a RESTful HTTP server, you can benefit from framework-specific ad
 At any point, you can go low-level and use supplied utilities directly:
 
 * [`params`](./Utilities:-params)
+* [Batches and transactions](./Utilities:-batches-and-transactions)
+* [Paths and patches](./Utilities:-paths-and-patches)
+* [Mass operations](./Utilities:-mass-operations)
+* [Miscellaneous](./Utilities:-miscellaneous)
+* [Settings](./Utilities:-settings)
 
 If you want to learn how some things are done do not hesitate to inspect the source code, especially the tests and utilities.
 
