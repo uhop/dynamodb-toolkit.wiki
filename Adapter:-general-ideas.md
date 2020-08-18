@@ -107,8 +107,8 @@ _**Note**: `Adapter` can work with [AWS.DynamoDB](https://docs.aws.amazon.com/AW
 
 In order to signal what representation is used for an incoming object, `Adapter` provides two wrappers/base classes:
 
-* [Adapter.DbRaw](./Adapter.DbRaw) for data in `db-raw` format.
-* [Adapter.Raw](./Adapter.Raw) for data in `raw` format.
+* [Adapter.DbRaw](./Adapter#dbraw) for data in `db-raw` format.
+* [Adapter.Raw](./Adapter#raw) for data in `raw` format.
 * Otherwise, an object is assumed to be in the user-land format.
 
 # General behavior
