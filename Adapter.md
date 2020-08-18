@@ -83,7 +83,7 @@ All these methods are provided for you. They are described in their respective s
   * [`async validateItems(items [, isPatch])`](./Adapter:-utilities#async-validateitemsitems--ispatch)
 
 
-# Static methods
+# Static methods and properties
 
 ## `make(options)`
 
@@ -99,4 +99,92 @@ static make(options) {
 
 An alias to `make(options)`.
 
+## `Raw`
 
+The class used to mark an item as `raw` (see [data representations](./Adapter:-general-ideas#three-data-representations)).
+
+It is a trivial class with no own methods and properties. The full definition:
+
+```js
+class Raw {
+  constructor(source) {
+    Object.assign(this, source);
+  }
+  static make(source) {
+    return new Raw(source);
+  }
+}
+```
+
+Example:
+
+```
+const dbItem = await adapter.getByKey(
+  {planet: 'Pluto'},
+  'planet, mass, diameter, distance',
+  null,
+  'raw'
+);
+// now dbItem is in the raw format as requested
+dbItem instanceof Adapter.Raw; // true
+// let's modify it and write back
+dbItem.planet = 'Pluto-9';
+await adapter.post(dbItem);
+
+// Let's create a raw item from scratch and write it to the database:
+await adapter.post(Adapter.Raw({
+  planet: 'Pluto-7',
+  mass: 1.309e22,    // kg
+  diameter: 2,376.6, // km
+  distance: 39       // AU
+}));
+```
+
+## `DbRaw`
+
+The class used to mark an item as `db-raw` (see [data representations](./Adapter:-general-ideas#three-data-representations)).
+
+It is a trivial class with no own methods and properties. The full definition:
+
+```js
+class DbRaw extends Raw {
+  static make(source) {
+    return new DbRaw(source);
+  }
+}
+```
+
+Example:
+
+```
+const dbItem = await adapter.getByKey(
+  {planet: 'Pluto'},
+  'planet, mass, diameter, distance',
+  null,
+  'db-raw'
+);
+// now dbItem is in the db-raw format as requested
+dbItem instanceof Adapter.Raw; // true
+dbItem instanceof Adapter.DbRaw; // true
+// let's modify it and write back
+dbItem.planet.S = 'Pluto-9';
+await adapter.post(dbItem); // no transforms are run
+
+// Let's create a raw item from scratch and write it to the database:
+await adapter.post(Adapter.DbRaw({
+  planet: {S: 'Pluto-7'},
+  mass: {N: 1.309e22},    // kg
+  diameter: {N: 2,376.6}, // km
+  distance: {N: 39}       // AU
+})); // no transforms are run
+
+// an alternative
+await adapter.post(Adapter.DbRaw(
+  adapter.toDynamoRaw({
+    planet: 'Pluto-5',
+    mass: 1.309e22,    // kg
+    diameter: 2,376.6, // km
+    distance: 39       // AU
+  })
+)); // no transforms are run
+```
