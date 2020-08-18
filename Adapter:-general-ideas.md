@@ -72,7 +72,7 @@ Additionally, we have different representations for our objects (skipping the na
   * DB: `{planet: 'Earth', key: 'S Peru#Lima' /* more city-specific data */}`
   * UL: `{planet: 'Earth', country: 'Peru', city: 'Lima' /* more city-specific data */}`
 
-(As you can see we have `t` defined only for planets. It means that our `t`/`planet` index will list only planet records ignoring the rest. If we want to create more indices for different types of records we should do it by creating technical keys with different names).
+(As you can see we have `-t` defined only for planets. It means that our `-t`/`planet` index will list only planet records ignoring the rest. If we want to create more indices for different types of records we should do it by creating technical keys with different names).
 
 ## Three data representations
 
