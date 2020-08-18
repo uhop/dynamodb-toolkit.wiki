@@ -170,7 +170,7 @@ dbItem instanceof Adapter.DbRaw; // true
 dbItem.planet.S = 'Pluto-9';
 await adapter.post(dbItem); // no transforms are run
 
-// Let's create a raw item from scratch and write it to the database:
+// Let's create a db-raw item from scratch and write it to the database:
 await adapter.post(Adapter.DbRaw({
   planet: {S: 'Pluto-7'},
   mass: {N: 1.309e22},    // kg
