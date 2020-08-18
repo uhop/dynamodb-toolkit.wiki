@@ -118,7 +118,7 @@ class Raw {
 
 Example:
 
-```
+```js
 const dbItem = await adapter.getByKey(
   {planet: 'Pluto'},
   'planet, mass, diameter, distance',
@@ -156,7 +156,7 @@ class DbRaw extends Raw {
 
 Example:
 
-```
+```js
 const dbItem = await adapter.getByKey(
   {planet: 'Pluto'},
   'planet, mass, diameter, distance',
