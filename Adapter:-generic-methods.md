@@ -27,7 +27,7 @@ The naming conventions and practically all arguments are described in [Adapter: 
 
 ### `async genericGetByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`
 
-This method is a functional equivalent of [getByKeys()](./Adapter:-mass-methods#async-getbykeyskeys--fields--params--returnraw). Its implementation:
+This method is a functional equivalent of [getByKeys()](./Adapter:-mass-methods#async-getbykeyskeys--fields--params--returnraw--ignoreindirection). Its implementation:
 
 ```js
 async genericGetByKeys(keys, fields, params, returnRaw, ignoreIndirection) {
