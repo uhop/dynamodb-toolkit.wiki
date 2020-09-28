@@ -3,7 +3,7 @@ Generic methods are implemented in terms of other methods. For example, most mas
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
 * Exisiting CRUD methods:
-  * [`async get(key [, fields [, params [, returnRaw]]])`](./Adapter:-CRUD-methods#async-getkey--fields--params--returnraw)
+  * [`async get(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](./Adapter:-CRUD-methods#async-getkey--fields--params--returnraw)
   * [`async delete(key [, params])`](./Adapter:-CRUD-methods#async-deletekey--params)
   * [`async patch(item [, params])`](./Adapter:-CRUD-methods#async-patchitem--params)
   * [`async cloneByKey(key, mapFn [, force [, params [, returnRaw]]])`](./Adapter:-CRUD-methods#async-clonebykeykey-mapfn--force--params--returnraw)
@@ -11,7 +11,7 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`](./Adapter:-CRUD-methods#async-movebykeykey-mapfn--force--params--returnraw)
   * [`async move(item, mapFn [, force [, params [, returnRaw]]])`](./Adapter:-CRUD-methods#async-moveitem-mapfn--force--params--returnraw)
 * Existing mass methods:
-  * [`async getAll(options, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-getalloptions-item--index--returnraw)
+  * [`async getAll(options, item [, index [, returnRaw [, ignoreIndirection]]])`](./Adapter:-mass-methods#async-getalloptions-item--index--returnraw)
   * [`async deleteAll(options, item [, index])`](./Adapter:-mass-methods#async-deletealloptions-item--index)
   * [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-clonealloptions-mapfn-item--index--returnraw)
   * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-movealloptions-mapfn-item--index--returnraw)
