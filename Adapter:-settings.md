@@ -345,7 +345,7 @@ Default: `'-search-'`.
 
 ### `indirectIndices`
 
-It is a dictionary object, which properties are index names and values set to `1`. If an index name is in this dictionary, it is assumed that this index contains only key fields instead of an actual object. GET-type methods can attempt to read an actual item after retrieving its keys (see their documentation for more details).
+*(Since 2.2.0)* It is a dictionary object, which properties are index names and values set to `1`. If an index name is in this dictionary, it is assumed that this index contains only key fields instead of an actual object. GET-type methods can attempt to read an actual item after retrieving its keys (see their documentation for more details).
 
 ### `restrictKey(rawKey [, index])`
 
