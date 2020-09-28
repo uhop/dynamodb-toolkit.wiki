@@ -24,7 +24,7 @@ This method is used by the user's data processing code to iterate over items. Th
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
-* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on [Adapter's indirectIndices](./Adapter:-settings#indirectindices).
 
 The method returns an object with the following properties:
 
@@ -54,7 +54,7 @@ This method returns items according to `params`. The result is paged and subsett
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). Only `offset`, `limit`, and `fields` properties are used.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
-* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on [Adapter's indirectIndices](./Adapter:-settings#indirectindices).
 
 It returns `{data, offset, limit, total}` as described in [Paging](./General-ideas#paging).
 
@@ -66,7 +66,7 @@ This method retrieves several items by their keys with an optional subsetting. T
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
-* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on [Adapter's indirectIndices](./Adapter:-settings#indirectindices).
 
 It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
 
@@ -78,7 +78,7 @@ This method is similar to `getAllByParams()` but it builds `params` using generi
 * `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
 * `index` &mdash; an optional string for the index name.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
-* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on [Adapter's indirectIndices](./Adapter:-settings#indirectindices).
 
 It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
 
