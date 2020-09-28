@@ -178,6 +178,10 @@ This is a flag used for PUT-type operations. If it is present and truthy, an ope
 
 Described above in [Data representations](#three-data-representations).
 
+## `ignoreIndirection`
+
+This is a flag used for GET-type operations. If it is truthy, an operation will ignore that an index is indirect and return an item as is.
+
 ## `mapFn`
 
 This is a function that takes an object, transforms it, and returns another object suitable for writing to the database. The function can inspect what type of object is received &mdash; see [`item`](#item) above. Usually, a method has another argument &mdash; [`returnRaw`](#returnraw) described above, which forces the input object to a specified format. The function can return the new object in any format.
