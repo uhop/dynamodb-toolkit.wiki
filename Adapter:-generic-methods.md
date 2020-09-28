@@ -16,7 +16,7 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async cloneAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-clonealloptions-mapfn-item--index--returnraw)
   * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](./Adapter:-mass-methods#async-movealloptions-mapfn-item--index--returnraw)
 * Alternative implementations described in this document:
-  * [`async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`](#async-genericgetbykeyskeys--fields--params--returnraw)
+  * [`async genericGetByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-genericgetbykeyskeys--fields--params--returnraw)
   * [`async genericPutAll(items)`](#async-genericputallitems)
   * [`async genericDeleteAllByParams(params)`](#async-genericdeleteallbyparamsparams)
   * [`async genericDeleteByKeys(keys)`](#async-genericdeletebykeyskeys)
@@ -25,18 +25,18 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`async genericMoveAllByParams(params, mapFn [, returnRaw])`](#async-genericmoveallbyparamsparams-mapfn--returnraw)
   * [`async genericMoveByKeys(keys, mapFn [, returnRaw])`](#async-genericmovebykeyskeys-mapfn--returnraw)
 
-### `async genericGetByKeys(keys [, fields [, params [, returnRaw]]])`
+### `async genericGetByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`
 
 This method is a functional equivalent of [getByKeys()](./Adapter:-mass-methods#async-getbykeyskeys--fields--params--returnraw). Its implementation:
 
 ```js
-async genericGetByKeys(keys, fields, params, returnRaw) {
+async genericGetByKeys(keys, fields, params, returnRaw, ignoreIndirection) {
   params = this.cloneParams(params);
   fields && addProjection(params, fields, this.projectionFieldMap, true);
   const results = [];
   for (let i = 0; i < keys.length; ++i) {
     const key = keys[i],
-      result = await this.getByKey(key, null, params, returnRaw);
+      result = await this.getByKey(key, null, params, returnRaw, ignoreIndirection);
     typeof result != 'undefined' && results.push(result);
   }
   return results;
