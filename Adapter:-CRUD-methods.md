@@ -23,7 +23,7 @@ This method retrieves an object by its key. The following parameters are support
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas) (`db-raw`, `raw`, or nothing).
-* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on [Adapter's indirectIndices](./Adapter:-settings#indirectindices).
 
 The method returns a requested object or `undefined` if it was not found.
 
