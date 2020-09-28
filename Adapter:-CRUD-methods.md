@@ -3,7 +3,7 @@ Individual methods are building blocks or a REST-like API ([CRUD](https://en.wik
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
 * [`async getByKey(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getbykeykey--fields--params--returnraw--ignoreindirection)
-* [`async get(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getkey--fields--params--returnraw)
+* [`async get(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getkey--fields--params--returnraw--ignoreindirection)
 * [`async post(item)`](#async-postitem)
 * [`async put(item [, force [, params]])`](#async-putitem--force--params)
 * [`async deleteByKey(key [, params])`](#async-deletebykeykey--params)
