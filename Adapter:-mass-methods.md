@@ -2,10 +2,10 @@ Mass methods are patterned on [individual (CRUD) methods](./Adapter:-CRUD-method
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* [`async scanAllByParams(params [, fields [, returnRaw [, ignoreIndirection]]])`](#async-scanallbyparamsparams--fields--returnraw)
-* [`async getAllByParams(params [, options [, returnRaw [, ignoreIndirection]]])`](#async-getallbyparamsparams--options--returnraw)
-* [`async getByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getbykeyskeys--fields--params--returnraw)
-* [`async getAll(options, item [, index [, returnRaw [, ignoreIndirection]]])`](#async-getalloptions-item--index--returnraw)
+* [`async scanAllByParams(params [, fields [, returnRaw [, ignoreIndirection]]])`](#async-scanallbyparamsparams--fields--returnraw--ignoreindirection)
+* [`async getAllByParams(params [, options [, returnRaw [, ignoreIndirection]]])`](#async-getallbyparamsparams--options--returnraw--ignoreindirection)
+* [`async getByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getbykeyskeys--fields--params--returnraw--ignoreindirection)
+* [`async getAll(options, item [, index [, returnRaw [, ignoreIndirection]]])`](#async-getalloptions-item--index--returnraw--ignoreindirection)
 * [`async putAll(items)`](#async-putallitems)
 * [`async deleteAllByParams(params)`](#async-deleteallbyparamsparams)
 * [`async deleteByKeys(keys)`](#async-deletebykeyskeys)
