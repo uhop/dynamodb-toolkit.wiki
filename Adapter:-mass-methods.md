@@ -2,10 +2,10 @@ Mass methods are patterned on [individual (CRUD) methods](./Adapter:-CRUD-method
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* [`async scanAllByParams(params [, fields [, returnRaw]])`](#async-scanallbyparamsparams--fields--returnraw)
-* [`async getAllByParams(params [, options [, returnRaw]])`](#async-getallbyparamsparams--options--returnraw)
-* [`async getByKeys(keys [, fields [, params [, returnRaw]]])`](#async-getbykeyskeys--fields--params--returnraw)
-* [`async getAll(options, item [, index [, returnRaw]])`](#async-getalloptions-item--index--returnraw)
+* [`async scanAllByParams(params [, fields [, returnRaw [, ignoreIndirection]]])`](#async-scanallbyparamsparams--fields--returnraw)
+* [`async getAllByParams(params [, options [, returnRaw [, ignoreIndirection]]])`](#async-getallbyparamsparams--options--returnraw)
+* [`async getByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getbykeyskeys--fields--params--returnraw)
+* [`async getAll(options, item [, index [, returnRaw [, ignoreIndirection]]])`](#async-getalloptions-item--index--returnraw)
 * [`async putAll(items)`](#async-putallitems)
 * [`async deleteAllByParams(params)`](#async-deleteallbyparamsparams)
 * [`async deleteByKeys(keys)`](#async-deletebykeyskeys)
@@ -17,13 +17,14 @@ The naming conventions and practically all arguments are described in [Adapter: 
 * [`async moveByKeys(keys, mapFn [, returnRaw])`](#async-movebykeyskeys-mapfn--returnraw)
 * [`async moveAll(options, mapFn, item [, index [, returnRaw]])`](#async-movealloptions-mapfn-item--index--returnraw)
 
-### `async scanAllByParams(params [, fields [, returnRaw]])`
+### `async scanAllByParams(params [, fields [, returnRaw [, ignoreIndirection]]])`
 
 This method is used by the user's data processing code to iterate over items. The following parameters are supported:
 
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
 
 The method returns an object with the following properties:
 
@@ -46,17 +47,18 @@ while (params) {
 // done
 ```
 
-### `async getAllByParams(params [, options [, returnRaw]])`
+### `async getAllByParams(params [, options [, returnRaw [, ignoreIndirection]]])`
 
 This method returns items according to `params`. The result is paged and subsetted. The following parameters are supported:
 
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `options` &mdash; an optional object described in [argument `options`](./Adapter:-general-ideas#options). Only `offset`, `limit`, and `fields` properties are used.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
 
 It returns `{data, offset, limit, total}` as described in [Paging](./General-ideas#paging).
 
-### `async getByKeys(keys [, fields [, params [, returnRaw]]])`
+### `async getByKeys(keys [, fields [, params [, returnRaw [, ignoreIndirection]]]])`
 
 This method retrieves several items by their keys with an optional subsetting. The following parameters are supported:
 
@@ -64,10 +66,11 @@ This method retrieves several items by their keys with an optional subsetting. T
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `params` &mdash; an optional `params` object as it is defined by [scan()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#scan-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
 
 It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
 
-### `async getAll(options, item [, index [, returnRaw]])`
+### `async getAll(options, item [, index [, returnRaw [, ignoreIndirection]]])`
 
 This method is similar to `getAllByParams()` but it builds `params` using generic mechanisms: `options` and `item`. The following parameters are supported:
 
@@ -75,15 +78,16 @@ This method is similar to `getAllByParams()` but it builds `params` using generi
 * `item` &mdash; an object used by user-specified `Adapter.prepareListParams()` to build `params` that properly list objects. It can be anything accepted by the said method.
 * `index` &mdash; an optional string for the index name.
 * `returnRaw` &mdash; an optional string for a returned data format (`db-raw`, `raw`, or nothing).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
 
 It returns an array of found items. Note that if an item is not found, e.g., a key was not correct, it will be silently ignored and not included in the result.
 
 This is a generic method, which is implemented in terms of other methods. This is its full implementation:
 
 ```js
-async getAll(options, item, index, returnRaw) {
+async getAll(options, item, index, returnRaw, ignoreIndirection) {
   const params = this.makeListParams(options, true, item, index);
-  return this.getAllByParams(params, options, returnRaw);
+  return this.getAllByParams(params, options, returnRaw, ignoreIndirection);
 }
 ```
 
