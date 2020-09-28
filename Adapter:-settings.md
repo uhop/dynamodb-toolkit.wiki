@@ -17,10 +17,10 @@ The naming conventions and practically all arguments are described in [Adapter: 
   * [`converter`](#converter)
   * [`converterOptions`](#converteroptions)
   * [`searchablePrefix`](#searchableprefix)
+  * [`indirectIndices`](#indirectindices)
 * Other methods:
   * [`restrictKey(rawKey [, index])`](#restrictkeyrawkey--index)
   * [`updateParams(params [, options])`](#updateparamsparams--options)
-  * [`isIndirectIndex(index)`](#isindirectindexindex)
   * [`async validateItem(item [, isPatch])`](#async-validateitemitem--ispatch)
   * [`async checkConsistency(batch)`](#async-checkconsistencybatch)
 
@@ -343,6 +343,10 @@ See `prepare()` above for the example.
 
 Default: `'-search-'`.
 
+### `indirectIndices`
+
+It is a dictionary object, which properties are index names and values set to `1`. If an index name is in this dictionary, it is assumed that this index contains only key fields instead of an actual object. GET-type methods can attempt to read an actual item after retrieving its keys (see their documentation for more details).
+
 ### `restrictKey(rawKey [, index])`
 
 This is a utility method to remove unnecessary property from a key object according to `index`.
@@ -355,18 +359,6 @@ The following parameters are supported:
 It returns a prepared key object.
 
 The default implementation ignores `index` and returns an object with properties listed in `keyFileds`.
-
-### `isIndirectIndex(index)`
-
-This is a utility method to trigger an indirect retrieval of an item. Some indices instead of keeping the whole item may keep only its key fields. If this method returns `true`, the result will be retrieved without any index uses key fields.
-
-The following parameters are supported:
-
-* `index` &mdash; an optional string. When specified, it should be the name of an index.
-
-It returns a boolean value: `true` if this index is used to keep only key fields, and `false` otherwise.
-
-The default implementation ignores `index` and returns `false`.
 
 ### `updateParams(params [, options])`
 
