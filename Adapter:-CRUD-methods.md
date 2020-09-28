@@ -2,8 +2,8 @@ Individual methods are building blocks or a REST-like API ([CRUD](https://en.wik
 
 The naming conventions and practically all arguments are described in [Adapter: general ideas](./Adapter:-general-ideas).
 
-* [`async getByKey(key [, fields [, params [, returnRaw]]])`](#async-getbykeykey--fields--params--returnraw)
-* [`async get(key [, fields [, params [, returnRaw]]])`](#async-getkey--fields--params--returnraw)
+* [`async getByKey(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getbykeykey--fields--params--returnraw)
+* [`async get(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`](#async-getkey--fields--params--returnraw)
 * [`async post(item)`](#async-postitem)
 * [`async put(item [, force [, params]])`](#async-putitem--force--params)
 * [`async deleteByKey(key [, params])`](#async-deletebykeykey--params)
@@ -15,7 +15,7 @@ The naming conventions and practically all arguments are described in [Adapter: 
 * [`async moveByKey(key, mapFn [, force [, params [, returnRaw]]])`](#async-movebykeykey-mapfn--force--params--returnraw)
 * [`async move(item, mapFn [, force [, params [, returnRaw]]])`](#async-moveitem-mapfn--force--params--returnraw)
 
-### `async getByKey(key [, fields [, params [, returnRaw]]])`
+### `async getByKey(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`
 
 This method retrieves an object by its key. The following parameters are supported:
 
@@ -23,10 +23,11 @@ This method retrieves an object by its key. The following parameters are support
 * `fields` &mdash; an optional string or an array that defines a list of fields to be retrieved from a database.
 * `params` &mdash; an optional `params` object as it is defined by [getItem()](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/DynamoDB.html#getItem-property). It can be used to specify additional conditions, indices, and other pertinent technical or logical parameters.
 * `returnRaw` &mdash; an optional string as defined in [Adapter: general ideas](./Adapter:-general-ideas) (`db-raw`, `raw`, or nothing).
+* `ignoreIndirection` &mdash; an optional boolean value. If it is truthy, a possible indirection will be ignored. Otherwise, the behavior depends on the value returned by [Adapter's isIndirectIndex()](./Adapter:-settings#isindirectindexindex).
 
 The method returns a requested object or `undefined` if it was not found.
 
-### `async get(key [, fields [, params [, returnRaw]]])`
+### `async get(key [, fields [, params [, returnRaw [, ignoreIndirection]]]])`
 
 This method calls `getByKey()` to do its job. It has exactly the same behavior. It is defined for two reasons:
 
@@ -36,8 +37,8 @@ This method calls `getByKey()` to do its job. It has exactly the same behavior. 
 This is a generic method, which is implemented in terms of other methods. This is its full implementation:
 
 ```js
-async get(item, fields, params, returnRaw) {
-  return this.getByKey(item, fields, params, returnRaw);
+async get(item, fields, params, returnRaw, isIndirectIndex) {
+  return this.getByKey(item, fields, params, returnRaw, isIndirectIndex);
 }
 ```
 
