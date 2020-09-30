@@ -38,3 +38,5 @@ The following parameters are supported:
 # Behavior and the returned value
 
 The function returns an array of items. Items correspond to the array of keys. Duplicated keys are prohibited by DynamoDB. If a key does not correspond to any item, it will be represented by `undefined` in the result and no error will be thrown.
+
+It is assumed that returned items will contain all necessary fields corresponding to the original keys. They are used to reorder items.
