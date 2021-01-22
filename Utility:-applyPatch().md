@@ -39,7 +39,11 @@ The following parameters are supported:
 
 * `o` &mdash; a **required** object.
 * `patch` &mdash; a **required** patch object. See [Patch format](./Patching#patch-format) for more details.
+  * Special patch properties are recognized:
+    * `__delete` will delete a list of paths.
+    * `__separator` will override `separator` parameter.
 * `separator` &mdash; an optional string. This is a separator to split paths. The default: `'.'` &mdash; the dot.
+  * Can be overridden by `__separator` property of `patch` parameter (see above).
 
 # Behavior and the returned value
 
