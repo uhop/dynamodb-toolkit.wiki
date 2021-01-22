@@ -71,4 +71,4 @@ The default value is `'.'`.
 
 # Utilities
 
-If the user wants to patch objects in memory, [applyPatch()](./Utilities:-applyPatch()) implements it.
+If the user wants to patch objects in memory, [applyPatch()](./Utility:-applyPatch()) implements it.
