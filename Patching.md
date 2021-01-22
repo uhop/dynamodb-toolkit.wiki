@@ -37,7 +37,11 @@ Example of a patch object, which can be applied to the previously described data
 
 Values can be any valid values including arrays and objects &mdash; they just assigned to a property.
 
-There is a special key: `__delete`, which indicates an array of paths to be removed from a database record. If specified, it always should be an array of strings. Example:
+## Special keys
+
+### `__delete`
+
+`__delete` indicates an array of paths to be removed from a database record. If specified, it always should be an array of strings. Example:
 
 ```js
 {
@@ -50,6 +54,20 @@ There is a special key: `__delete`, which indicates an array of paths to be remo
 ```
 
 It is possible to specify `__delete` without adding/replacing any fields.
+
+### `__separator`
+
+`__separator` indicates a string used as a separator of path components. If specified, it should be a non-empty string. Example:
+
+```js
+{
+  'a/2': 'dos',
+  __delete: ['a/1'],
+  __separator: '/'
+}
+```
+
+The default value is `'.'`.
 
 # Utilities
 
