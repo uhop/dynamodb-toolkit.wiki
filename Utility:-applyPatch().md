@@ -55,11 +55,19 @@ This function is generic meaning that it is formulated in terms of other utiliti
 
 ```js
 const applyPatch = (o, patch, separator = '.') => {
+  if (patch.__separator && typeof patch.__separator == 'string') {
+    separator = patch.__separator;
+  }
   Object.keys(patch).forEach(path => {
-    if (path == '__delete') {
-      patch.__delete.forEach(path => deletePath(o, path, separator));
-    } else {
-      setPath(o, path, patch[path], separator);
+    switch (path) {
+      case '__separator':
+        break;
+      case '__delete':
+        patch.__delete.forEach(path => deletePath(o, path, separator));
+        break;
+      default:
+        setPath(o, path, patch[path], separator);
+        break;
     }
   });
   return o;
