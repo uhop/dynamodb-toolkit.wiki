@@ -57,7 +57,7 @@ It is possible to specify `__delete` without adding/replacing any fields.
 
 ### `__separator`
 
-`__separator` indicates a string used as a separator of path components. If specified, it should be a non-empty string. Example:
+*Added in 2.3.0*: `__separator` indicates a string used as a separator of path components. If specified, it should be a non-empty string. Example:
 
 ```js
 {
