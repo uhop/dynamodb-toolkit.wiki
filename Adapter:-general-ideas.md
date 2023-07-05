@@ -121,7 +121,7 @@ In the normal course of actions, a method returns a documented value. In the cas
 
 ## `key`
 
-An object that represents a key. Usually, it has one or two properties &mdash a required partition key and an optional sort key. When `Adapter` is defined, the user can supply `keyFields` (an array of key names), `prepareKey()` (converts from the user-land to a `raw` key object), and `restrictKey()` (removes unwanted properties from a `raw` key).
+An object that represents a key. Usually, it has one or two properties &mdash; a required partition key and an optional sort key. When `Adapter` is defined, the user can supply `keyFields` (an array of key names), `prepareKey()` (converts from the user-land to a `raw` key object), and `restrictKey()` (removes unwanted properties from a `raw` key).
 
 Unless documented otherwise, a key object can be in `db-raw` or `raw` format. See how to [indicate its representation](#indicating-representation) above.
 
