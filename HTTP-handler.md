@@ -1,0 +1,133 @@
+# HTTP handler
+
+`dynamodb-toolkit/handler` ships a `(req, res) =>` function that wires the [[REST-core]] parsers/builders to a `node:http` server. Drop it into `createServer` and you have a working REST API in front of an Adapter.
+
+```js
+import {createServer} from 'node:http';
+import {createHandler} from 'dynamodb-toolkit/handler';
+
+const handler = createHandler(adapter, {
+  sortableIndices: {name: '-t-name-index'}
+});
+createServer(handler).listen(3000);
+```
+
+## Standard route pack
+
+| Method | URL | Adapter call | Response |
+| --- | --- | --- | --- |
+| `GET` | `/` | `getAll` + envelope | 200 with `{data, offset, limit, total?, links?}` |
+| `POST` | `/` | `post` | 204; 409 if key exists |
+| `DELETE` | `/?filter=…` | `deleteAllByParams` | 200 with `{processed}` |
+| `GET` | `/-by-names?names=…&fields=…` | `getByKeys` | 200 with plain array (missing dropped) |
+| `DELETE` | `/-by-names?names=…` | `deleteByKeys` | 200 with `{processed}` |
+| `PUT` | `/-load` | `putAll` (body: array) | 200 with `{processed}` |
+| `PUT` | `/-clone` / `/-move` | `cloneAllByParams` / `moveAllByParams` (body: overlay) | 200 with `{processed}` |
+| `PUT` | `/-clone-by-names?names=…` / `/-move-by-names?names=…` | `cloneByKeys` / `moveByKeys` | 200 with `{processed}` |
+| `GET` | `/:key` | `getByKey` | 200 with item; 404 on miss |
+| `PUT` | `/:key?force=true` | `put` | 204; 409 without force on missing |
+| `PATCH` | `/:key` | `patch` (body: `{field, _delete, _separator, _arrayOps}`) | 204 |
+| `DELETE` | `/:key` | `delete` | 204 (idempotent) |
+| `PUT` | `/:key/-clone` / `/:key/-move` | single-item `clone` / `move` | 204; 404 on miss |
+
+`/:key` URL-decodes the segment. The default `keyFromPath` maps it to `{[adapter.keyFields[0]]: rawKey}` — pass a custom `keyFromPath` for composite keys.
+
+## Query parameters
+
+- `?fields=name,climate` — projection (passed to `addProjection`)
+- `?filter=tooine` — searchable substring filter
+- `?sort=name` / `?sort=-name` — ascending / descending; resolved to a GSI via `sortableIndices`
+- `?offset=N&limit=N` — pagination
+- `?consistent=yes|true|1|on` — strong consistency
+- `?force=yes|true|1|on` — overwrite without existence check on `put` / `clone` / `move`
+- `?names=A,B,C` — for `/-by-names` routes
+
+## Body shapes
+
+- `POST /` — JSON object: the new item.
+- `PUT /:key` — JSON object: replacement fields (URL key merged in automatically).
+- `PATCH /:key` — JSON object: partial update; meta keys (`_delete`, `_separator`, `_arrayOps`) are extracted as patch options.
+- `PUT /-load` — JSON array: items to bulk-load.
+- `PUT /-clone` / `/-move` / `/:key/-clone` / `/:key/-move` — JSON object: overlay merged into each cloned/moved item.
+- `PUT /-clone-by-names` / `/-move-by-names` — JSON object overlay; names come from `?names=…` query.
+- `DELETE /-by-names` — names from `?names=…`; if absent, accepts a JSON array body.
+
+## Options
+
+```ts
+interface HandlerOptions {
+  policy?: Partial<RestPolicy>;
+  sortableIndices?: Record<string, string>;
+  keyFromPath?: (rawKey: string, adapter: Adapter) => Record<string, unknown>;
+  exampleFromContext?: (query: Record<string, string>, body: unknown) => Record<string, unknown>;
+}
+```
+
+- `policy` — overrides the [[REST-core]] defaults (envelope keys, status codes, prefixes, paging defaults). See [[REST-core]] for the full shape.
+- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. Without an entry, `?sort=...` is ignored.
+- `keyFromPath` — convert the URL `:key` segment into a key object. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g., split on a delimiter).
+- `exampleFromContext` — feed extra "example" data to the Adapter's `prepareListInput(example, index)` hook. Default returns `{}`.
+
+## Error mapping
+
+Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Default response shape: `{code, message}`. See [[REST-core]] for the SDK error → HTTP status table.
+
+If a handler throws an `Error` with a numeric `.status` between 400 and 599, that status is honored verbatim instead of being mapped (useful for the body parser's `400 BadJsonBody`, the `405 MethodNotAllowed` for unsupported routes, etc.).
+
+## Pagination links
+
+When the result has `total`, the envelope includes `links.prev` / `links.next` (relative URLs against the current request). At edges, the corresponding link is `null`.
+
+To customize URL construction (e.g., absolute URLs with a base path), set a custom `policy.envelope.links` key or build the response manually using `paginationLinks` + `buildEnvelope` from [[REST-core]].
+
+## Example: full server
+
+```js
+import {createServer} from 'node:http';
+import {DynamoDBClient} from '@aws-sdk/client-dynamodb';
+import {DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb';
+import {Adapter} from 'dynamodb-toolkit';
+import {createHandler} from 'dynamodb-toolkit/handler';
+
+const client = new DynamoDBClient({region: 'us-east-1'});
+const docClient = DynamoDBDocumentClient.from(client, {marshallOptions: {removeUndefinedValues: true}});
+
+const adapter = new Adapter({
+  client: docClient,
+  table: 'planets',
+  keyFields: ['name'],
+  searchable: {name: 1, climate: 1, terrain: 1},
+  hooks: {
+    prepare(item, isPatch) {
+      const out = {...item};
+      for (const k of Object.keys(this.searchable)) {
+        if (k in item) out['-search-' + k] = String(item[k]).toLowerCase();
+      }
+      if (!isPatch) out['-t'] = 1;
+      return out;
+    },
+    revive(item) {
+      const out = {};
+      for (const k of Object.keys(item)) if (!k.startsWith('-')) out[k] = item[k];
+      return out;
+    },
+    prepareListInput(_, index) {
+      const idx = index || '-t-name-index';
+      return {
+        IndexName: idx,
+        KeyConditionExpression: '#t = :t',
+        ExpressionAttributeNames: {'#t': '-t'},
+        ExpressionAttributeValues: {':t': 1}
+      };
+    }
+  }
+});
+
+const handler = createHandler(adapter, {sortableIndices: {name: '-t-name-index'}});
+createServer(handler).listen(3000);
+```
+
+## Other frameworks
+
+- **Koa / Express / Hono / Fastify** — wire your framework's request to the same `rest-core` parsers and builders. The handler implementation in `src/handler/handler.js` is ~250 lines and serves as a reference.
+- A separate `@uhop/dynamodb-toolkit-koa` package may ship later with the Koa wiring.

@@ -1,60 +1,46 @@
-# Dashboard
+# dynamodb-toolkit (v3)
 
 [![NPM version][npm-img]][npm-url]
 
-[![Known Vulnerabilities][snyk-img]][snyk-url]
-[![Dependencies][deps-img]][deps-url]
-[![devDependencies][dev-deps-img]][dev-deps-url]
+[npm-img]: https://img.shields.io/npm/v/dynamodb-toolkit.svg
+[npm-url]: https://npmjs.org/package/dynamodb-toolkit
 
-[npm-img]:      https://img.shields.io/npm/v/dynamodb-toolkit.svg
-[npm-url]:      https://npmjs.org/package/dynamodb-toolkit
-[deps-img]:     https://img.shields.io/david/uhop/dynamodb-toolkit.svg
-[deps-url]:     https://david-dm.org/uhop/dynamodb-toolkit
-[dev-deps-img]: https://img.shields.io/david/dev/uhop/dynamodb-toolkit.svg
-[dev-deps-url]: https://david-dm.org/uhop/dynamodb-toolkit?type=dev
-[snyk-img]:     https://snyk.io/test/github/uhop/dynamodb-toolkit/badge.svg?targetFile=package.json
-[snyk-url]:     https://snyk.io/test/github/uhop/dynamodb-toolkit?targetFile=package.json
+Opinionated zero-runtime-dependency micro-library for AWS DynamoDB. Built on the AWS JS SDK v3 (`@aws-sdk/client-dynamodb` + `@aws-sdk/lib-dynamodb`). ESM-only, hand-written `.d.ts` sidecars, no build step.
 
-# About
+> **v2 documentation lives at the [`v2.3-docs` git tag](https://github.com/uhop/dynamodb-toolkit/tree/v2.3-docs) of this wiki repo.** v2 source remains available on npm as `dynamodb-toolkit@2.3.0`.
 
-This toolkit is a no-dependency micro-library for [AWS DynamoDB](https://aws.amazon.com/dynamodb/) to build compact efficient RESTful APIs and high-performance command-line utilities.
+## Start here
 
-The main object is [Adapter](./Adapter). That's all you need to write a command-line utility.
+- [[Getting-started]]
+- [[Migration:-v2-to-v3]]
+- [[SDK-v2-to-v3-cheat-sheet]]
 
-* [Settings](./Adapter:-settings)
-* [Batch methods](./Adapter:-batch-methods)
-* [CRUD](./Adapter:-CRUD-methods)
-* [Mass methods](./Adapter:-mass-methods)
-* [Generic methods](./Adapter:-generic-methods)
-* [Utilities](./Adapter:-utilities)
+## Adapter
 
-If you writing a RESTful HTTP server, you can benefit from framework-specific adapters:
+- [[Adapter]] — overview
+- [[Adapter:-Constructor-options]]
+- [[Adapter:-CRUD-methods]]
+- [[Adapter:-Mass-methods]]
+- [[Adapter:-Batch-builders]]
+- [[Adapter:-Hooks]]
+- [[Adapter:-Raw-marker]]
+- [[Adapter:-Indirect-indices]]
+- [[Adapter:-Transaction-auto-upgrade]]
 
-* [Koa](https://koajs.com/) &mdash; [KoaAdapter](./KoaAdapter).
-  * [Settings](./KOaAdapter:-settings)
-  * [CRUD](./KoaAdapter:-CRUD-methods)
-  * [Mass methods](./KoaAdapter:-mass-methods)
-  * [Utilities](./KoaAdapter:-utilities)
-* *More to come. Pull requests for your favorite web frameworks are welcome!*
+## Expression builders (`dynamodb-toolkit/expressions`)
 
-At any point, you can go low-level and use supplied utilities directly:
+- [[Expressions:-Update-builder]] — `buildUpdate`, patch + array ops
+- [[Expressions:-Filter-builder]] — `buildFilter`, `buildFilterByExample`
+- [[Expressions:-Condition-builder]] — `buildCondition`
+- [[Expressions:-Projection-builder]] — `addProjection`
 
-* [`params` operations](./Utilities:-params)
-* [Batches and transactions](./Utilities:-batches-and-transactions)
-* [Paths and patches](./Utilities:-paths-and-patches)
-* [Mass operations](./Utilities:-mass-operations)
-* [Miscellaneous](./Utilities:-miscellaneous)
-* [Settings](./Utilities:-settings)
+## Batch / transactions / mass / paths
 
-# Advanced
+- [[Batch-and-transactions]] — `applyBatch`, `applyTransaction`, `getBatch`, `getTransaction`
+- [[Mass-operations]] — `paginateList`, `iterateList`, `read*`, `write*`, `delete*`, `copy*`, `move*`
+- [[Paths]] — `getPath`, `setPath`, `applyPatch`, `subsetObject`, `normalizeFields`
 
-If you want to learn how some things are done do not hesitate to inspect the source code, especially the tests and utilities.
+## REST surface
 
-More background information can be gleaned in these pages:
-
-* [General ideas](./General-ideas)
-  * [Paths](./Path)
-  * [Batch objects](./Batch-objects)
-  * [Patching](./Patching)
-  * [Creating client](./Creating-client)
-* [Adapter's general ideas](./Adapter:-general-ideas)
+- [[REST-core]] — parsers, builders, policy (framework-agnostic)
+- [[HTTP-handler]] — `node:http` (req, res) handler with the standard route pack
