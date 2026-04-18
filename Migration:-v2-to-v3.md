@@ -2,7 +2,7 @@
 
 v3 is a green-field rewrite. v2 consumers stay on v2 (`dynamodb-toolkit@2.3.0` is preserved on npm; v2 wiki lives at the `v2.3-docs` git tag). Where you do upgrade, expect a few broad changes.
 
-For AWS SDK-level changes (Commands, paginators, credential providers, `.promise()`, etc.) see [[SDK-v2-to-v3-cheat-sheet]].
+For AWS SDK-level changes (Commands, paginators, credential providers, `.promise()`, etc.) see [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet).
 
 ## Module shape
 
@@ -51,7 +51,7 @@ v2 had three data shapes (user-land JSON, `Adapter.Raw` for DocumentClient-style
 
 | v2 | v3 |
 | --- | --- |
-| `Adapter.Raw` / `Adapter.DbRaw` | single `Raw<T>` class (see [[Adapter:-Raw-marker]]) |
+| `Adapter.Raw` / `Adapter.DbRaw` | single `Raw<T>` class (see [Adapter: Raw marker](Adapter%3A-Raw-marker)) |
 | `Adapter.markAsRaw(item)` | `raw(item)` |
 | `returnRaw: 'raw'` / `'db-raw'` | `{reviveItems: false}` |
 | `specialTypes: {field: 1}` | Use `new Set(...)` directly — `lib-dynamodb` recognizes Sets natively |
@@ -137,8 +137,8 @@ DynamoDB raised `TransactWriteItems` to 100 actions per call (was 25). v3's `TRA
 
 The v2 `KoaAdapter` is replaced by:
 
-- `dynamodb-toolkit/rest-core` — pure parsers/builders/policy, framework-agnostic. See [[REST-core]].
-- `dynamodb-toolkit/handler` — `node:http` `(req, res) =>` adapter. See [[HTTP-handler]].
+- `dynamodb-toolkit/rest-core` — pure parsers/builders/policy, framework-agnostic. See [REST core](REST-core).
+- `dynamodb-toolkit/handler` — `node:http` `(req, res) =>` adapter. See [HTTP handler](HTTP-handler).
 
 The Koa wrapper lives in a separate package (TBA). The `node:http` handler covers the same URL contract as v2's KoaAdapter but with single-underscore meta keys, options-bag policy, and richer error mapping (no more catch-all `500` — `409`/`422`/`429`/`503` mapped per the policy's status codes).
 
@@ -152,6 +152,6 @@ v3 ships hand-written `.d.ts` sidecars for every module (no TypeScript build ste
 
 ## Where to read more
 
-- [[SDK-v2-to-v3-cheat-sheet]] for AWS-level changes.
-- [[Adapter:-Constructor-options]] for the v3 constructor surface.
+- [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet) for AWS-level changes.
+- [Adapter: Constructor options](Adapter%3A-Constructor-options) for the v3 constructor surface.
 - `dev-docs/v3-design.md` in the repo for the full rationale.

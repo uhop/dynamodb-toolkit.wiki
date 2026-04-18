@@ -2,6 +2,8 @@
 
 Bulk operations over many items. All return `{processed: number}`.
 
+> **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [BatchGetItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html). Vocabulary: [Concepts](Concepts).
+
 | Method | Strategy |
 | --- | --- |
 | `putAll(items, options?)` | `'native'` (default) → `BatchWriteItem`. `'sequential'` → individual `Put` per item. |
@@ -18,6 +20,10 @@ interface MassOptions {
   params?: object;
 }
 ```
+
+### `mapFn` defaults to identity
+
+`cloneByKeys`, `cloneAllByParams`, `moveByKeys`, `moveAllByParams` all accept an optional `mapFn`. **When omitted, the item is copied/moved as-is** (the default is the identity function, `x => x`). Without a `mapFn`, clone-to-same-key throws `ConditionalCheckFailedException` (the Adapter's default write path adds an existence condition); the common case is to supply a `mapFn` that rewrites the key or some attribute so the destination is distinct. See [Adapter: CRUD methods](Adapter%3A-CRUD-methods) `clone` / `move` for the single-item version of the same pattern.
 
 ## Examples
 
@@ -36,13 +42,13 @@ await adapter.deleteAllByParams({
   ExpressionAttributeValues: {':c': 'frozen'}
 });
 
-// Clone with overlay
+// Clone with overlay — mapFn rewrites the key + transforms an attribute
 await adapter.cloneByKeys(
   [{name: 'Tatooine'}, {name: 'Hoth'}],
   item => ({...item, name: item.name + '-copy', diameter: item.diameter * 2})
 );
 
-// Move (rename) under a transform
+// Move (rename) under a transform — atomic put + delete within each chunk
 await adapter.moveByKeys(
   [{name: 'old-name'}],
   item => ({...item, name: 'new-name'})
@@ -51,9 +57,9 @@ await adapter.moveByKeys(
 
 ## Underlying primitives
 
-The mass methods compose on top of `dynamodb-toolkit/mass` helpers (`writeList`, `deleteList`, `copyList`, `moveList`, …) plus the `dynamodb-toolkit/batch` chunkers. See [[Mass-operations]] and [[Batch-and-transactions]] for the standalone API.
+The mass methods compose on top of `dynamodb-toolkit/mass` helpers (`writeList`, `deleteList`, `copyList`, `moveList`, …) plus the `dynamodb-toolkit/batch` chunkers. See [Mass operations](Mass-operations) and [Batch and transactions](Batch-and-transactions) for the standalone API.
 
 ## Strategy choice
 
-- **`native`** — default. Maximizes throughput by batching and lets `lib-dynamodb`'s `UnprocessedItems` retry handle backpressure. Loses per-item conditions (BatchWriteItem doesn't support them).
+- **`native`** — default. Maximizes throughput by batching and lets `lib-dynamodb`'s `UnprocessedItems` retry handle backpressure. Loses per-item conditions (`BatchWriteItem` doesn't support them).
 - **`sequential`** — slower; one Command per item. Each item flows through the full single-op path including `checkConsistency`, so per-item transactions and conditions work as expected. Use when you need per-item validation or can't tolerate partial-batch failures.

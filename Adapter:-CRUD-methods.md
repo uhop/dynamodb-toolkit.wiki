@@ -1,6 +1,8 @@
 # Adapter: CRUD methods
 
-All methods are async. Single-write paths can auto-upgrade to `TransactWriteItems` — see [[Adapter:-Transaction-auto-upgrade]].
+All methods are async. Single-write paths can auto-upgrade to `TransactWriteItems` — see [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade).
+
+> **See also (AWS JS SDK v3):** [`GetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/GetCommand/) · [`PutCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/PutCommand/) · [`UpdateCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/UpdateCommand/) · [`DeleteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/DeleteCommand/) · [`QueryCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/QueryCommand/) / [`ScanCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/ScanCommand/). Vocabulary: [Concepts](Concepts).
 
 ## Reads
 
@@ -14,7 +16,7 @@ getByKey(
 ): Promise<TItem | undefined>;
 ```
 
-Returns `undefined` on miss. With `{reviveItems: false}` returns a `Raw<TItem>` (see [[Adapter:-Raw-marker]]). With an indirect index in `params.IndexName`, automatically does a second-hop `BatchGet` against the base table — see [[Adapter:-Indirect-indices]].
+Returns `undefined` on miss. With `{reviveItems: false}` returns a `Raw<TItem>` (see [Adapter: Raw marker](Adapter%3A-Raw-marker)). With an indirect index in `params.IndexName`, automatically does a second-hop `BatchGet` against the base table — see [Adapter: Indirect indices](Adapter%3A-Indirect-indices).
 
 ```js
 const item = await adapter.getByKey({name: 'Hoth'}, ['name', 'climate']);
@@ -26,7 +28,7 @@ const item = await adapter.getByKey({name: 'Hoth'}, ['name', 'climate']);
 getByKeys(keys: (TKey | Raw<TKey>)[], fields?, options?): Promise<TItem[]>;
 ```
 
-Uses `BatchGetItem` with `UnprocessedKeys` retry. Missing keys are silently dropped.
+Uses `BatchGetItem` with `UnprocessedKeys` retry. Missing keys are silently dropped; order is not preserved.
 
 ### `getAll(options?, example?, index?)`
 
@@ -34,7 +36,7 @@ Uses `BatchGetItem` with `UnprocessedKeys` retry. Missing keys are silently drop
 getAll(options?: ListOptions, example?: Partial<TItem>, index?: string): Promise<PaginatedResult<TItem>>;
 ```
 
-Delegates list-input construction to the `prepareListInput(example, index)` hook, then forwards to `getAllByParams`. The default hook returns `{}` (you'll typically override it to set `IndexName`/`KeyConditionExpression` for a sortable GSI).
+Delegates list-input construction to the `prepareListInput(example, index)` hook, then forwards to `getAllByParams`. The default hook returns `{}` (you'll typically override it to set `IndexName`/`KeyConditionExpression` for a sortable GSI — see [KeyConditionExpression](Concepts#keyconditionexpression) and [Adapter: Hooks](Adapter%3A-Hooks)).
 
 ### `getAllByParams(params, options?)`
 
@@ -42,7 +44,7 @@ Delegates list-input construction to the `prepareListInput(example, index)` hook
 getAllByParams(params: object, options?: ListOptions): Promise<PaginatedResult<TItem>>;
 ```
 
-`params` is the prepared input (KeyCondition, IndexName, etc.). `options` drives offset/limit/fields/filter/needTotal/reviveItems/ignoreIndirection.
+`params` is the prepared input (`KeyConditionExpression`, `IndexName`, etc.). `options` drives offset/limit/fields/filter/needTotal/reviveItems/ignoreIndirection.
 
 ```ts
 interface ListOptions {
@@ -77,7 +79,7 @@ Adds an `attribute_not_exists(<partition_key>)` condition. Throws `ConditionalCh
 put(item: TItem | Raw<TItem>, options?: {force?: boolean; conditions?: ConditionClause[]; params?: object}): Promise<unknown>;
 ```
 
-Default adds an `attribute_exists` condition (write fails if missing). `{force: true}` skips the existence check (create-or-replace).
+Default adds an `attribute_exists` condition (write fails if missing). `{force: true}` skips the existence check (create-or-replace). Extra `options.conditions` are composed on top via [buildCondition](Expressions%3A-Condition-builder).
 
 ### `patch(key, patch, options?)`
 
@@ -89,7 +91,7 @@ patch(
 ): Promise<unknown>;
 ```
 
-Builds an `UpdateExpression`. Key fields are stripped from `patch` automatically. `options.delete` lists paths to `REMOVE`. `options.arrayOps` adds atomic array operations — see [[Expressions:-Update-builder]].
+Builds an `UpdateExpression`. Key fields are stripped from `patch` automatically. `options.delete` lists paths to `REMOVE`. `options.arrayOps` adds atomic array operations — see [Expressions: Update builder](Expressions%3A-Update-builder).
 
 ```js
 await adapter.patch(
@@ -105,7 +107,23 @@ await adapter.patch(
 delete(key: TKey | Raw<TKey>, options?: {conditions?: ConditionClause[]; params?: object}): Promise<unknown>;
 ```
 
-DynamoDB's Delete is idempotent — succeeds whether or not the item exists (unless you supply `conditions`).
+DynamoDB's Delete is idempotent — it succeeds whether or not the item exists. Supply `options.conditions` to gate the delete on a predicate; the toolkit composes them into `ConditionExpression` via [buildCondition](Expressions%3A-Condition-builder).
+
+**Guarded delete example** — refuse to delete unless a matching state flag is still set:
+
+```js
+await adapter.delete(
+  {name: 'Hoth'},
+  {
+    conditions: [
+      {path: 'status', op: '=', value: 'archived'}
+    ]
+  }
+);
+// Throws ConditionalCheckFailedException if `status !== 'archived'`
+```
+
+`options.params` is merged in unchanged (e.g., set `ReturnValues: 'ALL_OLD'` to get the deleted item back as `.Attributes`).
 
 ### `clone(key, mapFn?, options?)` and `move(key, mapFn?, options?)`
 
@@ -114,10 +132,28 @@ clone(key, mapFn?: (item: TItem) => TItem, options?: {force?: boolean; params?: 
 move(key, mapFn?, options?): Promise<TItem | undefined>;
 ```
 
-`clone` reads the source, applies `mapFn`, writes the result (`post` if `force` is unset, `put({force: true})` otherwise). `move` does the same plus deletes the original — bundled into a single `TransactWriteItems` call.
+`clone` reads the source, applies `mapFn`, writes the result (`post` if `force` is unset, `put({force: true})` otherwise). `move` does the same plus deletes the original — bundled into a single `TransactWriteItems` call for atomicity.
 
-Returns the cloned/moved item, or `undefined` when the source is missing.
+**`mapFn` is optional; the default is identity** — the item is cloned/moved as-is. You almost always want to pass one, because cloning a key-addressable item back to the same key with `post` (the default) throws `ConditionalCheckFailedException`. The common patterns are:
+
+- Rewrite the key (e.g. `item => ({...item, name: item.name + '-copy'})`).
+- Pass `{force: true}` if you actually want to overwrite the destination.
+
+Returns the cloned/moved item (post-`mapFn`), or `undefined` when the source is missing.
 
 ```js
-await adapter.clone({name: 'Tatooine'}, item => ({...item, name: 'Tatooine-copy'}));
+// Rename + duplicate:
+const copy = await adapter.clone(
+  {name: 'Tatooine'},
+  item => ({...item, name: 'Tatooine-copy'})
+);
+
+// Move with key rewrite — atomic put + delete:
+await adapter.move(
+  {name: 'Tatooine'},
+  item => ({...item, name: 'Jakku'})
+);
+
+// Overwrite destination (use with care — `force` bypasses the existence check):
+await adapter.clone({name: 'Hoth'}, item => ({...item, name: 'Hoth-mirror'}), {force: true});
 ```

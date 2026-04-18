@@ -68,7 +68,7 @@ for await (const page of paginateScan({client}, params)) {
 }
 ```
 
-The toolkit's `iterateList` / `iterateItems` provide an equivalent ergonomic surface that works against `Query` and `Scan` uniformly — see [[Mass-operations]].
+The toolkit's `iterateList` / `iterateItems` provide an equivalent ergonomic surface that works against `Query` and `Scan` uniformly — see [Mass operations](Mass-operations).
 
 **Note**: SDK paginators do **not** resubmit `UnprocessedKeys` / `UnprocessedItems` and they don't help with `Limit`-vs-`FilterExpression` short-page semantics. The toolkit's `applyBatch` / `getBatch` / `paginateList` handle those.
 
@@ -117,7 +117,7 @@ try {
 }
 ```
 
-The toolkit's REST handler maps error names to HTTP statuses via `mapErrorStatus` — see [[REST-core]].
+The toolkit's REST handler maps error names to HTTP statuses via `mapErrorStatus` — see [REST core](REST-core).
 
 ## Removed v2 features
 

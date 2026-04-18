@@ -1,6 +1,8 @@
 # REST core
 
-`dynamodb-toolkit/rest-core` is the framework-agnostic REST layer. Pure parsers, pure builders, a default policy with overrides. No `node:http`, no `koa`, no `express` — those live in the [[HTTP-handler]] sub-export and external framework adapter packages.
+`dynamodb-toolkit/rest-core` is the framework-agnostic REST layer. Pure parsers, pure builders, a default policy with overrides. No `node:http`, no `koa`, no `express` — those live in the [HTTP handler](HTTP-handler) sub-export and external framework adapter packages.
+
+> **See also (AWS JS SDK v3):** [Common error shapes](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/util-aws-sdk/) · [`$metadata` on SDK errors](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/feature-general-errors/). Vocabulary: [Concepts](Concepts).
 
 ```js
 import {
@@ -93,26 +95,96 @@ interface RestPolicy {
 }
 ```
 
+### The default policy
+
+The shipped `defaultPolicy` (exported from `rest-core`) has every field populated:
+
+```js
+{
+  metaPrefix: '_',
+  dbPrefix: '-',
+  methodPrefix: '-',
+  envelope: {items: 'data', total: 'total', offset: 'offset', limit: 'limit', links: 'links'},
+  statusCodes: {miss: 404, validation: 422, consistency: 409, throttle: 429, transient: 503, internal: 500},
+  errorBody: buildErrorBody,
+  needTotal: true,
+  defaultLimit: 10,
+  maxLimit: 100
+}
+```
+
+`mergePolicy` and `mapErrorStatus` both fall back to this object when their optional arguments are omitted.
+
 ### `mapErrorStatus(err, statusCodes?)`
 
-Maps SDK errors to HTTP status. Recognized AWS errors:
+Map an SDK error to an HTTP status. `statusCodes` is the mapping table — shape: `Record<string, number>` with one entry per error category the toolkit recognises. When omitted, the function uses `defaultPolicy.statusCodes`.
 
-- `ConditionalCheckFailedException` / `TransactionCanceledException` / `TransactionConflictException` → `consistency` (409)
-- `ValidationException` / `ValidationError` → `validation` (422)
-- `ProvisionedThroughputExceededException` / `RequestLimitExceeded` / `ItemCollectionSizeLimitExceededException` / `LimitExceededException` → `throttle` (429)
-- `InternalServerError` / `ServiceUnavailable` → `transient` (503)
-- Unknown error with `$metadata.httpStatusCode >= 500` → `transient` (503)
-- Anything else → `internal` (500)
+**Accepted `statusCodes` keys + the error names that route to each:**
+
+| Key | Default | SDK / DynamoDB error names routed to this bucket |
+|---|---|---|
+| `consistency` | 409 | `ConditionalCheckFailedException`, `TransactionCanceledException`, `TransactionConflictException` |
+| `validation` | 422 | `ValidationException`, `ValidationError` |
+| `throttle` | 429 | `ProvisionedThroughputExceededException`, `RequestLimitExceeded`, `ItemCollectionSizeLimitExceededException`, `LimitExceededException` |
+| `transient` | 503 | `InternalServerError`, `ServiceUnavailable`, **plus** any unknown error with `$metadata.httpStatusCode >= 500` (network hiccups, load balancer 5xx, etc.) |
+| `internal` | 500 | Everything else — unknown non-5xx errors fall through here |
+| `miss` | 404 | Not consumed by `mapErrorStatus` itself — used by `buildEnvelope` / route handlers when a read returns `undefined` |
+
+**Pass `statusCodes` only to override specific buckets.** Unknown keys are ignored; missing keys fall through to the category's default. Full example:
+
+```js
+import {mapErrorStatus, defaultPolicy} from 'dynamodb-toolkit/rest-core';
+
+// Default mapping — most callers use this:
+const status = mapErrorStatus(err);
+// e.g. ConditionalCheckFailedException → 409
+
+// Override one bucket (the rest come from the default):
+const status2 = mapErrorStatus(err, {...defaultPolicy.statusCodes, consistency: 412});
+// e.g. ConditionalCheckFailedException → 412 (Precondition Failed)
+```
+
+When you already have a merged `policy` object (from `mergePolicy`), pass `policy.statusCodes`:
+
+```js
+mapErrorStatus(err, policy.statusCodes);
+```
 
 ### `mergePolicy(overrides)`
 
-Deep-merges `envelope` and `statusCodes`; shallow-merges everything else.
+**The "other side" of the merge is always `defaultPolicy`.** `mergePolicy` is not a staged / chainable API — it does exactly one shallow+deep merge and returns a new policy object:
 
 ```js
-const policy = mergePolicy({envelope: {items: 'rows'}, statusCodes: {miss: 410}});
-// envelope.total still 'total'; statusCodes.consistency still 409
+mergePolicy(overrides) ===
+  {
+    ...defaultPolicy,
+    ...overrides,
+    envelope:    {...defaultPolicy.envelope,    ...(overrides.envelope    || {})},
+    statusCodes: {...defaultPolicy.statusCodes, ...(overrides.statusCodes || {})}
+  }
 ```
+
+- **Top-level keys** (`metaPrefix`, `dbPrefix`, `needTotal`, `defaultLimit`, `maxLimit`, `errorBody`, …) are shallow-merged: any key present in `overrides` replaces the default.
+- **`envelope` and `statusCodes`** are deep-merged one level: only the specific sub-keys you set are overridden; everything else stays at its default.
+
+**Call `mergePolicy` once per policy shape you need** — at handler setup, app startup, etc. If you need to layer overrides (e.g., per-route adjustments on top of an app-wide customization), merge the layered overrides into a plain object yourself and pass the result as a single argument:
+
+```js
+// Layered overrides — merge them yourself, then hand the result to mergePolicy:
+const appOverrides    = {envelope: {items: 'rows'}};
+const routeOverrides  = {statusCodes: {miss: 410}};
+
+const policy = mergePolicy({
+  ...appOverrides,
+  ...routeOverrides,
+  envelope: {...appOverrides.envelope, ...routeOverrides.envelope},
+  statusCodes: {...appOverrides.statusCodes, ...routeOverrides.statusCodes}
+});
+// envelope.items: 'rows'; envelope.total: 'total'; statusCodes.miss: 410; statusCodes.consistency: 409
+```
+
+If staged merging (`mergePolicy(override).then(...)`) sounds useful to your app, build a two-line wrapper on top of `mergePolicy` and pass the final result in — that's a composition detail the toolkit intentionally leaves to the caller.
 
 ## Why split this from the handler
 
-Consumers using a different HTTP framework (Hono, Express, Fastify, Koa, etc.) can build their own routing layer on top of `rest-core` parsers/builders without dragging in `node:http` semantics. The [[HTTP-handler]] is a reference implementation showing how the pieces wire together.
+Consumers using a different HTTP framework (Hono, Express, Fastify, Koa, etc.) can build their own routing layer on top of `rest-core` parsers/builders without dragging in `node:http` semantics. The [HTTP handler](HTTP-handler) is a reference implementation showing how the pieces wire together.

@@ -2,6 +2,10 @@
 
 `buildCondition(clauses, params?)` builds a DynamoDB `ConditionExpression` from a declarative clause tree. Composable with the other expression builders — names and value placeholders get unique aliases that don't collide with `buildUpdate` / `addProjection` / `buildFilter`.
 
+> **See also (AWS JS SDK v3):** [Condition expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html) · [Expression attribute names](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ExpressionAttributeNames.html) · [`PutCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/PutCommand/) / [`UpdateCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/UpdateCommand/) / [`DeleteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/DeleteCommand/). Vocabulary: [Concepts](Concepts).
+
+`buildCondition` is an additive builder — same contract as [Update builder → Additive builders](Expressions%3A-Update-builder#additive-builders-how-params-flows). It appends to whatever `ConditionExpression` is already on `params` by AND-joining, so you can call it multiple times, and it interleaves freely with `buildUpdate`, `buildFilter`, and `addProjection`.
+
 ```js
 import {buildCondition} from 'dynamodb-toolkit/expressions';
 
@@ -55,9 +59,14 @@ await adapter.put(item, {
     {path: 'locked', op: 'notExists'}
   ]
 });
+
+// Guarded delete — see Adapter: CRUD methods → delete
+await adapter.delete({name: 'Hoth'}, {
+  conditions: [{path: 'status', op: '=', value: 'archived'}]
+});
 ```
 
-The conditions are added on top of any existing `attribute_exists` / `attribute_not_exists` checks the Adapter applies (e.g., for `post`).
+The conditions are added on top of any existing `attribute_exists` / `attribute_not_exists` checks the Adapter applies (e.g., for `post`). See [Adapter: CRUD methods](Adapter%3A-CRUD-methods) for the `delete` guard pattern and [Adapter: Hooks](Adapter%3A-Hooks) `updateInput` for the broader "insert a cross-cutting condition" story.
 
 ## Escape hatch
 

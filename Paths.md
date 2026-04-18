@@ -1,5 +1,7 @@
 # Paths
 
+> **See also (AWS JS SDK v3):** [Document paths in DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.Attributes.html#Expressions.Attributes.NestedElements.DocumentPathExamples) (the same path semantics the SDK uses in expressions). Vocabulary: [Concepts](Concepts).
+
 `dynamodb-toolkit/paths` exports pure utility functions for nested-path access on plain JS objects. No SDK involvement — these are useful for shaping items before/after DynamoDB calls or building recursive `prepare` / `revive` hooks.
 
 ```js

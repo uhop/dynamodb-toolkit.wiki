@@ -1,6 +1,8 @@
 # Adapter: Batch builders
 
-The Adapter exposes `make*()` builders that return discriminated descriptors `{action, params}` (or `{action, adapter, params}` for `makeGet`). Compose with `applyBatch` / `applyTransaction` from [[Batch-and-transactions]] to issue one DynamoDB call covering many ops.
+> **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`TransactWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/). Vocabulary: [Concepts](Concepts).
+
+The Adapter exposes `make*()` builders that return discriminated descriptors `{action, params}` (or `{action, adapter, params}` for `makeGet`). Compose with `applyBatch` / `applyTransaction` from [Batch and transactions](Batch-and-transactions) to issue one DynamoDB call covering many ops.
 
 | Builder | Returns | Notes |
 | --- | --- | --- |

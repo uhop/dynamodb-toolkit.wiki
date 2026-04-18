@@ -1,6 +1,8 @@
 # Adapter: Indirect indices
 
-Sparse GSIs that project keys only — the toolkit transparently performs a second-hop `BatchGetItem` against the base table to fetch full records.
+Sparse **Global Secondary Indexes (GSIs)** that project keys only — the toolkit transparently performs a second-hop `BatchGetItem` against the base table to fetch full records.
+
+> **See also (AWS JS SDK v3):** [Global Secondary Indexes (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html) · [Attribute projections](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html#secondary-indexes-projection) · [`QueryCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/QueryCommand/) · [KeyConditionExpression reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression). Vocabulary: [Concepts](Concepts).
 
 ## Setup
 
@@ -13,6 +15,8 @@ const adapter = new Adapter({
 });
 ```
 
+The index name in `indirectIndices` must match the GSI name declared on the DynamoDB table.
+
 ## How it works
 
 When a read method receives `params.IndexName` matching an entry in `indirectIndices`, the Adapter:
@@ -23,17 +27,25 @@ When a read method receives `params.IndexName` matching an entry in `indirectInd
 4. Reorders results to match the GSI order via `readOrderedListByKeys`.
 5. Reapplies projection + revive on the full records.
 
-For `getByKey`, this is two `GetItem` calls. For `getByKeys` / `getAllByParams` / `getAll`, this is a `Query`/`Scan` followed by a chunked `BatchGetItem`.
+For `getByKey`, this is two `GetItem` calls. For `getByKeys` / `getAllByParams` / `getAll`, this is a `Query` / `Scan` followed by a chunked `BatchGetItem`.
 
 ## Why use it
 
-A sparse GSI with `Projection: KEYS_ONLY` is much cheaper to maintain than one with `Projection: ALL` — DynamoDB only stores the partition + sort + GSI keys, not the full item. For sparse access patterns (e.g., "find all planets where `climate = 'frozen'`"), this can save substantial write capacity and storage.
+New to DynamoDB's secondary-index concepts? Read [Concepts → Why reach for a secondary index](Concepts#why-reach-for-a-secondary-index) first — it covers the four use cases (different ordering, different access predicate, compound sort keys, sparse indexes) and shows where indirect indices fit.
 
-The indirection is transparent to the caller — same API, behind the scenes the toolkit does the extra hop.
+A sparse GSI with **`Projection: KEYS_ONLY`** (or `INCLUDE` with a tiny attribute list) is much cheaper to maintain than one with `Projection: ALL` — DynamoDB only copies the base table key, GSI key, and (for `INCLUDE`) a declared short list. See [Projection](Concepts#projection-index-attribute-copy) for the three projection types and how to pick.
+
+For sparse access patterns (e.g., "find all planets where `climate = 'frozen'`"), this can save substantial write capacity and storage. The indirection is transparent to the caller — same Adapter API, two hops behind the scenes.
+
+## `KeyConditionExpression` is hand-written
+
+The toolkit does **not** ship a helper for `KeyConditionExpression`. `KeyCondition` is a partition-key predicate plus an optional sort-key predicate (see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression) and the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression)). Most call sites have exactly one or two predicates, so hand-writing the expression string is clearer than a builder would be.
+
+The convention: allocate aliases via `ExpressionAttributeNames` (`#c`, `#s`, …) and `ExpressionAttributeValues` (`:c`, `:s`, …) — the same placeholder syntax every other expression uses. Pass the resulting `params` to `getAllByParams`, or build it inside a [`prepareListInput`](Adapter%3A-Hooks) hook so `getAll` can drive it.
 
 ## Skipping the indirection
 
-Pass `{ignoreIndirection: true}` to read the GSI projection as-is:
+Pass `{ignoreIndirection: true}` to read the GSI projection **as-is**, skipping the second hop:
 
 ```js
 const partial = await adapter.getByKey(
@@ -41,10 +53,12 @@ const partial = await adapter.getByKey(
   undefined,
   {params: {IndexName: 'climate-index'}, ignoreIndirection: true}
 );
-// → {name: 'Hoth'} (just the base table key)
+// → {name: 'Hoth'} (just the base-table key that the GSI stored)
 ```
 
-This is useful when you only need to know which items match (not their full content) — single hop, much faster.
+This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, "give me the keys so I can delete them", cardinality counts where you'd also pass `{needTotal: false, fields: keyFields}`.
+
+The `ignoreIndirection` option is available on every read method that honors `indirectIndices`: `getByKey`, `getByKeys`, `getAll`, `getAllByParams`, and the clone/move variants that take options.
 
 ## Example
 
@@ -73,8 +87,10 @@ const allFrozen = await adapter.getAllByParams(
 // → {data: [{name: 'Hoth', diameter: 7200, ...}, ...], offset, limit, total?}
 ```
 
+Note that the wiki convention of naming the index `'climate-index'` (or elsewhere in the wiki, `'-t-name-index'`) is the **author's own convention**, not a toolkit requirement. The toolkit only treats a name as "indirect" if it appears in the `indirectIndices` map — the name itself can be anything the table's GSI is declared as.
+
 ## Caveats
 
-- Each indirect read is two round-trips. For dense access patterns where the GSI would be hit constantly, projecting `ALL` (no indirection) is usually faster overall.
-- `BatchGetItem` has a per-call limit of 100 items. The toolkit chunks automatically.
-- Order preservation across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored.
+- **Two round-trips per read.** For dense access patterns where the GSI would be hit constantly, projecting `ALL` (no indirection) is usually faster overall.
+- **`BatchGetItem` per-call limit is 100 items.** The toolkit chunks automatically and retries `UnprocessedKeys` with exponential backoff — see [Batch and transactions](Batch-and-transactions).
+- **Order preservation** across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored for `getAll` / `getAllByParams`. `getByKeys` does not reorder (DynamoDB doesn't promise caller-order for `BatchGetItem`).

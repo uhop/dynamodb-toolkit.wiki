@@ -1,6 +1,8 @@
 # Expressions: Filter builder
 
-Two helpers for building `FilterExpression`:
+> **See also (AWS JS SDK v3):** [Filter expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html#Query.FilterExpression) · [`QueryCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/QueryCommand/) / [`ScanCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/ScanCommand/). Vocabulary: [Concepts](Concepts).
+
+Two helpers for building `FilterExpression`. Both are [additive builders](Expressions%3A-Update-builder#additive-builders-how-params-flows) — they mutate a `params` object in place and return it, so they compose with every other `expressions/` helper against the same `params`.
 
 - `buildFilter(searchable, query, options?, params?)` — substring filter over `-search-<field>` mirror columns.
 - `buildFilterByExample(example, params?)` — equality filter from a partial object.
@@ -23,7 +25,7 @@ const params = buildFilter(
 // EAV: {:flt0: 'tooine'}
 ```
 
-The pattern: write `-search-<field>` mirror columns containing lowercase versions of your searchable fields. The `prepare` hook on the Adapter typically does this:
+The pattern: write `-search-<field>` mirror columns containing lowercase versions of your searchable fields. The `-search-` prefix is the Adapter's `searchablePrefix` default — the one prefix the toolkit does reserve (configurable; see [Concepts → `searchablePrefix`](Concepts#searchableprefix-and-searchable-mirror-columns)). The `prepare` hook on the Adapter typically does the mirroring:
 
 ```js
 hooks: {

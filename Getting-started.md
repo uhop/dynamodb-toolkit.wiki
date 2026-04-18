@@ -1,5 +1,7 @@
 # Getting started
 
+> **See also (AWS JS SDK v3):** [`DynamoDBClient`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-client-dynamodb/Class/DynamoDBClient/) · [`DynamoDBDocumentClient`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/DynamoDBDocumentClient/) · [Credential providers](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-credential-providers/). New here? Read [Concepts](Concepts) next for the vocabulary and the additive-params model.
+
 ## Install
 
 ```sh
@@ -78,10 +80,11 @@ const handler = createHandler(adapter);
 createServer(handler).listen(3000);
 ```
 
-The standard route pack lives at [[HTTP-handler]].
+The standard route pack lives at [HTTP handler](HTTP-handler).
 
 ## What to read next
 
-- [[Adapter]] for the constructor + method surface.
-- [[Adapter:-Hooks]] to customize `prepare` / `revive` / `validateItem` / `checkConsistency`.
-- [[Migration:-v2-to-v3]] if you're upgrading from v2.
+- [Concepts](Concepts) for the vocabulary (technical fields, additive-params model, GSI/projection/KeyCondition, SDK-link conventions).
+- [Adapter](Adapter) for the constructor + method surface.
+- [Adapter: Hooks](Adapter%3A-Hooks) to customize `prepare` / `revive` / `validateItem` / `checkConsistency`.
+- [Migration: v2 to v3](Migration%3A-v2-to-v3) if you're upgrading from v2.

@@ -11,36 +11,37 @@ Opinionated zero-runtime-dependency micro-library for AWS DynamoDB. Built on the
 
 ## Start here
 
-- [[Getting-started]]
-- [[Migration:-v2-to-v3]]
-- [[SDK-v2-to-v3-cheat-sheet]]
+- [Getting started](Getting-started)
+- [Concepts](Concepts) — vocabulary + the additive-params-mutation model every builder uses
+- [Migration: v2 to v3](Migration%3A-v2-to-v3)
+- [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet)
 
 ## Adapter
 
-- [[Adapter]] — overview
-- [[Adapter:-Constructor-options]]
-- [[Adapter:-CRUD-methods]]
-- [[Adapter:-Mass-methods]]
-- [[Adapter:-Batch-builders]]
-- [[Adapter:-Hooks]]
-- [[Adapter:-Raw-marker]]
-- [[Adapter:-Indirect-indices]]
-- [[Adapter:-Transaction-auto-upgrade]]
+- [Adapter](Adapter) — overview
+- [Adapter: Constructor options](Adapter%3A-Constructor-options)
+- [Adapter: CRUD methods](Adapter%3A-CRUD-methods)
+- [Adapter: Mass methods](Adapter%3A-Mass-methods)
+- [Adapter: Batch builders](Adapter%3A-Batch-builders)
+- [Adapter: Hooks](Adapter%3A-Hooks)
+- [Adapter: Raw marker](Adapter%3A-Raw-marker)
+- [Adapter: Indirect indices](Adapter%3A-Indirect-indices)
+- [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)
 
 ## Expression builders (`dynamodb-toolkit/expressions`)
 
-- [[Expressions:-Update-builder]] — `buildUpdate`, patch + array ops
-- [[Expressions:-Filter-builder]] — `buildFilter`, `buildFilterByExample`
-- [[Expressions:-Condition-builder]] — `buildCondition`
-- [[Expressions:-Projection-builder]] — `addProjection`
+- [Expressions: Update builder](Expressions%3A-Update-builder) — `buildUpdate`, patch + array ops
+- [Expressions: Filter builder](Expressions%3A-Filter-builder) — `buildFilter`, `buildFilterByExample`
+- [Expressions: Condition builder](Expressions%3A-Condition-builder) — `buildCondition`
+- [Expressions: Projection builder](Expressions%3A-Projection-builder) — `addProjection`
 
 ## Batch / transactions / mass / paths
 
-- [[Batch-and-transactions]] — `applyBatch`, `applyTransaction`, `getBatch`, `getTransaction`
-- [[Mass-operations]] — `paginateList`, `iterateList`, `read*`, `write*`, `delete*`, `copy*`, `move*`
-- [[Paths]] — `getPath`, `setPath`, `applyPatch`, `subsetObject`, `normalizeFields`
+- [Batch and transactions](Batch-and-transactions) — `applyBatch`, `applyTransaction`, `getBatch`, `getTransaction`
+- [Mass operations](Mass-operations) — `paginateList`, `iterateList`, `read*`, `write*`, `delete*`, `copy*`, `move*`
+- [Paths](Paths) — `getPath`, `setPath`, `applyPatch`, `subsetObject`, `normalizeFields`
 
 ## REST surface
 
-- [[REST-core]] — parsers, builders, policy (framework-agnostic)
-- [[HTTP-handler]] — `node:http` (req, res) handler with the standard route pack
+- [REST core](REST-core) — parsers, builders, policy (framework-agnostic)
+- [HTTP handler](HTTP-handler) — `node:http` (req, res) handler with the standard route pack

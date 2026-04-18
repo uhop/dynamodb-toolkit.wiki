@@ -1,6 +1,8 @@
 # HTTP handler
 
-`dynamodb-toolkit/handler` ships a `(req, res) =>` function that wires the [[REST-core]] parsers/builders to a `node:http` server. Drop it into `createServer` and you have a working REST API in front of an Adapter.
+> **See also (AWS JS SDK v3):** any of the SDK Command pages this handler wraps (see linked sub-pages). Vocabulary: [Concepts](Concepts).
+
+`dynamodb-toolkit/handler` ships a `(req, res) =>` function that wires the [REST core](REST-core) parsers/builders to a `node:http` server. Drop it into `createServer` and you have a working REST API in front of an Adapter.
 
 ```js
 import {createServer} from 'node:http';
@@ -63,14 +65,14 @@ interface HandlerOptions {
 }
 ```
 
-- `policy` — overrides the [[REST-core]] defaults (envelope keys, status codes, prefixes, paging defaults). See [[REST-core]] for the full shape.
-- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. Without an entry, `?sort=...` is ignored.
-- `keyFromPath` — convert the URL `:key` segment into a key object. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g., split on a delimiter).
-- `exampleFromContext` — feed extra "example" data to the Adapter's `prepareListInput(example, index)` hook. Default returns `{}`.
+- `policy` — overrides the [REST core](REST-core) defaults (envelope keys, status codes, prefixes, paging defaults). See [REST core](REST-core) for the full shape.
+- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. Without an entry, `?sort=...` is ignored. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
+- `keyFromPath(rawKey, adapter)` — convert the URL `:key` segment into a key object. `rawKey` is the URL-decoded segment string; `adapter` gives access to `adapter.keyFields` so composite-key implementations know which fields to populate. Return a full key object — every entry in `adapter.keyFields` must be a property. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g. split `"tenant:user"` on `:`), or to coerce types (numeric partition keys, UUID validation).
+- `exampleFromContext(query, body)` — build the `example` argument passed to the Adapter's `prepareListInput(example, index)` hook. `query` is the parsed URL query object (`Record<string, string>`), `body` is the parsed request body (`unknown` — typically a JSON object). Return a partial item that the hook will use to seed a `KeyConditionExpression` (e.g. `{tenant: query.tenant}` for a per-tenant list). Default returns `{}` — useful when `prepareListInput` derives everything from `index` alone.
 
 ## Error mapping
 
-Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Default response shape: `{code, message}`. See [[REST-core]] for the SDK error → HTTP status table.
+Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Default response shape: `{code, message}`. See [REST core](REST-core) for the SDK error → HTTP status table.
 
 If a handler throws an `Error` with a numeric `.status` between 400 and 599, that status is honored verbatim instead of being mapped (useful for the body parser's `400 BadJsonBody`, the `405 MethodNotAllowed` for unsupported routes, etc.).
 
@@ -78,7 +80,7 @@ If a handler throws an `Error` with a numeric `.status` between 400 and 599, tha
 
 When the result has `total`, the envelope includes `links.prev` / `links.next` (relative URLs against the current request). At edges, the corresponding link is `null`.
 
-To customize URL construction (e.g., absolute URLs with a base path), set a custom `policy.envelope.links` key or build the response manually using `paginationLinks` + `buildEnvelope` from [[REST-core]].
+To customize URL construction (e.g., absolute URLs with a base path), set a custom `policy.envelope.links` key or build the response manually using `paginationLinks` + `buildEnvelope` from [REST core](REST-core).
 
 ## Example: full server
 

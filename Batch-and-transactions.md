@@ -1,30 +1,61 @@
 # Batch and transactions
 
-`dynamodb-toolkit/batch` exports four chunkers + a backoff helper. All work with the same `{action, params}` descriptor shape that the Adapter's [[Adapter:-Batch-builders]] return.
+`dynamodb-toolkit/batch` exports four chunkers + a backoff helper. All work with the same `{action, params}` descriptor shape that the Adapter's [Adapter: Batch builders](Adapter%3A-Batch-builders) return.
+
+> **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`TransactWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [`TransactGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [TransactWriteItems API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html). Vocabulary: [Concepts](Concepts).
 
 ```js
 import {applyBatch, applyTransaction, getBatch, getTransaction, backoff, TRANSACTION_LIMIT} from 'dynamodb-toolkit/batch';
 ```
 
+## Per-call item limits — the asymmetry
+
+The four DynamoDB bulk APIs do **not** share a limit. `BatchWriteItem` is the one outlier at 25; everything else is 100.
+
+| DynamoDB API | Per-call limit | Toolkit helper |
+|---|---|---|
+| `BatchWriteItem` | **25** items | `applyBatch` — chunks transparently |
+| `BatchGetItem` | 100 items | `getBatch` — chunks transparently |
+| `TransactWriteItems` | 100 actions | `applyTransaction` — **does not chunk** |
+| `TransactGetItems` | 100 items | `getTransaction` — does not chunk |
+
+`TransactWriteItems` was at 25 until AWS raised it to 100 in September 2022; `BatchWriteItem` never got the bump. If you're surprised that batch-writes cap at 25 while everything else caps at 100, that's why.
+
+The toolkit's `applyBatch` chunks a long descriptor list into 25-item slices — callers can pass any number of writes and don't have to think about the limit. The transaction helpers reject over-limit calls at the library boundary because atomic operations cannot be silently split.
+
 ## `applyBatch(client, ...descriptors)`
 
-Chunked `BatchWriteItem` (limit 25 per call) with `UnprocessedItems` retry + exponential backoff. Returns the count of items processed.
+Chunked `BatchWriteItem` with `UnprocessedItems` retry + exponential backoff. **Pass as many descriptors as you want — the toolkit chunks transparently.** DynamoDB's `BatchWriteItem` limit is 25 actions per call; `applyBatch` slices a longer list into 25-item chunks and submits each one serially. Returns the total count of items processed (sum across chunks).
 
-Accepts `{action: 'put' | 'delete', params}` descriptors as positional args, arrays of descriptors, or `null` (skipped).
+**Signature: rest args.** `applyBatch(client, ...requests)` flattens its variadic arguments — each `request` may be a single `{action, params}` descriptor, an array of descriptors, or `null` (skipped). So both of these are valid:
 
 ```js
+// Single-array form (most common):
 const total = await applyBatch(client, [
   {action: 'put', params: {TableName: 'planets', Item: {name: 'A'}}},
   {action: 'delete', params: {TableName: 'planets', Key: {name: 'B'}}}
 ]);
 // → 2
+
+// Multi-array / variadic form — useful when you have descriptors from several sources:
+await applyBatch(
+  client,
+  putsFromUploader,          // an array
+  deletesFromReaper,         // another array
+  {action: 'put', params: {TableName: 'planets', Item: {name: 'Z'}}},  // or a single descriptor
+  null                        // skipped (e.g. from a conditional branch)
+);
 ```
+
+An empty call (`applyBatch(client)` with no descriptors, or all-null) is a no-op that returns `0`.
+
+Only `{action: 'put'}` and `{action: 'delete'}` are recognised — `BatchWriteItem` doesn't support conditional writes (no `'patch'`, no `'check'`). Use `applyTransaction` for those.
 
 ## `applyTransaction(client, ...descriptors)`
 
-Single `TransactWriteItems` call. No chunking — transactions are atomic. Throws if more than `TRANSACTION_LIMIT` (100) actions.
+Single `TransactWriteItems` call. **No chunking — transactions are atomic**, and splitting them across multiple SDK calls would break the "all or nothing" guarantee that motivates using a transaction in the first place. Throws an `Error` when the combined descriptor count exceeds `TRANSACTION_LIMIT` (100) — the caller has to decide whether to split the intent into multiple transactions or restructure the design.
 
-Accepts `{action: 'check' | 'delete' | 'put' | 'patch', params}` descriptors.
+Accepts `{action: 'check' | 'delete' | 'put' | 'patch', params}` descriptors. Same variadic shape as `applyBatch`.
 
 ```js
 await applyTransaction(client, [
@@ -33,9 +64,11 @@ await applyTransaction(client, [
 ]);
 ```
 
+The `'check'` action becomes a [`ConditionCheck` TransactItem](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_ConditionCheck.html); `'patch'` maps to `Update`. See [src/batch/apply-transaction.js](https://github.com/uhop/dynamodb-toolkit/blob/master/src/batch/apply-transaction.js) for the full mapping.
+
 ## `getBatch(client, ...descriptors)`
 
-Chunked `BatchGetItem` (limit 100 per call) with `UnprocessedKeys` retry. Returns `Array<{table, item}>`.
+Chunked `BatchGetItem` (per-call limit 100) with `UnprocessedKeys` retry. Returns `Array<{table, item}>`.
 
 ```js
 const results = await getBatch(client, [
@@ -47,7 +80,7 @@ const results = await getBatch(client, [
 
 ## `getTransaction(client, ...descriptors)`
 
-Single `TransactGetItems` call (max 100 items). Returns `Array<{table, item, adapter?}>` preserving call order, with `null` items for misses. The `adapter` field passes through whatever you put on the descriptor — useful for routing results back to per-table revivers.
+Single `TransactGetItems` call (max 100 items). Returns `Array<{table, item, adapter?}>` preserving call order, with `null` items for misses. The `adapter` field passes through whatever you put on the descriptor — useful for routing results back to per-table revivers when doing multi-table cross-Adapter reads.
 
 ```js
 const results = await getTransaction(client,
@@ -72,8 +105,16 @@ for (const ms of backoff(50, 2000, true)) {
 
 The DynamoDB cap on `TransactWriteItems` actions per call: `100`. v2 used 25 (the old limit); v3 raised it to match the current SDK.
 
-## UnprocessedItems retry semantics
+## `UnprocessedItems` / `UnprocessedKeys` retry semantics
 
-The SDK does **not** automatically resubmit `UnprocessedItems` / `UnprocessedKeys`. The toolkit's `applyBatch` and `getBatch` loop on the unprocessed remnant with exponential backoff between attempts. `ProvisionedThroughputExceededException` is also caught and retried; other errors propagate.
+The AWS JS SDK does **not** automatically resubmit `UnprocessedItems` / `UnprocessedKeys` — they're surfaced in the response envelope, and the caller is expected to retry them. The toolkit's `applyBatch` and `getBatch` loop on the unprocessed remnant with exponential backoff between attempts. `ProvisionedThroughputExceededException` is also caught and retried; other errors propagate.
 
 If you need different retry behavior, build with the lower-level helpers (`batchWrite` / `batchGet` from inside the package) or write your own loop using `backoff`.
+
+## Why `applyTransaction` does not chunk
+
+Chunking a transaction defeats atomicity: the first chunk could commit and the second fail, leaving the database in a half-transitioned state that no single caller action authored. That's strictly worse than rejecting the call — at least the error signal is actionable.
+
+If you have more than 100 actions and you actually need atomicity, the options are: (a) restructure the design to reduce action count (e.g., denormalize, use sentinel records instead of per-row checks); (b) split into multiple atomic transactions with a compensating-action story; (c) for use cases that don't truly need all-or-nothing, use `applyBatch` (which does chunk) and accept the weaker guarantees.
+
+See [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade) for the Adapter-level hook that composes single CRUD ops with consistency checks into a transaction.
