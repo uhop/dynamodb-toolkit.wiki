@@ -66,6 +66,48 @@ await applyTransaction(client, [
 
 The `'check'` action becomes a [`ConditionCheck` TransactItem](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_ConditionCheck.html); `'patch'` maps to `Update`. See [src/batch/apply-transaction.js](https://github.com/uhop/dynamodb-toolkit/blob/master/src/batch/apply-transaction.js) for the full mapping.
 
+### Transaction options (`{options: ...}` sentinel)
+
+The same variadic list accepts an `{options}` sentinel descriptor that carries transaction-level knobs. Position in the list is irrelevant; when multiple options sentinels are passed, later fields override earlier.
+
+```js
+import {applyTransaction} from 'dynamodb-toolkit/batch';
+
+await applyTransaction(
+  client,
+  {action: 'put', params: {TableName: 'planets', Item: {name: 'Exegol'}}},
+  {action: 'check', params: {TableName: 'planets', Key: {name: 'anchor'}, ConditionExpression: 'attribute_exists(#k0)', ExpressionAttributeNames: {'#k0': 'name'}}},
+  {options: {clientRequestToken: crypto.randomUUID()}}
+);
+```
+
+Fields (`TransactWriteOptions`):
+
+| Field                           | SDK field                       | Purpose                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clientRequestToken`            | `ClientRequestToken`            | Idempotency token. DynamoDB de-duplicates retries carrying the same token for up to 10 minutes — pair with a caller-side retry loop to make transactional writes safe against in-flight failures. 1–36 chars. |
+| `returnConsumedCapacity`        | `ReturnConsumedCapacity`        | `'INDEXES' \| 'TOTAL' \| 'NONE'`.                                                                                                                                                                                             |
+| `returnItemCollectionMetrics`   | `ReturnItemCollectionMetrics`   | `'SIZE' \| 'NONE'`.                                                                                                                                                                                                           |
+
+**When to reach for `clientRequestToken`:** the typical pattern is "I want to retry the whole transaction on a transient failure (network blip, 5xx) without worrying about it running twice." Generate one token per logical attempt, use it on every retry, and DynamoDB will return the cached result instead of re-applying the writes.
+
+```js
+import {backoff} from 'dynamodb-toolkit/batch';
+
+const token = crypto.randomUUID();
+for (const ms of backoff(50, 2000, true)) {
+  try {
+    await applyTransaction(client, descriptors, {options: {clientRequestToken: token}});
+    break;
+  } catch (err) {
+    if (!isTransient(err)) throw err;
+    await sleep(ms);
+  }
+}
+```
+
+The toolkit's own callers (`Adapter.move`, the single-op auto-upgrade in [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)) don't set a token by default — idempotency is a caller concern. If you need it for a CRUD op, compose at the batch layer via `make*` + `applyTransaction` with your own token.
+
 ## `getBatch(client, ...descriptors)`
 
 Chunked `BatchGetItem` (per-call limit 100) with `UnprocessedKeys` retry. Returns `Array<{table, item}>`.
