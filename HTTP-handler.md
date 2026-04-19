@@ -62,6 +62,7 @@ interface HandlerOptions {
   sortableIndices?: Record<string, string>;
   keyFromPath?: (rawKey: string, adapter: Adapter) => Record<string, unknown>;
   exampleFromContext?: (query: Record<string, string>, body: unknown) => Record<string, unknown>;
+  maxBodyBytes?: number;
 }
 ```
 
@@ -69,6 +70,7 @@ interface HandlerOptions {
 - `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. Without an entry, `?sort=...` is ignored. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
 - `keyFromPath(rawKey, adapter)` — convert the URL `:key` segment into a key object. `rawKey` is the URL-decoded segment string; `adapter` gives access to `adapter.keyFields` so composite-key implementations know which fields to populate. Return a full key object — every entry in `adapter.keyFields` must be a property. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g. split `"tenant:user"` on `:`), or to coerce types (numeric partition keys, UUID validation).
 - `exampleFromContext(query, body)` — build the `example` argument passed to the Adapter's `prepareListInput(example, index)` hook. `query` is the parsed URL query object (`Record<string, string>`), `body` is the parsed request body (`unknown` — typically a JSON object). Return a partial item that the hook will use to seed a `KeyConditionExpression` (e.g. `{tenant: query.tenant}` for a per-tenant list). Default returns `{}` — useful when `prepareListInput` derives everything from `index` alone.
+- `maxBodyBytes` — maximum request-body size in bytes. Bodies exceeding this are rejected with HTTP **413 `PayloadTooLarge`**. Defaults to **1 MB** (`1048576`). Defends against memory-exhaustion DoS from unbounded streaming bodies. Raise for consumers that legitimately send larger payloads (bulk `/-load` routes are a common reason); lower for tighter REST endpoints.
 
 ## Error mapping
 

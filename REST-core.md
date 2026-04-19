@@ -16,15 +16,29 @@ import {
 
 | Parser | Input | Output |
 | --- | --- | --- |
-| `parseFields(input)` | `'name,climate'` or `['name','climate']` | `string[] \| null` |
+| `parseFields(input, options?)` | `'name,climate'` or `['name','climate']` | `string[] \| null` |
 | `parseSort(input)` | `'-name'` or `'name,-other'` | `{field, direction, chain} \| null` |
 | `parseFilter(input, options?)` | `'tooine'` | `{query, mode?, caseSensitive?} \| null` |
 | `parsePatch(body, options?)` | `{name, _delete, _separator}` | `{patch, options}` |
-| `parseNames(input)` | `'A,B,C'` or `['A','B','C']` | `string[]` |
+| `parseNames(input, options?)` | `'A,B,C'` or `['A','B','C']` | `string[]` |
 | `parsePaging(input, options?)` | `{offset, limit}` | `{offset, limit}` (clamped) |
 | `parseFlag(input)` | `'yes'`, `true`, `'1'`, `'on'` | `boolean` |
 
 All parsers handle missing/empty input gracefully (return `null` or `[]` as appropriate).
+
+### DoS-mitigation caps
+
+Every parser that returns collected values ships a hard ceiling to bound resource usage on hostile input:
+
+| Parser | Option | Default | What it caps |
+| --- | --- | --- | --- |
+| `parseFields` | `maxItems` | `1000` | Output array length |
+| `parseNames` | `maxItems` | `1000` | Output array length |
+| `parseFilter` | `maxLength` | `1024` | Query-string character length |
+| `parsePaging` | `maxOffset` | `100_000` | Accepted `offset` ceiling |
+| `parsePaging` | `maxLimit` | `100` | Accepted `limit` ceiling |
+
+Caps truncate silently — they exist to prevent CPU / memory DoS, not to enforce business rules. Callers that legitimately need more can raise the individual option; callers that want to reject rather than truncate should check the output length themselves.
 
 ### `parsePatch` meta keys
 
@@ -92,6 +106,7 @@ interface RestPolicy {
   needTotal: boolean;          // default true
   defaultLimit: number;        // default 10
   maxLimit: number;            // default 100
+  maxOffset: number;           // default 100_000 (DoS guard on ?offset=)
 }
 ```
 
@@ -109,7 +124,8 @@ The shipped `defaultPolicy` (exported from `rest-core`) has every field populate
   errorBody: buildErrorBody,
   needTotal: true,
   defaultLimit: 10,
-  maxLimit: 100
+  maxLimit: 100,
+  maxOffset: 100_000
 }
 ```
 

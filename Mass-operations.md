@@ -185,6 +185,8 @@ moveList(
 
 Both callbacks default to identity. Same caveat as `copyList`: without a `mapFn` that changes the item, the "move" puts the same item back with the same key (no-op) — typical use supplies a `mapFn` that rewrites the key. The `keyFn` extracts what to delete from the source row; defaults to identity, which is correct when `params` projects only key attributes.
 
+**`mapFn` returning a falsy value skips both legs for that item** — the put is not queued and the paired delete is not queued either. This prevents the "source deleted but copy never written" silent data-loss that an asymmetric filter would produce. If you want to drop an item selectively, make your `mapFn` return `null` / `undefined` / `false` and the source remains untouched.
+
 Returns the total batch-actions count (puts + deletes ≈ 2× the moved-item count on success).
 
 ## Counting
