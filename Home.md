@@ -57,3 +57,7 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 
 - [REST core](REST-core) — parsers, builders, policy (framework-agnostic)
 - [HTTP handler](HTTP-handler) — `node:http` (req, res) handler with the standard route pack
+
+## History
+
+- [Release notes](Release-notes) — what shipped in each version
