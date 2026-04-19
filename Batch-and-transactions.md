@@ -183,7 +183,7 @@ const results = await getTransaction(client,
 
 ## `backoff(from?, to?, finite?)`
 
-Generator yielding exponential delays with full jitter. Default base 50ms, cap 2s. With `finite=true`, stops after a fixed number of yields.
+Generator yielding exponential delays with full jitter. Defaults follow AWS guidance for DynamoDB retries: base **50ms** (the AWS DDB doc example), per-retry cap **20s** (matches AWS SDK v3 default retry delay cap). Pair with a caller-side attempt count so total wait stays around AWS's recommended ~60s ceiling. With `finite=true`, stops after a fixed number of yields.
 
 ```js
 for (const ms of backoff(50, 2000, true)) {
