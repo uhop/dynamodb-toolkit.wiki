@@ -8,12 +8,12 @@ The Adapter exposes `make*()` builders that return discriminated descriptors `{a
 | --- | --- | --- |
 | `makeGet(key, fields?, params?)` | `{action: 'get', adapter, params}` | For use with `getBatch` / `getTransaction` |
 | `makeCheck(key, params?)` | `{action: 'check', params}` | Condition-only; for use with `applyTransaction` |
-| `makePost(item)` | `{action: 'put', params}` | Adds `attribute_not_exists` |
+| `makePost(item, options?)` | `{action: 'put', params}` | Adds `attribute_not_exists` |
 | `makePut(item, options?)` | `{action: 'put', params}` | `options.force` skips existence check |
 | `makePatch(key, patch, options?)` | `{action: 'patch', params}` | Builds `UpdateExpression` |
 | `makeDelete(key, options?)` | `{action: 'delete', params}` | |
 
-All builders run the relevant hooks (`prepare`, `validateItem`, `updateInput`) and pass the result through `cleanParams`.
+All builders run the relevant hooks (`prepare`, `validateItem`, `updateInput`) and pass the result through `cleanParams`. `makePost` / `makePut` / `makePatch` / `makeDelete` accept `{returnFailedItem: true}` to surface the conflicting item on a failed conditional check — see [Adapter: CRUD methods § returnFailedItem](Adapter%3A-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check).
 
 ## Example: composite transaction
 

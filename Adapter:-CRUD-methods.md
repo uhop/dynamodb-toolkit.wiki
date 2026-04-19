@@ -65,10 +65,10 @@ Returns `{data: TItem[], offset, limit, total?}`. With `{needTotal: false}`, `to
 
 ## Writes — single
 
-### `post(item)` — create-only
+### `post(item, options?)` — create-only
 
 ```ts
-post(item: TItem | Raw<TItem>): Promise<unknown>;
+post(item: TItem | Raw<TItem>, options?: {returnFailedItem?: boolean}): Promise<unknown>;
 ```
 
 Adds an `attribute_not_exists(<partition_key>)` condition. Throws `ConditionalCheckFailedException` if the key already exists.
@@ -76,7 +76,7 @@ Adds an `attribute_not_exists(<partition_key>)` condition. Throws `ConditionalCh
 ### `put(item, options?)`
 
 ```ts
-put(item: TItem | Raw<TItem>, options?: {force?: boolean; conditions?: ConditionClause[]; params?: object}): Promise<unknown>;
+put(item: TItem | Raw<TItem>, options?: {force?: boolean; conditions?: ConditionClause[]; params?: object; returnFailedItem?: boolean}): Promise<unknown>;
 ```
 
 Default adds an `attribute_exists` condition (write fails if missing). `{force: true}` skips the existence check (create-or-replace). Extra `options.conditions` are composed on top via [buildCondition](Expressions%3A-Condition-builder).
@@ -87,7 +87,7 @@ Default adds an `attribute_exists` condition (write fails if missing). `{force: 
 patch(
   key: TKey | Raw<TKey>,
   patch: Partial<TItem> | Raw<Partial<TItem>>,
-  options?: {delete?: string[]; separator?: string; arrayOps?: ArrayOp[]; conditions?: ConditionClause[]; params?: object}
+  options?: {delete?: string[]; separator?: string; arrayOps?: ArrayOp[]; conditions?: ConditionClause[]; params?: object; returnFailedItem?: boolean}
 ): Promise<unknown>;
 ```
 
@@ -104,7 +104,7 @@ await adapter.patch(
 ### `delete(key, options?)`
 
 ```ts
-delete(key: TKey | Raw<TKey>, options?: {conditions?: ConditionClause[]; params?: object}): Promise<unknown>;
+delete(key: TKey | Raw<TKey>, options?: {conditions?: ConditionClause[]; params?: object; returnFailedItem?: boolean}): Promise<unknown>;
 ```
 
 DynamoDB's Delete is idempotent — it succeeds whether or not the item exists. Supply `options.conditions` to gate the delete on a predicate; the toolkit composes them into `ConditionExpression` via [buildCondition](Expressions%3A-Condition-builder).
@@ -124,6 +124,25 @@ await adapter.delete(
 ```
 
 `options.params` is merged in unchanged (e.g., set `ReturnValues: 'ALL_OLD'` to get the deleted item back as `.Attributes`).
+
+## `returnFailedItem` — introspect the item that lost the check
+
+`post`, `put`, `patch`, and `delete` all accept `{returnFailedItem: true}`. When set, the toolkit adds `ReturnValuesOnConditionCheckFailure: 'ALL_OLD'` to the request — so when the existence check (or any `options.conditions`) fails, the thrown `ConditionalCheckFailedException` carries the *current state of the item* on its `Item` field. Useful for "tell me what I collided with" messages.
+
+```js
+try {
+  await adapter.post({name: 'Hoth', climate: 'frozen'}, {returnFailedItem: true});
+} catch (err) {
+  if (err.name === 'ConditionalCheckFailedException') {
+    console.error('Collided with existing item:', err.Item);
+    // → {name: 'Hoth', climate: 'temperate', diameter: 7200, ...}
+  }
+}
+```
+
+The same flag also works inside transaction descriptors (`makePost` / `makePut` / `makePatch` / `makeDelete`) — when the transaction aborts, the failing `CancellationReason` on the thrown `TransactionCanceledException` carries the item.
+
+**`options.params` escape hatch:** setting `ReturnValuesOnConditionCheckFailure: 'ALL_OLD'` by hand through `options.params` is equivalent; the typed option just saves the import and is easier to discover.
 
 ### `clone(key, mapFn?, options?)` and `move(key, mapFn?, options?)`
 
