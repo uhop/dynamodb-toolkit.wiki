@@ -5,7 +5,7 @@
 > **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`TransactWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [`TransactGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [TransactWriteItems API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html). Vocabulary: [Concepts](Concepts).
 
 ```js
-import {applyBatch, applyTransaction, getBatch, getTransaction, backoff, TRANSACTION_LIMIT} from 'dynamodb-toolkit/batch';
+import {applyBatch, applyTransaction, explainTransactionCancellation, getBatch, getTransaction, backoff, TRANSACTION_LIMIT} from 'dynamodb-toolkit/batch';
 ```
 
 ## Per-call item limits — the asymmetry
@@ -107,6 +107,56 @@ for (const ms of backoff(50, 2000, true)) {
 ```
 
 The toolkit's own callers (`Adapter.move`, the single-op auto-upgrade in [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)) don't set a token by default — idempotency is a caller concern. If you need it for a CRUD op, compose at the batch layer via `make*` + `applyTransaction` with your own token.
+
+## `explainTransactionCancellation(err, ...descriptors)`
+
+When `applyTransaction` throws, DynamoDB returns a `TransactionCanceledException` whose `CancellationReasons` array carries one entry per action — `Code: 'None'` for actions that didn't fail individually, plus a real code (`ConditionalCheckFailed`, `TransactionConflict`, `ItemCollectionSizeLimitExceeded`, `ProvisionedThroughputExceeded`, `ThrottlingError`, `ValidationError`) for the ones that did. The raw message DynamoDB returns is usable but doesn't tell you *which descriptor* you sent lost the check.
+
+`explainTransactionCancellation` pairs the reasons back to the descriptors you sent, filters out the non-failing entries, and returns a structured report plus a ready-to-log summary:
+
+```js
+import {applyTransaction, explainTransactionCancellation, TRANSACTION_LIMIT} from 'dynamodb-toolkit/batch';
+
+const descriptors = [
+  await planetsAdapter.makeCheck({name: 'anchor'}),
+  await planetsAdapter.makePost({name: 'Hoth', climate: 'frozen'}, {returnFailedItem: true}),
+  await planetsAdapter.makeDelete({name: 'old'})
+];
+
+try {
+  await applyTransaction(client, descriptors);
+} catch (err) {
+  const report = explainTransactionCancellation(err, descriptors);
+  if (!report) throw err; // not a cancellation — re-throw untouched
+
+  console.error(report.message);
+  // → Transaction canceled: action 1 (put to planets): ConditionalCheckFailed — The conditional request failed
+
+  for (const f of report.failures) {
+    console.error(`→ ${f.code} at index ${f.index}`, {descriptor: f.descriptor, preexisting: f.item});
+  }
+}
+```
+
+Pass the **same variadic args** you passed to `applyTransaction` — the helper walks them identically (null skipped, arrays flattened, `{options}` sentinels ignored) to reconstruct the 1:1 action-descriptor order that DynamoDB echoed back.
+
+Return shape:
+
+```ts
+interface TransactionFailure {
+  index: number;                               // position in the flattened descriptor list
+  descriptor?: TransactWriteDescriptor;        // your original {action, params}
+  code: string;                                // 'ConditionalCheckFailed', etc.
+  message?: string;                            // SDK-supplied human message
+  item?: Record<string, unknown>;              // pre-existing item (only if returnFailedItem was set)
+}
+interface TransactionCancellationExplanation {
+  failures: TransactionFailure[];
+  message: string;                             // pre-formatted "Transaction canceled: …" summary
+}
+```
+
+Non-cancellation errors (null, plain `Error`, `ValidationException`, etc.) return `null` — the idiom is `if (!report) throw err` to re-raise anything the explainer can't interpret. Pair with `returnFailedItem` on the failing descriptor (see [Adapter: CRUD methods § returnFailedItem](Adapter%3A-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check)) to surface the item that lost the check on `failures[i].item`.
 
 ## `getBatch(client, ...descriptors)`
 
