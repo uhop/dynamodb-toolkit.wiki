@@ -2,6 +2,8 @@
 
 > **See also (AWS JS SDK v3):** any of the SDK Command pages this handler wraps (see linked sub-pages). Vocabulary: [Concepts](Concepts).
 
+> **Using a framework?** For Koa, Express, Fetch-API runtimes (Cloudflare Workers / Deno / Bun / Hono), or AWS Lambda, use the matching adapter package instead of this `node:http` handler. The wire contract (routes, query params, envelope, errors) is identical. See the [Framework adapters](Home#framework-adapters) list on the home page.
+
 `dynamodb-toolkit/handler` ships a `(req, res) =>` function that wires the [REST core](REST-core) parsers/builders to a `node:http` server. Drop it into `createServer` and you have a working REST API in front of an Adapter.
 
 ```js

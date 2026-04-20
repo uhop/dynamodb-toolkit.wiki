@@ -58,6 +58,15 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 - [REST core](REST-core) — parsers, builders, policy (framework-agnostic)
 - [HTTP handler](HTTP-handler) — `node:http` (req, res) handler with the standard route pack
 
+## Framework adapters
+
+Framework-specific bindings ship as separate packages. Each one is a thin wrapper that translates its framework's request/response shape into the toolkit's [REST core](REST-core) parsers + standard route pack. The wire contract (routes, query parameters, envelope keys, error mapping) is identical across all of them.
+
+- [`dynamodb-toolkit-koa`](https://www.npmjs.com/package/dynamodb-toolkit-koa) — Koa 2.x middleware. [GitHub](https://github.com/uhop/dynamodb-toolkit-koa) · [wiki](https://github.com/uhop/dynamodb-toolkit-koa/wiki)
+- [`dynamodb-toolkit-express`](https://www.npmjs.com/package/dynamodb-toolkit-express) — Express 4.x / 5.x middleware / Router. [GitHub](https://github.com/uhop/dynamodb-toolkit-express) · [wiki](https://github.com/uhop/dynamodb-toolkit-express/wiki)
+- [`dynamodb-toolkit-fetch`](https://www.npmjs.com/package/dynamodb-toolkit-fetch) — `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server. [GitHub](https://github.com/uhop/dynamodb-toolkit-fetch) · [wiki](https://github.com/uhop/dynamodb-toolkit-fetch/wiki)
+- [`dynamodb-toolkit-lambda`](https://www.npmjs.com/package/dynamodb-toolkit-lambda) — AWS Lambda handler for API Gateway REST + HTTP, Function URL, and ALB; ships local-debug bridges for running the handler on real HTTP. [GitHub](https://github.com/uhop/dynamodb-toolkit-lambda) · [wiki](https://github.com/uhop/dynamodb-toolkit-lambda/wiki)
+
 ## History
 
 - [Release notes](Release-notes) — what shipped in each version
