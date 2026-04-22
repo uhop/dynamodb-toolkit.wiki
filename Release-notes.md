@@ -2,6 +2,24 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.6.1 — 2026-04-22
+
+Bug fixes surfaced by the post-implementation ergonomics review against a realistic hierarchical use case (runnable example at `examples/car-rental/`). All three fixes restore documented intent; no API-shape changes.
+
+### Bug fixes
+
+- **`adapter.buildKey` now emits the partition-key equality on composite keys.** Previously the helper returned only the sort-key condition (`begins_with(#sk, :v)` or `#sk = :v`), so every resulting `Query` failed with `ValidationException: Query condition missed key schema element`. Now emits `#pk = :pkv AND (…sk condition…)` via the primitive's existing `pkName` / `pkValue` knobs. Existing buildKey tests updated to assert the corrected shape.
+- **`adapter.patch` + `versionField` now conditions on existence by default.** Calling `patch(key, partial)` without `{expectedVersion}` previously emitted `attribute_not_exists(<pk>)` — the wrong semantic for patch (fails on every existing record). Now emits `attribute_exists(<pk>)` unless `expectedVersion` is supplied, matching patch's intended "update-if-exists" contract. The version still ADDs +1 via UpdateExpression regardless. Version-conditioned patches (`{expectedVersion}`) are unchanged.
+- **`getListByParams` now honors `options.fFilter` / `options.filter` / `options.asOf`.** Callers who hand-built query params (e.g., via `buildKey`) and passed them to `getListByParams(params, options)` found these three options silently dropped — only `getList(options, example, index)` honored them via `_buildListParams`. Moved option-to-params translation into `getListByParams` so both entry points funnel through one application point. `getList` remains a thin wrapper.
+
+### Additions
+
+- **`examples/car-rental/`** — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, `buildKey`, `f-` filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, `typeOf` dispatch for multi-type-same-tier, `ensureTable` / `verifyTable`, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the [Ergonomics review note](Ergonomics-review-3.6.0).
+
+### Tests
+
+535 Node · 529 Bun · 529 Deno · `npm audit` clean. Typed + JS checks pass.
+
 ## 3.6.0 — 2026-04-22
 
 Consolidated publish of the hierarchical-use-case workstream (3.2 → 3.6). Tags 3.2.0, 3.3.0, 3.4.0, 3.5.0 exist locally for history; 3.6.0 is the first npm publish since 3.1.2. No load-bearing breaking changes — renamed bulk-individual helpers ship alongside deprecated aliases. The sections below cover what landed in each tag, newest first.
