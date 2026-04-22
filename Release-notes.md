@@ -2,6 +2,140 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.6.0 — 2026-04-22
+
+Consolidated publish of the hierarchical-use-case workstream (3.2 → 3.6). Tags 3.2.0, 3.3.0, 3.4.0, 3.5.0 exist locally for history; 3.6.0 is the first npm publish since 3.1.2. No load-bearing breaking changes — renamed bulk-individual helpers ship alongside deprecated aliases. The sections below cover what landed in each tag, newest first.
+
+### 3.6.0 — T1 / T2 provisioning
+
+New subpath `dynamodb-toolkit/provisioning` and CLI `bin/dynamodb-toolkit`. Opt-in; IaC-managed deployments ignore it entirely.
+
+- **`ensureTable(adapter, {yes?, dryRun?})`** — ADD-only planner. Returns a plan by default (`{tableName, steps, summary[]}`); `{yes: true}` executes. Plan steps: `create` (CreateTable), `add-gsi` (UpdateTable with a single `{Create}`), `skip-extra-gsi`/`skip-extra-lsi` (reported, never dropped), `skip-missing-lsi` (surfaced with a note — LSIs can only be declared at CreateTable). Never emits destructive operations. Delegates declaration legality to DynamoDB.
+- **`verifyTable(adapter, {throwOnMismatch?, requireDescriptor?})`** — structured diff. Compares base KeySchema, AttributeDefinitions, GSI/LSI key schemas + projections. Billing mode / stream config compared only when declared on the adapter. Extras in the live table are `warn` (non-blocking); declared-but-missing are `error`. `{throwOnMismatch: true}` throws `TableVerificationFailed` carrying the same diffs.
+- **Opt-in descriptor record** via `options.descriptorKey` on the Adapter (typical value `'__adapter__'`). `ensureTable` writes a JSON snapshot under `__toolkit_descriptor__` on the reserved-key record; `verifyTable` reads it back and flags drift that `DescribeTable` can't see (marshalling fields, searchable mirrors, filterable allowlist, versionField/createdAtField names). Absent descriptor is neutral by default; `{requireDescriptor: true}` opts into "this table must have been toolkit-provisioned" strictness.
+- **CLI** — `dynamodb-toolkit ensure-table <adapter-module>` / `verify-table <adapter-module>`. Loads the module via dynamic ESM `import` and accepts `default` or named `adapter` export. Flags `--yes`, `--strict`, `--require-descriptor`, `--json`, `-h/--help`.
+- **New error**: `TableVerificationFailed` (root re-export).
+
+Tests: unit against a mock client + e2e against DynamoDB Local (Docker, skipped when unavailable).
+
+### 3.5.0 — Cascade + A6' relationship declaration
+
+Developer-primitive cascade for hierarchical deletes / clones / moves. Relationship gate is explicit — the toolkit does not infer cascade scope from composite `keyFields` alone.
+
+- **`options.relationships: {structural: true}`** on Adapter construction. Validated (requires `keyFields.length > 1` + `structuralKey` declared). Forward-compatible shape for future cross-adapter / via-GSI kinds.
+- **Five cascade primitives** — two intentional styles per op (no options-bag overload):
+  - `deleteAllUnder(srcKey, options)` — leaf-first descendant delete + `ifExists` self-delete (absent → `skipped`).
+  - `cloneAllUnder(srcKey, dstKey, options)` — root-first prefix-swap subtree clone. `options.mapFn` composes after the swap via `mergeMapFn`.
+  - `cloneAllUnderBy(srcKey, mapFn, options)` — mapFn-driven subtree clone; destinations as mapFn dictates (fan-out across different subtrees).
+  - `moveAllUnder(srcKey, dstKey, options)` / `moveAllUnderBy(srcKey, mapFn, options)` — two-phase idempotent copy+delete (shared `_subtreeRename` with `rename`).
+- **Throws `CascadeNotDeclared`** when cascade primitives are called without `relationships.structural`.
+- **Default REST handler unchanged.** `DELETE /key` stays single-row; developers wire cascade endpoints themselves by calling `adapter.deleteAllUnder(key)` from their handler.
+- **Resumability**: `maxItems` / `resumeToken` flow through the descendants phase; self-op runs only when pagination completes (and is skipped on `resumeToken` for `cloneAllUnder*` to prevent re-processing).
+
+### 3.4.0 — Concurrency + Marshalling
+
+Optimistic-concurrency pair (`versionField` + `asOf`) and the new `/marshalling` subpath.
+
+- **`options.versionField`** — opt-in OC. Requires `technicalPrefix`. Universal write condition `attribute_not_exists(<pk>) OR <versionField> = :observed`; auto-increment on every write; `delete` accepts `{expectedVersion}`; mass `editListByParams` routes `ConditionalCheckFailed` to a dedicated `conflicts: [{key, reason: 'VersionConflict', sdkError}]` bucket. Preserved across `revive` so callers round-trip versions naturally.
+- **`options.createdAtField` + `{asOf}` mass-op option** — scope-freeze. Mass ops accept `{asOf: Date | string | number}`; the toolkit AND-merges `<createdAtField> <= :asOf` into `FilterExpression`. Requires the adapter to opt in — throws `CreatedAtFieldNotDeclared` otherwise. No auto-write; the user's `prepare` hook owns the format.
+- **`dynamodb-toolkit/marshalling`** — standalone helpers in the SDK `marshall`/`unmarshall` naming family:
+  - `marshallDateISO` / `marshallDateEpoch` — no generic `marshallDate` alias (forces ISO-vs-epoch intent at the call site).
+  - `marshallMap(map, valueTransform?)` — optional nested-value transform.
+  - `marshallURL` — `URL` instance round-trip.
+  - `Marshaller<TRuntime, TStored>` type pair with concrete `dateISO`, `dateEpoch`, `url` pairs.
+- **New errors**: `CreatedAtFieldNotDeclared`.
+
+### 3.3.0 — Mass-op resumability, `edit`, subtree macros
+
+Cursor-based resumability for list mass ops, plus the `edit` primitive and two subtree macros.
+
+- **`encodeCursor` / `decodeCursor`** in `dynamodb-toolkit/mass` (base64url; Node `Buffer` fast path + `TextEncoder`/`btoa` fallback for Bun/Deno).
+- **`MassOpOptions`** (`maxItems`, `resumeToken`, `ifNotExists`, `ifExists`) + **`MassOpResult`** (`{processed, skipped, failed, conflicts, cursor?}`).
+- **Resumable list ops** — `deleteListByParams` / `cloneListByParams` / `moveListByParams` return `MassOpResult`; page-boundary cursor emission; `ifNotExists`/`ifExists` on clone switch from `BatchWriteItem` to per-item `PutItem` with `ConditionExpression`.
+- **`adapter.edit(key, mapFn, {readFields?})`** — read → shallow-diff → `UpdateCommand`. Throws `KeyFieldChanged` on keyField mutation; `{allowKeyChange: true}` opts into auto-promotion to a move. No-op short-circuit suppresses WCU on empty diffs.
+- **`adapter.editListByParams`** — resumable per-item edit across a scan.
+- **`adapter.rename(from, to, options)`** — put-if-not-exists (dst) then delete (src); two idempotent phases.
+- **`adapter.cloneWithOverwrite(from, to, options)`** — delete (dst) then put (dst); source stays intact.
+- **Canned mapFn builders** — `swapPrefix(src, dst)`, `mergeMapFn(...fns)` for composing transforms.
+- **GIGO cleanup**: removed `AmbiguousDestination`, removed `typeof mapFn !== 'function'` guards, removed `ifNotExists` + `ifExists` mutual-exclusion check. TS types are the contract.
+- **New errors**: `KeyFieldChanged`.
+
+### 3.2.0 — Foundation: declarative schema, A1', filter grammar, naming cleanup
+
+The largest release of the workstream. Makes hierarchical adapters declarative, ships the read-side key-condition helpers, lands the filter grammar, cleans up misleading "List" names.
+
+#### Declarative schema
+
+- **`options.technicalPrefix`** (opt-in) — namespaces adapter-managed fields. Prepare rejects incoming user items touching the prefix; revive strips prefixed fields before the user's hook sees them.
+- **`options.keyFields`** accepts full descriptors: `{name, type?: 'string' | 'number' | 'binary', width?: number}`. `width` required on `{type: 'number'}` in composite keys (zero-padding).
+- **`options.structuralKey`** — required for composite `keyFields`. Shorthand `'_sk'` or `{name, separator?}` (defaults `'|'`).
+- **`options.indices`** — single discriminated map `{<name>: {type: 'gsi' | 'lsi', pk?, sk?, projection?, sparse?, indirect?}}`. Legacy `indirectIndices: {name: 1}` entries synthesise into minimal `{type: 'gsi', indirect: true, projection: 'keys-only'}`.
+- **`options.typeLabels`** (paired 1:1 with `keyFields`) + **`options.typeDiscriminator`** — power `adapter.typeOf(item)` (type detection by discriminator field → structural depth → raw depth).
+- **Built-in prepare / revive steps** — structural-key formation on prepare (contiguous-from-start + zero-padding), stripping on revive. User hooks still compose after built-ins.
+
+#### A1' — read-side key-condition helpers
+
+- **`buildKeyCondition(input, params)`** primitive in `dynamodb-toolkit/expressions`. Follows the `build<Target>` convention + counter-based placeholder naming.
+- **`adapter.buildKey(values, options, params)`** — ergonomic Adapter method. `values` is an object keyed by `keyFields` names (validated contiguous-from-start). `options.kind: 'exact' | 'children' | 'partial'`; `options.partial` appends after the separator. Merges `params` exactly like `buildCondition`.
+
+#### Filter grammar
+
+- **`f-<field>-<op>=<value>`** grammar replaces the v2 `prefix`/pair conventions. Single prefix `f-`, no `flt-`.
+- **Op vocabulary**: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in`, `btw`, `beg`, `ct`, `ex`, `nx`. SQL-standard `ge`/`le` (not Django's `gte`/`lte`).
+- **`options.filterable: {<field>: [ops]}`** — allowlist on the Adapter. Unlisted field → `BadFilterField`; disallowed op → `BadFilterOp`.
+- **Multi-value** via first-character delimiter with `,` fallback (`f-cost-in=,1,2,3` or `f-cost-in=|1|2|3`).
+- **`?prefix=` absorbed** into `f-<sk>-beg=…` and removed. One grammar.
+
+#### Naming cleanup (with deprecated aliases)
+
+Triggered by the design-principle audit that distinguished bulk-individual helpers (plural of single-op; caller supplies the set) from list operations (toolkit produces the list).
+
+- `readListByKeys` + `readOrderedListByKeys` → **`readByKeys`** (always ordered, length-preserving — `undefined` at missing positions per the D2 fix).
+- `deleteListByKeys` → **`deleteByKeys`**.
+- `writeList` → **`writeItems`**.
+- Old names remain as deprecated aliases with a one-time `console.warn`; removed in a future minor.
+- File renames: `read-ordered-list-by-keys.js` → `read-by-keys.js` (callers switch); `delete-list-by-keys.js` → `delete-by-keys.js`.
+
+#### D2 — length-preserving bulk reads
+
+`getByKeys` and the wire `-by-names` endpoint no longer silently drop missing items. Result array is length-aligned with the input `keys`: `result[i] === undefined` at missing positions. Callers who want a compact array call `.filter(Boolean)` themselves.
+
+#### New errors
+
+`NoIndexForSortField`, `ConsistentReadOnGSIRejected`, `BadFilterField`, `BadFilterOp` (root re-exports). `ToolkitError` base class for `instanceof` discrimination.
+
+#### Standing rules pinned this release
+
+- **Thin SDK-helper** — consumes/produces SDK types, same semantics; introduces toolkit concepts only when strictly needed.
+- **No client-side list manipulation** — don't sort/filter/reshape lists post-read. Refuse with a clear error when the DB can't answer natively. `?sort=<field>` without a matching index now throws `NoIndexForSortField` instead of in-memory sorting.
+- **User callbacks throw; toolkit does not wrap** — every caller-supplied extension point (hooks, `mapFn`, `sparse.onlyWhen` predicate, `exampleFromContext`, `valueTransform`) propagates errors unchanged. Caller's error class / message / stack surfaces intact.
+- **GIGO: no runtime type-checking of args** — TS types are the contract; no `typeof !== 'function'` guards on mapFn args, etc.
+
+## 3.1.2 — 2026-04-20
+
+Rest-core extractions + streaming body reader. Purely additive; no breaking changes. Framework adapters (koa / express / fetch / lambda) adopted these extractions at their 0.2.0 release the same day.
+
+### Rest-core extractions (Tier-A)
+
+Pulled out of the `dynamodb-toolkit/handler` + `dynamodb-toolkit/rest-core` internals so framework adapters can share them:
+
+- **`buildListOptions(query)`** — constructs the `ListOptions` bag from parsed query state (offset/limit/sort/filter/fields).
+- **`resolveSort(sortField, options)`** — maps `?sort=<field>` to the resolved index / `descending` flag.
+- **`stripMount(path, mountPath)`** — trailing-slash-safe mount-point stripping.
+- **`coerceStringQuery(raw)`** — null-prototype accumulator coercing multi-value query shapes to a flat `{k: string | string[]}` map.
+- **`validateWriteBody(body)`** — gates POST `/` / PUT `/:key` / PATCH `/:key` on object-shaped bodies. Returns `400 BadBody` on `null`, arrays, or primitives. Previously those bodies were silently spread (`{...null, ...key}` → key-only row).
+
+### Handler
+
+- **`readJsonBody(req, {maxBodyBytes, destroy?})`** — streaming `TextDecoder` per chunk; peak memory ≈ 1× body size (was 3× with the Buffer-concat path). Partial UTF-8 codepoints across chunk boundaries handled by the streaming decoder.
+- **`matchRoute` HEAD → GET auto-promote** — `HEAD /key` now matches the `GET /key` route (unless a dedicated HEAD handler is registered).
+- **Body-always-parsed invariant** — `PUT /-clone` / `PUT /-move` always receive the parsed body in `exampleFromContext`, even when the body is empty.
+- **Byte-accurate `maxBodyBytes`** — limit applied to raw bytes, not character count.
+
+### Security (continued from 3.1.1)
+
+Three CodeQL alerts cleared (workflow permissions, two ReDoS candidates).
+
 ## 3.1.1 — 2026-04-19
 
 Security + correctness hardening sweep. Full module-by-module audit — 19 bug fixes + 9 defensive improvements. All changes are either bug fixes restoring the documented / intended contract, or additive opt-in options with sensible defaults — so this is a patch release.
