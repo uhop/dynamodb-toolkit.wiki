@@ -14,6 +14,7 @@ Every recipe opens with the **SQL-equivalent question**, shows the pattern again
 | Short-lived holds with auto-expiry (car reservation, meeting-room booking, flash sale) | [Reservation with auto-release](Recipe：-Reservation-with-auto-release) |
 | Reduce GSI storage + write costs on wide base items | [Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) |
 | Delete / clone / move a subtree (`DELETE CASCADE`) | [Cascade subtree operations](Recipe：-Cascade-subtree-operations) |
+| Query a hierarchical subtree (children / self+children / prefix-narrow) | [Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey) |
 
 ## Recipes by domain
 
@@ -41,8 +42,9 @@ See also [Key and field design](Key-and-field-design) for the design framework t
 
 ### Subtree operations
 
-DynamoDB has no FKs, no `ON DELETE CASCADE`, and no native triggers. The toolkit's cascade primitives compose the pattern — subject to "not atomic, resumable on crash" honesty.
+DynamoDB has no FKs, no `ON DELETE CASCADE`, and no native triggers. Hierarchy has to be encoded in the sort key. These recipes cover the two shapes of access pattern that result: reading a subtree, and mutating one.
 
+- [**Querying subtrees with `buildKey`**](Recipe：-Querying-subtrees-with-buildKey) — `adapter.buildKey(values, options?)` composes the three natural `KeyConditionExpression` shapes for a hierarchy: **children-only** (default), **self + descendants** (`{self: true}`), **narrow-prefix** (`{partial: 'Dal'}`). Covers the `getListUnder` sugar, the implicit sibling-prefix invariant for `{self: true}`, and the GSI-targeted-query deferral (drop to `buildKeyCondition` primitive for now).
 - [**Cascade subtree operations**](Recipe：-Cascade-subtree-operations) — `deleteAllUnder` / `cloneAllUnder[By]` / `moveAllUnder[By]` against composite `keyFields` with `relationships: {structural: true}`. Leaf-first / root-first pagination, constructive-before-destructive moves, `MassOpResult` partial-failure surfacing, Lambda-budget resumability.
 
 ## Adding a recipe
@@ -69,7 +71,6 @@ Language rules of thumb:
 
 Not yet written — order subject to demand:
 
-- **`buildKey` shapes** — `{self: true}`, `{partial: 'abc'}`, index-targeted queries. The ergonomic surface over hand-rolled `KeyConditionExpression`.
 - **Filter URL grammar** — `?<op>-<field>=<value>` (Option W) end-to-end: `filterable` declaration, `parseFilter`, `applyFilter` with auto-promotion to `KeyConditionExpression`, multi-value delimiter semantics.
 - **Text search with mirror columns** — `searchable` declaration + `?search=` endpoint + case-folded mirror column mechanics.
 - **Resumable mass operations** — dedicated walkthrough of `MassOpOptions` / `MassOpResult` / cursors across `editListByParams`, `deleteListByParams`, etc. Lambda + EventBridge patterns.

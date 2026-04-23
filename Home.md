@@ -78,6 +78,7 @@ Pattern-first pages for common DynamoDB problems that feel trivial in SQL but ne
 - [Recipe: Reservation with auto-release](Recipe：-Reservation-with-auto-release) — short-lived holds (rental car, meeting room, flash-sale item) that release automatically if the caller goes silent. Composes `versionField` (optimistic concurrency) + `createdAtField` + `asOf` (scope-freeze) + `deleteListByParams` (resumable sweep).
 - [Recipe: Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) — declare a GSI with `projection: 'keys-only'` + `indirect: true`; reads Query the GSI for keys, then `BatchGetItem` the base table with the caller's per-call `fields`. Cheap GSI storage, rich runtime projections.
 - [Recipe: Cascade subtree operations](Recipe：-Cascade-subtree-operations) — `deleteAllUnder` / `cloneAllUnder[By]` / `moveAllUnder[By]` against composite `keyFields` with `relationships: {structural: true}`. Resumable leaf-first / root-first pagination, constructive-before-destructive moves, `MassOpResult` partial-failure surfacing.
+- [Recipe: Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey) — hierarchical subtree queries via `adapter.buildKey(values, options)`. Three shapes: children-only (default), self + descendants (`{self: true}`), narrow-prefix (`{partial: 'Dal'}`). Plus the `getListUnder` sugar and composition with mass ops.
 
 ## History
 
