@@ -24,6 +24,7 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 
 - [Getting started](Getting-started)
 - [Concepts](Concepts) — vocabulary + the additive-params-mutation model every builder uses
+- [Key and field design](Key-and-field-design) — how to choose partition / sort keys, when to reach for LSI vs GSI, and which technical fields actually earn their bytes
 - [Compatibility](Compatibility) — TypeScript, CommonJS, and Node / Deno / Bun runtime support
 - [Migration: v2 to v3](Migration：-v2-to-v3)
 - [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet)
