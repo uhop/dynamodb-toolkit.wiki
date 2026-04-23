@@ -37,11 +37,13 @@ A sparse GSI with **`Projection: KEYS_ONLY`** (or `INCLUDE` with a tiny attribut
 
 For sparse access patterns (e.g., "find all planets where `climate = 'frozen'`"), this can save substantial write capacity and storage. The indirection is transparent to the caller — same Adapter API, two hops behind the scenes.
 
-## `KeyConditionExpression` is hand-written
+## Composing `KeyConditionExpression`
 
-The toolkit does **not** ship a helper for `KeyConditionExpression`. `KeyCondition` is a partition-key predicate plus an optional sort-key predicate (see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression) and the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression)). Most call sites have exactly one or two predicates, so hand-writing the expression string is clearer than a builder would be.
+`KeyCondition` is a partition-key predicate plus an optional sort-key predicate (see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression) and the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression)). Three ways to build it:
 
-The convention: allocate aliases via `ExpressionAttributeNames` (`#c`, `#s`, …) and `ExpressionAttributeValues` (`:c`, `:s`, …) — the same placeholder syntax every other expression uses. Pass the resulting `params` to `getListByParams`, or build it inside a [`prepareListInput`](Adapter：-Hooks) hook so `getList` can drive it.
+1. **`adapter.buildKey(values, options?, params?)`** — the ergonomic surface. Takes `{state: 'TX', rentalId: 42}` keyed by `keyFields` names; uses the Adapter's declared `structuralKey` to compose the prefix. `{self: true}` / `{partial: 'abc'}` for subtree / narrowed queries. Most indirect-index call sites should reach for this first.
+2. **`buildKeyCondition(input, params?)` from `dynamodb-toolkit/expressions`** — the primitive. Takes a fully-prepared sort-key value string. Appropriate when your structural scheme isn't the toolkit's `structuralKey` composition (custom separators, non-`keyFields` sort keys).
+3. **Hand-written expression string** — for one-off predicates where a builder adds no value. Allocate aliases via `ExpressionAttributeNames` (`#c`, `#s`, …) and `ExpressionAttributeValues` (`:c`, `:s`, …) — the same placeholder syntax every other expression uses. Pass the resulting `params` to `getListByParams`, or build it inside a [`prepareListInput`](Adapter：-Hooks) hook so `getList` can drive it.
 
 ## Skipping the indirection
 

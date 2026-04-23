@@ -30,7 +30,7 @@ await adapter.put(raw({name: 'X', '-search-name': 'x', '-t': 1}), {force: true})
 1. Add every technical field your `revive` expects to strip (`'-t'`, `'-search-name'`, `'-search-climate'`, …), otherwise the round-trip read will come back with garbage fields visible or missing the markers your list queries depend on.
 2. Match the exact naming convention your hooks use — rename `-t` → `_t` in one place and both `prepare` and `revive` have to change together, but `raw()` writes skip both and keep writing whatever you put in the object.
 
-If you find yourself repeatedly mirroring `prepare` inside `raw()` call sites, the common fix is a small helper that calls `adapter.hooks.prepare(item)` explicitly and then wraps the result in `raw()`. See [Concepts → Technical fields](Concepts#technical-fields-author-convention-not-toolkit-reservation) for the broader pattern.
+If you find yourself repeatedly mirroring `prepare` inside `raw()` call sites, the common fix is a small helper that calls `adapter.hooks.prepare(item)` explicitly and then wraps the result in `raw()`. See [Concepts → `technicalPrefix` and managed fields](Concepts#technicalprefix-and-managed-fields) for the broader pattern.
 
 ## Effects on reads
 

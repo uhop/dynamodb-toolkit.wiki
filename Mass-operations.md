@@ -124,7 +124,7 @@ writeList(
 await writeList(client, 'planets', planets, item => ({...item, '-t': 1}));
 ```
 
-The `-t` here is **author convention for a technical field** (see [Concepts → Technical fields](Concepts#technical-fields-author-convention-not-toolkit-reservation)). The toolkit does not require or reserve the `-` prefix.
+The `-t` here is **author convention for a technical field** (see [Concepts → `technicalPrefix` and managed fields](Concepts#technicalprefix-and-managed-fields) for the declarative version that validates + strips this prefix for you). The toolkit does not require or reserve the `-` prefix unless `technicalPrefix` is declared.
 
 ### `deleteList(client, params, keyFn?)`
 

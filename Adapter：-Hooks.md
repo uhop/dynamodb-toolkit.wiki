@@ -129,7 +129,7 @@ hooks: {
 }
 ```
 
-The `KeyConditionExpression` is hand-written here — the toolkit does not ship a helper for `KeyConditionExpression` (see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression)). `'-t-name-index'` and `'-t'` are again author convention (a "all v3 items sorted by name" pattern), not toolkit conventions.
+The `KeyConditionExpression` is hand-written here. For adapters with `structuralKey` declared, `adapter.buildKey(values, options?, params?)` composes the prefix from the declared `keyFields` automatically — see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression) for the three ways to build one. `'-t-name-index'` and `'-t'` are author convention (a "all v3 items sorted by name" pattern), not toolkit conventions.
 
 ### `updateInput(input, op)`
 
@@ -184,7 +184,7 @@ hooks: {
 }
 ```
 
-Without `technicalPrefix`, you're on your own for stripping — the pre-3.2 manual pattern (loop over keys, skip `startsWith('-')`) still works and is what the Concepts page shows under [Technical fields](Concepts#technical-fields-author-convention-not-toolkit-reservation). Declaring `technicalPrefix: '-'` folds that loop into the built-in step.
+Without `technicalPrefix`, you're on your own for stripping — the pre-3.2 manual pattern (loop over keys, skip `startsWith('-')`) still works and is what the Concepts page covers under [`technicalPrefix` and managed fields](Concepts#technicalprefix-and-managed-fields). Declaring `technicalPrefix: '-'` folds that loop into the built-in step.
 
 ### `validateItem(item, isPatch?)`
 
