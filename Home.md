@@ -67,6 +67,14 @@ Framework-specific bindings ship as separate packages. Each one is a thin wrappe
 - [`dynamodb-toolkit-fetch`](https://www.npmjs.com/package/dynamodb-toolkit-fetch) — `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server. [GitHub](https://github.com/uhop/dynamodb-toolkit-fetch) · [wiki](https://github.com/uhop/dynamodb-toolkit-fetch/wiki)
 - [`dynamodb-toolkit-lambda`](https://www.npmjs.com/package/dynamodb-toolkit-lambda) — AWS Lambda handler for API Gateway REST + HTTP, Function URL, and ALB; ships local-debug bridges for running the handler on real HTTP. [GitHub](https://github.com/uhop/dynamodb-toolkit-lambda) · [wiki](https://github.com/uhop/dynamodb-toolkit-lambda/wiki)
 
+## Recipes
+
+Pattern-first pages for common DynamoDB problems that feel trivial in SQL but need non-obvious index shapes here.
+
+- [Recipe: List records of a tier](Recipe：-List-records-of-a-tier) — "all states globally" via a single sparse GSI on the auto-populated `typeField`. Simplest cross-partition tier listing.
+- [Recipe: Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers) — one GSI per tier with per-tier marker attributes. Finer control over projection + writes; sharded-marker variant for leaf-tier scale.
+- [Recipe: List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition) — sparse LSI. Cheaper than a GSI when the listing is always within a known partition.
+
 ## History
 
 - [Release notes](Release-notes) — what shipped in each version
