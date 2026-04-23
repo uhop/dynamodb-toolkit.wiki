@@ -15,6 +15,10 @@ Every recipe opens with the **SQL-equivalent question**, shows the pattern again
 | Reduce GSI storage + write costs on wide base items | [Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) |
 | Delete / clone / move a subtree (`DELETE CASCADE`) | [Cascade subtree operations](Recipe：-Cascade-subtree-operations) |
 | Query a hierarchical subtree (children / self+children / prefix-narrow) | [Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey) |
+| Type-safe REST filters from URL query strings (`?eq-status=A&btw-year=-2020-2024`) | [Filter URL grammar](Recipe：-Filter-URL-grammar) |
+| Free-form text search over a small dataset (`?search=term`) | [Text search](Recipe：-Text-search) |
+| Bulk backfill / sweep / migration that resumes across Lambda invocations | [Resumable mass operations](Recipe：-Resumable-mass-operations) |
+| Create / extend / verify a DynamoDB table from the same declaration the app uses | [Provisioning workflow](Recipe：-Provisioning-workflow) |
 
 ## Recipes by domain
 
@@ -47,6 +51,20 @@ DynamoDB has no FKs, no `ON DELETE CASCADE`, and no native triggers. Hierarchy h
 - [**Querying subtrees with `buildKey`**](Recipe：-Querying-subtrees-with-buildKey) — `adapter.buildKey(values, options?)` composes the three natural `KeyConditionExpression` shapes for a hierarchy: **children-only** (default), **self + descendants** (`{self: true}`), **narrow-prefix** (`{partial: 'Dal'}`). Covers the `getListUnder` sugar, the implicit sibling-prefix invariant for `{self: true}`, and the GSI-targeted-query deferral (drop to `buildKeyCondition` primitive for now).
 - [**Cascade subtree operations**](Recipe：-Cascade-subtree-operations) — `deleteAllUnder` / `cloneAllUnder[By]` / `moveAllUnder[By]` against composite `keyFields` with `relationships: {structural: true}`. Leaf-first / root-first pagination, constructive-before-destructive moves, `MassOpResult` partial-failure surfacing, Lambda-budget resumability.
 
+### REST query surface
+
+The URL grammars the handler + framework adapters expose to clients, with how they compile down to DynamoDB expressions.
+
+- [**Filter URL grammar**](Recipe：-Filter-URL-grammar) — `?<op>-<field>=<value>` (Option W) end-to-end. `filterable` declaration + per-field type coercion, first-character delimiter for `in` / `btw`, auto-promotion of `eq`-on-pk / range-on-sk clauses to `KeyConditionExpression`, composition with `options.filter` on mass ops. Cost tables for KCE-only / KCE+FE / FE-only paths.
+- [**Text search**](Recipe：-Text-search) — `?search=term` against lowercased `searchable` mirror columns. Write-side prepare hook, read-side OR across declared mirrors, case sensitivity + unicode folding tradeoffs, when to reach for OpenSearch / Algolia instead.
+
+### Bulk operations and lifecycle
+
+Patterns for data maintenance, backfills, and table-shape management.
+
+- [**Resumable mass operations**](Recipe：-Resumable-mass-operations) — `MassOpOptions` (`maxItems`, `resumeToken`, `asOf`, `ifNotExists`/`ifExists`) + `MassOpResult` (`processed`, `skipped`, `failed`, `conflicts`, `cursor?`). EventBridge / Step Functions / driver-script orchestration patterns; error bucketing rules (versionField conflicts vs plain CCFs); `maxItems` soft-cap semantics.
+- [**Provisioning workflow**](Recipe：-Provisioning-workflow) — `planTable` (read-only) / `ensureTable` (ADD-only apply) / `verifyTable` (drift detection). Descriptor-row round-trip for metadata DescribeTable can't see (`filterable`, `searchable`, `versionField`, …). Placement in IaC-owned vs toolkit-owned vs CLI-only deploy pipelines.
+
 ## Adding a recipe
 
 Recipes follow a consistent shape so readers know where to look:
@@ -66,15 +84,6 @@ Language rules of thumb:
 - Tables beat prose for cost / capacity / comparison sections.
 - Every dollar figure or throughput number has a unit and a region (e.g., "$0.25/GB/mo in us-east-1"). If the number changes with partition size, say so.
 - "When it doesn't fit" earns credibility. Avoid selling the pattern past its range.
-
-## Planned recipes (queued)
-
-Not yet written — order subject to demand:
-
-- **Filter URL grammar** — `?<op>-<field>=<value>` (Option W) end-to-end: `filterable` declaration, `parseFilter`, `applyFilter` with auto-promotion to `KeyConditionExpression`, multi-value delimiter semantics.
-- **Text search with mirror columns** — `searchable` declaration + `?search=` endpoint + case-folded mirror column mechanics.
-- **Resumable mass operations** — dedicated walkthrough of `MassOpOptions` / `MassOpResult` / cursors across `editListByParams`, `deleteListByParams`, etc. Lambda + EventBridge patterns.
-- **Provisioning + descriptor** — `planTable` / `ensureTable` / `verifyTable`, the CLI, deployment / drift-detection workflows. When to pair with IaC vs when the toolkit handles it alone.
 
 ## Related
 
