@@ -2,6 +2,25 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.7.1 — 2026-04-23
+
+Performance fix on the filter compiler plus a substantial documentation refresh. No API-shape changes; drop-in over 3.7.0.
+
+### Performance
+
+- **`adapter.applyFilter` auto-promotes sort-key comparison ops to `KeyConditionExpression`.** `lt` / `le` / `gt` / `ge` on an indexed sort key now hit the primary index's key-range instead of landing in `FilterExpression` — range queries like `?gt-createdAt=2020` now benefit from DynamoDB's key-range optimisation (scan only the qualifying range) instead of the full-partition scan + post-filter path 3.7.0 used. Single-clause-per-key-component enforced: a second clause on the same pk/sk falls back to `FilterExpression` (DynamoDB rejects over-specified KCE). Previously only `eq` on pk and `eq` / `beg` / `btw` on sk auto-promoted.
+
+### Documentation
+
+- **`llms.txt` / `llms-full.txt` deep refresh.** Full coverage of the 3.7.0 surface — constructor options (`structuralKey`, `indices`, `typeLabels`, `typeDiscriminator`, `typeField`, `technicalPrefix`, `filterable`, `versionField`, `createdAtField`, `relationships`, `descriptorKey`), methods (`typeOf`, `buildKey`, `getListUnder`, `applyFilter`, `edit` / `editListByParams`, `rename`, `cloneWithOverwrite`, cascade primitives, `swapPrefix` / `overlayFields`), filter URL grammar (Option W) with op table, `MassOpResult` envelope, provisioning + CLI, marshalling usage, OC via `versionField`, scope-freeze via `asOf`, all error classes, 3.x milestone history.
+- **Wiki refresh.** `Adapter: Hooks` gains a "Built-in steps (composed with your hooks)" section documenting the automatic `prepare` / `revive` / `prepareKey` steps when declarative options are set, plus a "Canned prepare builders" section for `stampCreatedAtISO` / `stampCreatedAtEpoch`. `Concepts` rewritten with eleven new declarative-schema sections (Structural key, Type tags, Filter URL grammar, Optimistic concurrency, Scope-freeze, Cascade, Mass-op envelope, Descriptor record, Marshalling pairs, Declarative schema umbrella, `technicalPrefix` and managed fields). New `Key and field design` orientation guide covers pk/sk selection, LSI strategy, GSI patterns (`all` / `keys-only` / `INCLUDE`), and a 13-row technical-fields inventory. Four new recipes: **Reservation with auto-release** (OC + scope-freeze + resumable sweep), **Keys-only GSI with runtime projection** (indirect-index pattern with cost tables), **Cascade subtree operations** (`deleteAllUnder` / `cloneAllUnder[By]` / `moveAllUnder[By]` with partial-failure handling), **Querying subtrees with `buildKey`** (children / `{self: true}` / `{partial: 'Dal'}` shapes). New `Recipes` landing page with problem-first navigation.
+- **`src/handler/handler.d.ts`** — stale `keyFromPath` doc comment corrected (`adapter.keyFields[0]` → `adapter.keyFields[0].name` to match the 3.2.0 `KeyFieldSpec` normalisation).
+- **`AGENTS.md` + AI rule files** refreshed for the 3.2–3.7 surface (declarative schema, sub-modules, built-in steps, error hierarchy, CLI). Rule files re-synced to byte-identical mirrors.
+
+### Tests
+
+554 Node · 548 Bun · 548 Deno · 45 e2e against DynamoDB Local · `ts-test` 7/19 · `npm audit` clean · `ts-check` / `js-check` / lint green.
+
 ## 3.7.0 — 2026-04-23
 
 Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) for the full decision log.
