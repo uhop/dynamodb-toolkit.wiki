@@ -53,7 +53,7 @@ const client = new DynamoDBClient({
 ## Mass writes
 
 ```js
-await adapter.putAll([
+await adapter.putItems([
   {name: 'Tatooine', climate: 'arid'},
   {name: 'Hoth', climate: 'frozen'},
   {name: 'Bespin', climate: 'temperate'}
@@ -64,7 +64,7 @@ await adapter.putAll([
 ## Listing with pagination
 
 ```js
-const page = await adapter.getAllByParams({}, {offset: 0, limit: 10});
+const page = await adapter.getListByParams({}, {offset: 0, limit: 10});
 // → {data: [...], offset: 0, limit: 10, total: N}
 ```
 
@@ -86,5 +86,5 @@ The standard route pack lives at [HTTP handler](HTTP-handler).
 
 - [Concepts](Concepts) for the vocabulary (technical fields, additive-params model, GSI/projection/KeyCondition, SDK-link conventions).
 - [Adapter](Adapter) for the constructor + method surface.
-- [Adapter: Hooks](Adapter%3A-Hooks) to customize `prepare` / `revive` / `validateItem` / `checkConsistency`.
-- [Migration: v2 to v3](Migration%3A-v2-to-v3) if you're upgrading from v2.
+- [Adapter: Hooks](Adapter：-Hooks) to customize `prepare` / `revive` / `validateItem` / `checkConsistency`.
+- [Migration: v2 to v3](Migration：-v2-to-v3) if you're upgrading from v2.

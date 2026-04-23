@@ -57,7 +57,7 @@ Note: hook functions are bound to the Adapter instance via `this`, so you can re
 
 **About the `-` prefix in this example — convention at the toolkit layer, but load-bearing in your own code.** `'-search-…'` uses the Adapter's `searchablePrefix` (default `'-search-'`, [configurable](Concepts#searchableprefix-and-searchable-mirror-columns)) — that one prefix the toolkit does reserve. `'-t'` is **author convention** for "mark this item as a v3 row" — the toolkit does not reserve or enforce the `-` prefix for anything else.
 
-That said, once your `prepare` adds `-`-prefixed fields, your `revive` is expected to strip them (see the example two subsections down: `for (const k of Object.keys(item)) if (!k.startsWith('-')) cleaned[k] = item[k]`). The prefix becomes the **machine-readable marker the two hooks coordinate on**: write-side adds, read-side strips, application layer never sees them. Change the convention (to `_t`, `$t`, a nested `meta: {}` bag, …) and both hooks have to change together. Any write path that bypasses `prepare` (`raw(item)`, `writeList` without a `mapFn`, direct SDK calls) has to add the technical fields by hand — see [Adapter: Raw marker](Adapter%3A-Raw-marker).
+That said, once your `prepare` adds `-`-prefixed fields, your `revive` is expected to strip them (see the example two subsections down: `for (const k of Object.keys(item)) if (!k.startsWith('-')) cleaned[k] = item[k]`). The prefix becomes the **machine-readable marker the two hooks coordinate on**: write-side adds, read-side strips, application layer never sees them. Change the convention (to `_t`, `$t`, a nested `meta: {}` bag, …) and both hooks have to change together. Any write path that bypasses `prepare` (`raw(item)`, `writeList` without a `mapFn`, direct SDK calls) has to add the technical fields by hand — see [Adapter: Raw marker](Adapter：-Raw-marker).
 
 ### `prepareKey(key, index?)`
 
@@ -65,7 +65,7 @@ Shape the key for a single-item operation. Default: identity, then restricted to
 
 ### `prepareListInput(example, index?)`
 
-Provides extra DynamoDB params for `getAll`. Typically returns an index-specific `KeyConditionExpression` so a scan becomes a query. The `example` is the partial item `getAll` was called with; `index` is the GSI name argument.
+Provides extra DynamoDB params for `getList`. Typically returns an index-specific `KeyConditionExpression` so a scan becomes a query. The `example` is the partial item `getList` was called with; `index` is the GSI name argument.
 
 ```js
 hooks: {
@@ -113,7 +113,7 @@ hooks: {
 }
 ```
 
-`updateInput` runs **after** `buildUpdate` / `buildCondition` and **before** `cleanParams`, so any name/value aliases you add are validated. If you only need a simple condition, consider using the `options.conditions` parameter on `put` / `patch` / `delete` instead — it reaches the same code path via [buildCondition](Expressions%3A-Condition-builder) with less ceremony.
+`updateInput` runs **after** `buildUpdate` / `buildCondition` and **before** `cleanParams`, so any name/value aliases you add are validated. If you only need a simple condition, consider using the `options.conditions` parameter on `put` / `patch` / `delete` instead — it reaches the same code path via [buildCondition](Expressions：-Condition-builder) with less ceremony.
 
 ### `revive(rawItem, fields?)`
 
@@ -131,7 +131,7 @@ hooks: {
 
 ### `validateItem(item, isPatch?)`
 
-Async validator. Throw to abort the write. Skipped for `Raw<T>` items (see [Adapter: Raw marker](Adapter%3A-Raw-marker)).
+Async validator. Throw to abort the write. Skipped for `Raw<T>` items (see [Adapter: Raw marker](Adapter：-Raw-marker)).
 
 ```js
 hooks: {
@@ -143,7 +143,7 @@ hooks: {
 
 ### `checkConsistency(batch)`
 
-Returns `BatchDescriptor[] | null`. If non-null, the write auto-upgrades to `TransactWriteItems` covering the main op + the returned checks. Returning an empty array still triggers the upgrade. See [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade).
+Returns `BatchDescriptor[] | null`. If non-null, the write auto-upgrades to `TransactWriteItems` covering the main op + the returned checks. Returning an empty array still triggers the upgrade. See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade).
 
 **Why this is the right place for invariant enforcement.** When a partial write (typically a `patch`) only touches a subset of the item's fields, the natural worry is: "did I just break an invariant this item was supposed to hold — referential integrity, a quota, an optimistic-lock revision?" The tempting approach is to read the full item back to the client, check the invariant in JavaScript, then write if it passes. That's two round-trips and a race window.
 

@@ -53,7 +53,7 @@ What each builder adds:
 |---|---|---|
 | `buildUpdate` | `UpdateExpression`, `ExpressionAttributeNames`, `ExpressionAttributeValues` | `UpdateCommand`, `TransactWriteItems.Update` |
 | `buildCondition` | `ConditionExpression` (AND-merges with existing), `ExpressionAttributeNames`/`Values` | any Command that accepts `ConditionExpression` |
-| `buildFilter` / `buildFilterByExample` | `FilterExpression`, `ExpressionAttributeNames`/`Values` | `QueryCommand`, `ScanCommand` |
+| `buildSearch` / `buildFilterByExample` | `FilterExpression`, `ExpressionAttributeNames`/`Values` | `QueryCommand`, `ScanCommand` |
 | `addProjection` | `ProjectionExpression`, `ExpressionAttributeNames` | any Command that accepts `ProjectionExpression` |
 
 **Simple case**: pass `{}` as the starting `params`, the builder fills in what it needs, use the returned object directly.
@@ -79,13 +79,13 @@ The **one exception** is `searchablePrefix`, which the toolkit does reserve for 
 **That said, the convention is typically load-bearing *inside your own code*.** Once your hooks key on the prefix, it stops being decorative:
 
 - A typical `prepare(item)` hook adds `'-t': 1`, `'-search-<field>': …`, and any other technical fields as a write goes out to DynamoDB.
-- A typical `revive(rawItem)` hook strips every top-level field whose name starts with `-` before returning to the caller. The wiki examples ([Adapter: Hooks](Adapter%3A-Hooks), [Adapter: Constructor options](Adapter%3A-Constructor-options)) use exactly `k.startsWith('-')` as the filter.
+- A typical `revive(rawItem)` hook strips every top-level field whose name starts with `-` before returning to the caller. The wiki examples ([Adapter: Hooks](Adapter：-Hooks), [Adapter: Constructor options](Adapter：-Constructor-options)) use exactly `k.startsWith('-')` as the filter.
 
 So the prefix is a **machine-readable marker** that `prepare` and `revive` coordinate on. Write-side adds, read-side strips; the application layer never sees a `-`-prefixed field. If you change the convention (to `_t`, `$t`, a separate nested `meta: {}` bag, …), both hooks have to change together.
 
 The hook layer is also the **only** place the convention is enforced. Any code path that bypasses the hooks has to mirror the convention by hand:
 
-- `raw(item)` / `Raw<T>` writes skip `prepare` — you must add the technical fields in the caller (see [Adapter: Raw marker](Adapter%3A-Raw-marker)).
+- `raw(item)` / `Raw<T>` writes skip `prepare` — you must add the technical fields in the caller (see [Adapter: Raw marker](Adapter：-Raw-marker)).
 - `writeList(client, table, items)` without a `mapFn` skips `prepare` too — pass a `mapFn` that mirrors your Adapter's `prepare`, or add technical fields upstream.
 - Direct SDK writes (`docClient.send(new PutCommand(...))`) bypass everything — the caller is fully responsible.
 
@@ -95,10 +95,10 @@ The toolkit's role is to give you the extension points (`prepare`, `revive`, `se
 
 The Adapter can maintain lowercase "mirror" columns for substring filtering. When you declare `searchable: {name: 1, climate: 1}` on the Adapter and set up a `prepare` hook that writes `'-search-name'` / `'-search-climate'` alongside the real fields, the list-read `filter` option builds a `contains(...) OR contains(...)` `FilterExpression` against the mirror columns.
 
-- **Prefix**: default `'-search-'`. Override via `searchablePrefix` on the Adapter constructor, or on a per-call basis via `ListOptions.prefix` and the `buildFilter` options bag.
+- **Prefix**: default `'-search-'`. Override via `searchablePrefix` on the Adapter constructor, or on a per-call basis via `ListOptions.prefix` and the `buildSearch` options bag.
 - Only this one prefix is defaulted by the toolkit. Everything else you see as `-`-prefixed in examples is the author's own technical-field convention.
 
-See [Expressions: Filter builder](Expressions%3A-Filter-builder) and [Adapter: Hooks](Adapter%3A-Hooks) for the full pattern.
+See [Expressions: Filter builder](Expressions：-Filter-builder) and [Adapter: Hooks](Adapter：-Hooks) for the full pattern.
 
 ### `Raw<T>` — the bypass marker
 
@@ -114,20 +114,20 @@ await adapter.put(raw({name: 'X', '-internal': 'kept'}), {force: true});
 const item = await adapter.getByKey(key, undefined, {reviveItems: false});
 ```
 
-Use when you already have the canonical DB shape (a re-import, a replication sink, etc.) and don't want hooks to transform it. See [Adapter: Raw marker](Adapter%3A-Raw-marker).
+Use when you already have the canonical DB shape (a re-import, a replication sink, etc.) and don't want hooks to transform it. See [Adapter: Raw marker](Adapter：-Raw-marker).
 
 ### Projection and patches — performance levers for read and write
 
 DynamoDB items are often wide: dozens or hundreds of attributes, some of them large (embedded blobs, serialized graphs, long text). Reading and writing the full item every time is wasteful both on the DynamoDB side (read/write capacity, scanned bytes) and on the network (egress bytes back to your client). The toolkit ships two symmetric tools to trim that cost:
 
-- **Projection (read side)** — request only the attributes your caller actually needs. DynamoDB reads and returns just the projected slice, not the full item. The `ProjectionExpression` names exactly which fields come back; everything else stays on the server. Saves read capacity, scan bytes, and network egress. The toolkit's [addProjection](Expressions%3A-Projection-builder) builds the expression; the Adapter's `getByKey` / `getByKeys` / `getAll` / `getAllByParams` take a `fields` argument that feeds it straight in. **Projection is the primary read-performance lever** — reach for it any time the caller doesn't need every attribute.
-- **Patch (write side)** — modify only the fields that changed. The `UpdateExpression` contains exactly the attributes being set / removed / incremented; DynamoDB leaves everything else alone. Saves write traffic (you ship only the delta, not the whole item) and avoids the read-modify-write round-trip you would need with `PutItem`. The toolkit's [buildUpdate](Expressions%3A-Update-builder) builds the expression; the Adapter's `patch(key, patch, options)` takes a partial object and wires it through. **Patches are the write-side counterpart of projection** — same philosophy, opposite direction.
+- **Projection (read side)** — request only the attributes your caller actually needs. DynamoDB reads and returns just the projected slice, not the full item. The `ProjectionExpression` names exactly which fields come back; everything else stays on the server. Saves read capacity, scan bytes, and network egress. The toolkit's [addProjection](Expressions：-Projection-builder) builds the expression; the Adapter's `getByKey` / `getByKeys` / `getList` / `getListByParams` take a `fields` argument that feeds it straight in. **Projection is the primary read-performance lever** — reach for it any time the caller doesn't need every attribute.
+- **Patch (write side)** — modify only the fields that changed. The `UpdateExpression` contains exactly the attributes being set / removed / incremented; DynamoDB leaves everything else alone. Saves write traffic (you ship only the delta, not the whole item) and avoids the read-modify-write round-trip you would need with `PutItem`. The toolkit's [buildUpdate](Expressions：-Update-builder) builds the expression; the Adapter's `patch(key, patch, options)` takes a partial object and wires it through. **Patches are the write-side counterpart of projection** — same philosophy, opposite direction.
 
 These two tools pair naturally: read a projection of an item, mutate the fields you care about on the client, patch them back. The other fields never leave the server.
 
 ### `checkConsistency` — invariants enforced at the database, no round-trip
 
-The toolkit ships a [`checkConsistency` hook](Adapter%3A-Hooks) plus a transaction auto-upgrade path ([Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)) that together let you **enforce invariants on every write without reading the current item back to the client first**.
+The toolkit ships a [`checkConsistency` hook](Adapter：-Hooks) plus a transaction auto-upgrade path ([Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade)) that together let you **enforce invariants on every write without reading the current item back to the client first**.
 
 When a partial update touches a subset of fields, the natural worry is "did I just break an invariant this item was supposed to hold?" The naive approach is: read the full item, combine it with the patch in memory, check the invariant in JavaScript, write back. That's two round-trips and a race window. The toolkit approach is: the `checkConsistency(batch)` hook inspects the *outgoing* write descriptor and returns extra `makeCheck` descriptors — each a `ConditionExpression` that DynamoDB evaluates server-side. If all checks pass, the write commits atomically as part of the same `TransactWriteItems`; if any fail, the whole transaction is rejected with `TransactionCanceledException` and the database is unchanged.
 
@@ -135,23 +135,23 @@ Net effect: the invariant check happens **at the database level, without transfe
 
 ### Hooks
 
-Per-Adapter customization lives in the `hooks` bag. See [Adapter: Hooks](Adapter%3A-Hooks) for full signatures — at a glance:
+Per-Adapter customization lives in the `hooks` bag. See [Adapter: Hooks](Adapter：-Hooks) for full signatures — at a glance:
 
 | Hook | When | What it does |
 |---|---|---|
 | `prepare(item, isPatch)` | Every write | Transform the client-side shape into the DB-side shape (add mirror columns, technical fields, etc.). |
 | `prepareKey(key, index)` | Every keyed op | Rewrite a caller-supplied key (e.g. coerce types). |
-| `prepareListInput(example, index)` | `getAll` | Build the `Query` / `Scan` input from an example + index name. |
+| `prepareListInput(example, index)` | `getList` | Build the `Query` / `Scan` input from an example + index name. |
 | `updateInput(input, op)` | Every write (`post`/`put`/`patch`/`delete`) | Last-chance mutation of the built `params` before SDK dispatch. |
 | `revive(item, fields)` | Every read | Transform the DB-side shape back to the client-side shape (strip mirror columns, parse Sets, etc.). |
 | `validateItem(item, isPatch)` | Every validated write | Throw on invalid items before hitting DynamoDB. |
-| `checkConsistency(batch)` | Every single-op write | Return extra `makeCheck` descriptors that DynamoDB evaluates atomically with the write — invariant enforcement at the DB level, no client round-trip. See [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade). |
+| `checkConsistency(batch)` | Every single-op write | Return extra `makeCheck` descriptors that DynamoDB evaluates atomically with the write — invariant enforcement at the DB level, no client round-trip. See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade). |
 
 ### Indirect indices
 
 A **sparse GSI** (one that projects `KEYS_ONLY` or a small subset) plus an `indirectIndices` entry tells the Adapter to do a second-hop read. The Adapter queries the GSI to get the primary keys, then does a `BatchGetItem` against the base table to hydrate full items. Callers get a single-shot list read with the GSI's ordering and the base table's full projection.
 
-See [Adapter: Indirect indices](Adapter%3A-Indirect-indices) for the full pattern, including `ignoreIndirection` to opt out on a per-call basis.
+See [Adapter: Indirect indices](Adapter：-Indirect-indices) for the full pattern, including `ignoreIndirection` to opt out on a per-call basis.
 
 ---
 
@@ -172,7 +172,7 @@ The primary key gives you exactly one way to look items up — the partition key
 - **A different ordering.** Primary key orders by partition then sort. Want chronological? Need a GSI with `created_at` as sort key. Want alphabetical by name? Need a GSI with the name as sort key. The base table can have only one ordering; each GSI/LSI adds another.
 - **A different access predicate.** Look items up by email, by tenant, by status, by tag — anything that isn't the partition key. Each of these is a GSI whose partition key is the field you want to query by.
 - **Compound/structured sort keys** that support `BEGINS_WITH(...)` and range queries. Concatenate multiple attribute values (often with a separator like `#`) into a single sort-key string; query for `begins_with(sortKey, 'active#2026-04-')` to get "all active items from April 2026". This is the workhorse single-table-design pattern — one GSI can serve many access patterns if the sort key is designed around the prefixes you want to query.
-- **Sparse indexes — include/exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field *conditionally* in your `prepare` hook; items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter%3A-Indirect-indices) pattern when the index projection is `KEYS_ONLY`.
+- **Sparse indexes — include/exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field *conditionally* in your `prepare` hook; items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter：-Indirect-indices) pattern when the index projection is `KEYS_ONLY`.
 
 Worked examples of each pattern:
 
@@ -205,23 +205,23 @@ See [Attribute projections in secondary indexes (AWS docs)](https://docs.aws.ama
 
 The **partition-key-plus-optional-sort-key** predicate on a `Query`. Must reference the partition key with `=`; the sort key can use `=`, range ops, or `BEGINS_WITH(...)`. This is **not** the same as `ConditionExpression` — you cannot filter arbitrary attributes here.
 
-The toolkit does **not** ship a builder for `KeyConditionExpression`. Compose it yourself following the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression), or feed the Adapter an `example` via [Adapter: Hooks](Adapter%3A-Hooks)#`prepareListInput`.
+The toolkit does **not** ship a builder for `KeyConditionExpression`. Compose it yourself following the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression), or feed the Adapter an `example` via [Adapter: Hooks](Adapter：-Hooks)#`prepareListInput`.
 
 ### `ConditionExpression`
 
-A predicate that gates a `Put` / `Update` / `Delete` (fail-on-mismatch semantics). The toolkit ships [buildCondition](Expressions%3A-Condition-builder) for composing these. See [Condition expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html).
+A predicate that gates a `Put` / `Update` / `Delete` (fail-on-mismatch semantics). The toolkit ships [buildCondition](Expressions：-Condition-builder) for composing these. See [Condition expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html).
 
 ### `FilterExpression`
 
-A predicate applied **after** the server-side `Query` / `Scan` returns matching items. Does not reduce read capacity — the scanned bytes still count. The toolkit ships [buildFilter](Expressions%3A-Filter-builder) / `buildFilterByExample`. See [Filter expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html#Query.FilterExpression).
+A predicate applied **after** the server-side `Query` / `Scan` returns matching items. Does not reduce read capacity — the scanned bytes still count. The toolkit ships [buildSearch](Expressions：-Filter-builder) / `buildFilterByExample`. See [Filter expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html#Query.FilterExpression).
 
 ### `ProjectionExpression`
 
-The list of attributes a read returns. The toolkit ships [addProjection](Expressions%3A-Projection-builder). See [Projection expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html).
+The list of attributes a read returns. The toolkit ships [addProjection](Expressions：-Projection-builder). See [Projection expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html).
 
 ### `UpdateExpression`
 
-The `SET` / `REMOVE` / `ADD` / `DELETE` mutation on an `UpdateCommand`. The toolkit ships [buildUpdate](Expressions%3A-Update-builder). See [Update expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.UpdateExpressions.html).
+The `SET` / `REMOVE` / `ADD` / `DELETE` mutation on an `UpdateCommand`. The toolkit ships [buildUpdate](Expressions：-Update-builder). See [Update expressions (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.UpdateExpressions.html).
 
 ### `BatchWriteItem` / `BatchGetItem`
 
@@ -244,6 +244,6 @@ The toolkit assumes you are using the DocumentClient throughout — every exampl
 - **"Technical field"** → this page, [Technical fields](#technical-fields-author-convention-not-toolkit-reservation).
 - **"Additive builders" / "params mutation"** → this page, [Additive params](#additive-params-the-builder-contract).
 - **"Mirror column"** → this page, [`searchablePrefix`](#searchableprefix-and-searchable-mirror-columns).
-- **"Indirect index"** / **"second-hop"** → [Adapter: Indirect indices](Adapter%3A-Indirect-indices).
-- **"Auto-upgrade"** / **"checkConsistency"** → [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade).
-- **"Bypass marker"** / **"Raw"** → [Adapter: Raw marker](Adapter%3A-Raw-marker).
+- **"Indirect index"** / **"second-hop"** → [Adapter: Indirect indices](Adapter：-Indirect-indices).
+- **"Auto-upgrade"** / **"checkConsistency"** → [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade).
+- **"Bypass marker"** / **"Raw"** → [Adapter: Raw marker](Adapter：-Raw-marker).

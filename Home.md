@@ -25,27 +25,27 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 - [Getting started](Getting-started)
 - [Concepts](Concepts) — vocabulary + the additive-params-mutation model every builder uses
 - [Compatibility](Compatibility) — TypeScript, CommonJS, and Node / Deno / Bun runtime support
-- [Migration: v2 to v3](Migration%3A-v2-to-v3)
+- [Migration: v2 to v3](Migration：-v2-to-v3)
 - [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet)
 
 ## Adapter
 
 - [Adapter](Adapter) — overview
-- [Adapter: Constructor options](Adapter%3A-Constructor-options)
-- [Adapter: CRUD methods](Adapter%3A-CRUD-methods)
-- [Adapter: Mass methods](Adapter%3A-Mass-methods)
-- [Adapter: Batch builders](Adapter%3A-Batch-builders)
-- [Adapter: Hooks](Adapter%3A-Hooks)
-- [Adapter: Raw marker](Adapter%3A-Raw-marker)
-- [Adapter: Indirect indices](Adapter%3A-Indirect-indices)
-- [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)
+- [Adapter: Constructor options](Adapter：-Constructor-options)
+- [Adapter: CRUD methods](Adapter：-CRUD-methods)
+- [Adapter: Mass methods](Adapter：-Mass-methods)
+- [Adapter: Batch builders](Adapter：-Batch-builders)
+- [Adapter: Hooks](Adapter：-Hooks)
+- [Adapter: Raw marker](Adapter：-Raw-marker)
+- [Adapter: Indirect indices](Adapter：-Indirect-indices)
+- [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade)
 
 ## Expression builders (`dynamodb-toolkit/expressions`)
 
-- [Expressions: Update builder](Expressions%3A-Update-builder) — `buildUpdate`, patch + array ops
-- [Expressions: Filter builder](Expressions%3A-Filter-builder) — `buildFilter`, `buildFilterByExample`
-- [Expressions: Condition builder](Expressions%3A-Condition-builder) — `buildCondition`
-- [Expressions: Projection builder](Expressions%3A-Projection-builder) — `addProjection`
+- [Expressions: Update builder](Expressions：-Update-builder) — `buildUpdate`, patch + array ops
+- [Expressions: Filter builder](Expressions：-Filter-builder) — `buildSearch`, `buildFilterByExample`
+- [Expressions: Condition builder](Expressions：-Condition-builder) — `buildCondition`
+- [Expressions: Projection builder](Expressions：-Projection-builder) — `addProjection`
 
 ## Batch / transactions / mass / paths
 

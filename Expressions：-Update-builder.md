@@ -6,11 +6,11 @@
 
 ## Patches: the write-side counterpart of projection
 
-A patch is to writes what projection is to reads. On the read side, [projection](Expressions%3A-Projection-builder) asks DynamoDB to return only the attributes you actually need; on the write side, a patch asks DynamoDB to modify only the attributes that actually changed. Same philosophy, opposite direction — and the same three wins: less capacity consumed, less network bandwidth used, less work for DynamoDB to do.
+A patch is to writes what projection is to reads. On the read side, [projection](Expressions：-Projection-builder) asks DynamoDB to return only the attributes you actually need; on the write side, a patch asks DynamoDB to modify only the attributes that actually changed. Same philosophy, opposite direction — and the same three wins: less capacity consumed, less network bandwidth used, less work for DynamoDB to do.
 
 Concretely: when a caller holds a projection of an item, mutates a handful of fields on the client, and wants to persist those changes, **do not** serialize the whole (partial) item into a `PutItem` — that would overwrite the attributes you didn't read with whatever your client happens to have (or didn't have). Instead, build an `UpdateExpression` that `SET`s the changed fields, `REMOVE`s the ones you explicitly want cleared, and leaves everything else alone. The resulting wire payload is proportional to the change, not to the item size.
 
-Patches also enable **DB-side invariant checks** with no round-trip. A partial update that touches a subset of fields leaves open the question "is the resulting item still valid?" Instead of reading the item back to the client to verify, attach a [`ConditionExpression`](Expressions%3A-Condition-builder) — or register a [`checkConsistency` hook](Adapter%3A-Hooks) — and DynamoDB rejects the update atomically if the invariant is violated. See [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade) for the pattern.
+Patches also enable **DB-side invariant checks** with no round-trip. A partial update that touches a subset of fields leaves open the question "is the resulting item still valid?" Instead of reading the item back to the client to verify, attach a [`ConditionExpression`](Expressions：-Condition-builder) — or register a [`checkConsistency` hook](Adapter：-Hooks) — and DynamoDB rejects the update atomically if the invariant is violated. See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade) for the pattern.
 
 ## Additive builders: how `params` flows
 

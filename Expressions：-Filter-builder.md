@@ -2,19 +2,21 @@
 
 > **See also (AWS JS SDK v3):** [Filter expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html#Query.FilterExpression) · [`QueryCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/QueryCommand/) / [`ScanCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/ScanCommand/). Vocabulary: [Concepts](Concepts).
 
-Two helpers for building `FilterExpression`. Both are [additive builders](Expressions%3A-Update-builder#additive-builders-how-params-flows) — they mutate a `params` object in place and return it, so they compose with every other `expressions/` helper against the same `params`.
+Two helpers for building `FilterExpression`. Both are [additive builders](Expressions：-Update-builder#additive-builders-how-params-flows) — they mutate a `params` object in place and return it, so they compose with every other `expressions/` helper against the same `params`.
 
-- `buildFilter(searchable, query, options?, params?)` — substring filter over `-search-<field>` mirror columns.
+- `buildSearch(searchable, query, options?, params?)` — substring search over `searchablePrefix + <field>` mirror columns.
 - `buildFilterByExample(example, params?)` — equality filter from a partial object.
 
 Both pure functions. Mutate-and-return a `params` object.
 
-## `buildFilter`
+> **3.7.0 rename.** Was `buildFilter` in 3.6.x. Renamed to `buildSearch` to disambiguate from the adapter's `applyFilter`, which compiles structured `?<op>-<field>=<value>` URL-grammar clauses (a different FilterExpression pattern).
+
+## `buildSearch`
 
 ```js
-import {buildFilter} from 'dynamodb-toolkit/expressions';
+import {buildSearch} from 'dynamodb-toolkit/expressions';
 
-const params = buildFilter(
+const params = buildSearch(
   {name: 1, climate: 1, terrain: 1},   // searchable fields
   'tooine',                            // query
   {prefix: '-search-', caseSensitive: false},
@@ -25,7 +27,7 @@ const params = buildFilter(
 // EAV: {:flt0: 'tooine'}
 ```
 
-The pattern: write `-search-<field>` mirror columns containing lowercase versions of your searchable fields. The `-search-` prefix is the Adapter's `searchablePrefix` default — the one prefix the toolkit does reserve (configurable; see [Concepts → `searchablePrefix`](Concepts#searchableprefix-and-searchable-mirror-columns)). The `prepare` hook on the Adapter typically does the mirroring:
+The pattern: write `-search-<field>` mirror columns containing lowercase versions of your searchable fields. The `-search-` prefix is the Adapter's `searchablePrefix` default — the one prefix the toolkit does reserve (configurable; see [Concepts → `searchablePrefix`](Concepts#searchableprefix-and-searchable-mirror-columns)). When the Adapter is declared with `searchable: {...}` and `technicalPrefix: '_'`, the built-in `prepare` step writes the mirrors automatically — no custom hook needed. For adapters without `technicalPrefix`, a user `prepare` hook can mirror manually:
 
 ```js
 hooks: {
@@ -39,12 +41,12 @@ hooks: {
 }
 ```
 
-Then `buildFilter` matches case-insensitively without scanning the original fields.
+Then `buildSearch` matches case-insensitively without scanning the original fields.
 
 ### Options
 
 ```ts
-interface FilterOptions {
+interface SearchOptions {
   fields?: string | string[] | null;  // restrict search to a subset of searchable
   prefix?: string;                    // mirror column prefix; default '-search-'
   caseSensitive?: boolean;            // default false (toLowerCase the query)
@@ -65,7 +67,7 @@ const params = buildFilterByExample({climate: 'frozen', gravity: '1 standard'});
 // EAN/EAV: filled with key/value pairs
 ```
 
-Used by the REST handler's `?filter=...` over an example object when callers want exact-match semantics rather than substring search.
+Useful when callers want exact-match semantics over a partial item — e.g. a list-op pre-filter that narrows to rows matching a known shape. Separate from the REST surface: REST's `?<op>-<field>=<value>` grammar goes through `adapter.applyFilter(params, clauses)`, not this helper.
 
 ## Combining with KeyCondition
 

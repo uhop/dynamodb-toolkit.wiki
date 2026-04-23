@@ -6,7 +6,7 @@
 
 ```js
 import {
-  parseFields, parseSort, parseFilter, parsePatch, parseNames, parsePaging, parseFlag,
+  parseFields, parseSort, parseFilter, parseSearch, parsePatch, parseNames, parsePaging, parseFlag,
   buildEnvelope, buildErrorBody, paginationLinks,
   defaultPolicy, mapErrorStatus, mergePolicy
 } from 'dynamodb-toolkit/rest-core';
@@ -18,13 +18,24 @@ import {
 | --- | --- | --- |
 | `parseFields(input, options?)` | `'name,climate'` or `['name','climate']` | `string[] \| null` |
 | `parseSort(input)` | `'-name'` or `'name,-other'` | `{field, direction, chain} \| null` |
-| `parseFilter(input, options?)` | `'tooine'` | `{query, mode?, caseSensitive?} \| null` |
+| `parseFilter(query)` | whole query map — picks keys matching `^(op)-(field)$` | `FilterClause[]` |
+| `parseSearch(input, options?)` | `'tooine'` | `{query, mode?, caseSensitive?} \| null` |
 | `parsePatch(body, options?)` | `{name, _delete, _separator}` | `{patch, options}` |
 | `parseNames(input, options?)` | `'A,B,C'` or `['A','B','C']` | `string[]` |
 | `parsePaging(input, options?)` | `{offset, limit}` | `{offset, limit}` (clamped) |
 | `parseFlag(input)` | `'yes'`, `true`, `'1'`, `'on'` | `boolean` |
 
-All parsers handle missing/empty input gracefully (return `null` or `[]` as appropriate).
+All parsers handle missing/empty input gracefully (return `null`, `[]`, or an empty clause list as appropriate).
+
+### `parseFilter` — structured clauses from `?<op>-<field>=<value>`
+
+`parseFilter` scans the whole query map (not a single value) and extracts every key that starts with a registered op token followed by `-`. Returns a polymorphic clause list:
+
+- no-value ops (`ex`, `nx`) → `{field, op}` (no `value`)
+- multi-value ops (`in`, `btw`) → `{field, op, value: string[]}` — split per the first-character-delimiter rule (first non-alphanumeric ASCII char; fallback `,`)
+- single-value ops → `{field, op, value: string}`
+
+Left-anchored split after the op prefix lets field names contain dashes (`eq-rental-name=Dallas` → `{field: 'rental-name', op: 'eq', value: 'Dallas'}`). Hand to `adapter.applyFilter(params, clauses)` for allowlist validation, type coercion, and FilterExpression / KeyConditionExpression emission.
 
 ### DoS-mitigation caps
 
@@ -34,7 +45,7 @@ Every parser that returns collected values ships a hard ceiling to bound resourc
 | --- | --- | --- | --- |
 | `parseFields` | `maxItems` | `1000` | Output array length |
 | `parseNames` | `maxItems` | `1000` | Output array length |
-| `parseFilter` | `maxLength` | `1024` | Query-string character length |
+| `parseSearch` | `maxLength` | `1024` | Query-string character length |
 | `parsePaging` | `maxOffset` | `100_000` | Accepted `offset` ceiling |
 | `parsePaging` | `maxLimit` | `100` | Accepted `limit` ceiling |
 

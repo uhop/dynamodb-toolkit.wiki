@@ -2,6 +2,41 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.7.0 — unreleased
+
+Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) for the full decision log.
+
+### Breaking changes
+
+- **Filter grammar flipped.** URL: `?<op>-<field>=<value>` (e.g. `?eq-kind=car&gt-dailyPriceCents=5000`). The `f-` prefix is gone; parser gates on a closed op-prefix set (`eq|ne|lt|le|gt|ge|in|btw|beg|ct|ex|nx`). Left-anchored split, so dashed field names fall out naturally (`?eq-rental-name=Dallas` → field `rental-name`).
+- **Option renames.** `options.fFilter` → `options.filter` (structured clauses). Old `options.filter` (free-form search string) → `options.search`. Underlying identifiers renamed too: `adapter.applyFFilter` → `applyFilter`; `parseFFilter` → `parseFilter`; old `parseFilter` → `parseSearch`; `buildFilter` → `buildSearch` in the `expressions` subpath. Filenames follow the exports (`parse-filter.*`, `parse-search.*`, `search.*`).
+- **Polymorphic filter-clause shape.** No more `values: [...]` array on every clause; the clause is discriminated by `op`:
+  - no-value ops (`ex`, `nx`) — `{field, op}` (no `value`)
+  - multi-value ops (`in`, `btw`) — `{field, op, value: [...]}`
+  - single-value ops — `{field, op, value: <scalar>}`
+- **`ensureTable` split into two methods.** `planTable(adapter)` is read-only and returns the plan; `ensureTable(adapter)` computes the plan, applies it, writes the descriptor, returns `{plan, executed, descriptorWritten?}`. No more `{yes}` / `{dryRun}` flags. CLI mirrors: `dynamodb-toolkit plan-table <module>` and `dynamodb-toolkit ensure-table <module>`.
+- **`adapter.buildKey` simplified.** Default is children (`begins_with(_sk, 'base|')`); no `kind` argument. `{partial: 'abc'}` narrows to items whose next tier starts with `abc`. `{self: true}` is new — includes the row at the supplied key plus descendants, via `begins_with` on base without the trailing separator. `kind: 'exact'` removed (use `getByKey` for single-record reads).
+- **`putItems` (native) now initializes `versionField`.** Bulk-loaded items get `_version: 1` on first write, matching `post` / `put` behaviour. BatchWriteItem doesn't support per-item conditions, so optimistic-concurrency enforcement still requires the per-item path — use `put` or `{strategy: 'sequential'}` if OC is load-bearing.
+- **Descriptor record hidden from list-op Scans.** When `descriptorKey` is declared, `getListByParams` / `deleteListByParams` / etc. inject `<pk> <> :descriptorKey` into the FilterExpression on Scans (Queries already exclude it via pk condition). Opt out with `{includeDescriptor: true}` for introspection tools.
+
+### Additions
+
+- **`typeField` — auto-populate the type discriminator.** New Adapter option. Built-in prepare step writes `adapter.typeOf(item)` to the named field on every full-write insert when the field is absent. Pair with `typeDiscriminator` pointing at the same field — `typeOf` reads back what the built-in wrote. Enables the Pattern-1 sparse-GSI recipe (`indices: {'by-kind': {type: 'gsi', pk: 'kind', ...}}`) without a custom prepare hook.
+- **`adapter.getListUnder(partialKey, options)`** — shorthand for `getListByParams(buildKey(partialKey), options)`. The common children-only case; compose `buildKey` + `getListByParams` directly for `{self}` / `{partial}` shapes.
+- **`filterable` accepts `{ops, type?}` shape.** E.g. `filterable: {year: {ops: ['eq', 'ge', 'le'], type: 'number'}}`. Lets non-keyField fields declare their coercion type explicitly; the old `[ops]` array shape still works.
+- **`stampCreatedAtISO()` / `stampCreatedAtEpoch()`** — canned `prepare` hook builders exported from the root. Replace the 4-line boilerplate every `asOf`-using adapter was copying. Generic in `TItem`, so they flow through typed Adapter hooks.
+- **Shorthand for declaration knobs.** String forms for `structuralKey: '_sk'`, `typeDiscriminator: 'kind'`, and index `pk` / `sk` (`pk: 'status'` ≡ `pk: {name: 'status', type: 'string'}`). Matches the `keyFields` string shorthand. Full descriptor form still accepted.
+- **Additive-presence API principles** pinned across the round — see [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) §Design principles. "Split methods when complex interactions are unavoidable" is the corollary behind the `planTable` / `ensureTable` split.
+
+### Example refresh
+
+- **`examples/car-rental/`** — every tier (state, facility, car, boat) now carries real data; `putItems` bulk-loads the whole hierarchy; marshalling wired through the adapter's `prepare` / `revive` hooks; new §LSI / §GSI sections.
+- **`examples/car-rental/ts/`** — typed mirror (`adapter.ts`, `seed-data.ts`, `run.ts`). Runs natively on Node 25 (`node examples/car-rental/ts/run.ts`; no flag, no `tsx`). Strict discriminated-union record type; surfaces the remaining TS rough edges (record types must `extends Record<string, unknown>`; two `as AnyRecord` casts for union-narrowing-through-spread). Everything else flows clean.
+
+### Tests
+
+551 Node · 545 Bun · 545 Deno · 45 e2e against DynamoDB Local · `npm audit` clean · `ts-check` / `js-check` green.
+
 ## 3.6.1 — 2026-04-22
 
 Bug fixes surfaced by the post-implementation ergonomics review against a realistic hierarchical use case (runnable example at `examples/car-rental/`). All three fixes restore documented intent; no API-shape changes.
@@ -223,7 +258,7 @@ Additive features. No breaking changes.
 - CI lint step re-enabled (`.github/dependabot.yml` in `.prettierignore`).
 - Three CodeQL alerts cleared (workflow permissions, two ReDoS candidates).
 
-Typed `.d.ts` sidecars updated throughout. See [Adapter: CRUD methods](Adapter%3A-CRUD-methods), [Batch and transactions](Batch-and-transactions), and [Compatibility](Compatibility) for the detailed coverage.
+Typed `.d.ts` sidecars updated throughout. See [Adapter: CRUD methods](Adapter：-CRUD-methods), [Batch and transactions](Batch-and-transactions), and [Compatibility](Compatibility) for the detailed coverage.
 
 ## 3.0.0 — 2026-04-16
 
@@ -242,7 +277,7 @@ Highlights:
 - **Indirect-index second-hop** for sparse GSIs with key-only projection.
 - Dropped: `makeClient`, `getProfileName`, `specialTypes`, `converter`, `converterOptions` — use `@aws-sdk/credential-providers` directly.
 
-See [Migration: v2 to v3](Migration%3A-v2-to-v3) and [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet).
+See [Migration: v2 to v3](Migration：-v2-to-v3) and [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet).
 
 ## v2.x and earlier
 

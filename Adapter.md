@@ -18,14 +18,14 @@ const adapter = new Adapter({
 
 | Section | Content |
 | --- | --- |
-| [Adapter: Constructor options](Adapter%3A-Constructor-options) | Required + optional constructor fields |
-| [Adapter: CRUD methods](Adapter%3A-CRUD-methods) | `getByKey`, `getByKeys`, `getAll`, `getAllByParams`, `post`, `put`, `patch`, `delete`, `clone`, `move` |
-| [Adapter: Mass methods](Adapter%3A-Mass-methods) | `putAll`, `deleteByKeys`, `deleteAllByParams`, `cloneByKeys`, `cloneAllByParams`, `moveByKeys`, `moveAllByParams` |
-| [Adapter: Batch builders](Adapter%3A-Batch-builders) | `makeGet`, `makeCheck`, `makePost`, `makePut`, `makePatch`, `makeDelete` |
-| [Adapter: Hooks](Adapter%3A-Hooks) | `prepare`, `prepareKey`, `prepareListInput`, `updateInput`, `revive`, `validateItem`, `checkConsistency` |
-| [Adapter: Raw marker](Adapter%3A-Raw-marker) | The `Raw<T>` bypass marker + `raw(item)` helper |
-| [Adapter: Indirect indices](Adapter%3A-Indirect-indices) | Sparse GSI second-hop reads |
-| [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade) | When `checkConsistency` returns extra checks |
+| [Adapter: Constructor options](Adapter：-Constructor-options) | Required + optional constructor fields |
+| [Adapter: CRUD methods](Adapter：-CRUD-methods) | `getByKey`, `getByKeys`, `getList`, `getListByParams`, `post`, `put`, `patch`, `delete`, `clone`, `move` |
+| [Adapter: Mass methods](Adapter：-Mass-methods) | `putItems`, `deleteByKeys`, `deleteListByParams`, `cloneByKeys`, `cloneListByParams`, `moveByKeys`, `moveListByParams` |
+| [Adapter: Batch builders](Adapter：-Batch-builders) | `makeGet`, `makeCheck`, `makePost`, `makePut`, `makePatch`, `makeDelete` |
+| [Adapter: Hooks](Adapter：-Hooks) | `prepare`, `prepareKey`, `prepareListInput`, `updateInput`, `revive`, `validateItem`, `checkConsistency` |
+| [Adapter: Raw marker](Adapter：-Raw-marker) | The `Raw<T>` bypass marker + `raw(item)` helper |
+| [Adapter: Indirect indices](Adapter：-Indirect-indices) | Sparse GSI second-hop reads |
+| [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade) | When `checkConsistency` returns extra checks |
 
 ## Lower-level access without the Adapter
 
@@ -34,7 +34,7 @@ The Adapter is a convenience layer. If you only want a slice of the toolkit:
 ```js
 import {applyBatch, applyTransaction, getBatch} from 'dynamodb-toolkit/batch';
 import {paginateList, iterateItems} from 'dynamodb-toolkit/mass';
-import {buildUpdate, addProjection, buildFilter} from 'dynamodb-toolkit/expressions';
+import {buildUpdate, addProjection, buildSearch} from 'dynamodb-toolkit/expressions';
 import {getPath, setPath, applyPatch} from 'dynamodb-toolkit/paths';
 ```
 

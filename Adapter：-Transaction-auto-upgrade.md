@@ -6,7 +6,7 @@ When `hooks.checkConsistency(batch)` returns `BatchDescriptor[]` (even an empty 
 
 ## Why this exists
 
-Partial writes — especially [patches](Expressions%3A-Update-builder) — touch only a subset of an item's fields. That raises an obvious worry: **does the resulting item still honor the invariants it was supposed to?** Referential integrity (the parent row still exists), optimistic locking (the revision hasn't moved), quota enforcement (the tenant's row count is still under the cap), tenant scoping (the row actually belongs to the caller's tenant) — every one of these is a rule whose answer depends on other rows in the database.
+Partial writes — especially [patches](Expressions：-Update-builder) — touch only a subset of an item's fields. That raises an obvious worry: **does the resulting item still honor the invariants it was supposed to?** Referential integrity (the parent row still exists), optimistic locking (the revision hasn't moved), quota enforcement (the tenant's row count is still under the cap), tenant scoping (the row actually belongs to the caller's tenant) — every one of these is a rule whose answer depends on other rows in the database.
 
 The naive approach reads the other rows back to the client, evaluates the invariant in JavaScript, then writes. Two round-trips, and a race window between the read and the write where the invariant could silently become false.
 
@@ -55,7 +55,7 @@ await adapter.post({name: 'Mustafar', parent: 'Sol'});
 await adapter.post({name: 'Sol'});
 ```
 
-**Why the `ConditionExpression` is a raw string here.** The toolkit ships [buildCondition](Expressions%3A-Condition-builder) for composing a `ConditionExpression` against a **single `params` object** — the builder walks a `ConditionClause[]` tree and mutates `ConditionExpression` + `ExpressionAttributeNames` / `Values` on that one object. Inside `checkConsistency` you are building a **descriptor for a `'check'` action** that will become one of several TransactWriteItems, each with its own `params`. The raw-string form is the idiom here because you're populating a fresh `params` with exactly one condition; `buildCondition` carries the overhead of merging into an existing expression without an upside at this call site. If the condition gets complex (multiple clauses, path traversal), you can still call `buildCondition` — just pass `{}` as the `params` argument and copy the result into the descriptor.
+**Why the `ConditionExpression` is a raw string here.** The toolkit ships [buildCondition](Expressions：-Condition-builder) for composing a `ConditionExpression` against a **single `params` object** — the builder walks a `ConditionClause[]` tree and mutates `ConditionExpression` + `ExpressionAttributeNames` / `Values` on that one object. Inside `checkConsistency` you are building a **descriptor for a `'check'` action** that will become one of several TransactWriteItems, each with its own `params`. The raw-string form is the idiom here because you're populating a fresh `params` with exactly one condition; `buildCondition` carries the overhead of merging into an existing expression without an upside at this call site. If the condition gets complex (multiple clauses, path traversal), you can still call `buildCondition` — just pass `{}` as the `params` argument and copy the result into the descriptor.
 
 ## Returning an empty array
 

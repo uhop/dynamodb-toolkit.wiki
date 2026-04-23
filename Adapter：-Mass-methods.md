@@ -6,13 +6,13 @@ Bulk operations over many items. All return `{processed: number}`.
 
 | Method | Strategy |
 | --- | --- |
-| `putAll(items, options?)` | `'native'` (default) → `BatchWriteItem`. `'sequential'` → individual `Put` per item. |
+| `putItems(items, options?)` | `'native'` (default) → `BatchWriteItem`. `'sequential'` → individual `Put` per item. |
 | `deleteByKeys(keys, options?)` | Same dual strategy. |
-| `deleteAllByParams(params, options?)` | Read keys via scan/query, delete in batches. |
+| `deleteListByParams(params, options?)` | Read keys via scan/query, delete in batches. |
 | `cloneByKeys(keys, mapFn?, options?)` | `BatchGet` + `BatchWrite`. |
-| `cloneAllByParams(params, mapFn?, options?)` | Read items via scan/query, write transformed copies. |
+| `cloneListByParams(params, mapFn?, options?)` | Read items via scan/query, write transformed copies. |
 | `moveByKeys(keys, mapFn?, options?)` | `BatchGet` + paired put/delete chunks (12 puts + 12 deletes per `BatchWrite`). |
-| `moveAllByParams(params, mapFn?, options?)` | Read via scan/query, paired put/delete chunks. |
+| `moveListByParams(params, mapFn?, options?)` | Read via scan/query, paired put/delete chunks. |
 
 ```ts
 interface MassOptions {
@@ -23,20 +23,20 @@ interface MassOptions {
 
 ### `mapFn` defaults to identity
 
-`cloneByKeys`, `cloneAllByParams`, `moveByKeys`, `moveAllByParams` all accept an optional `mapFn`. **When omitted, the item is copied/moved as-is** (the default is the identity function, `x => x`). Without a `mapFn`, clone-to-same-key throws `ConditionalCheckFailedException` (the Adapter's default write path adds an existence condition); the common case is to supply a `mapFn` that rewrites the key or some attribute so the destination is distinct. See [Adapter: CRUD methods](Adapter%3A-CRUD-methods) `clone` / `move` for the single-item version of the same pattern.
+`cloneByKeys`, `cloneListByParams`, `moveByKeys`, `moveListByParams` all accept an optional `mapFn`. **When omitted, the item is copied/moved as-is** (the default is the identity function, `x => x`). Without a `mapFn`, clone-to-same-key throws `ConditionalCheckFailedException` (the Adapter's default write path adds an existence condition); the common case is to supply a `mapFn` that rewrites the key or some attribute so the destination is distinct. See [Adapter: CRUD methods](Adapter：-CRUD-methods) `clone` / `move` for the single-item version of the same pattern.
 
 ## Examples
 
 ```js
 // Bulk load
-const r = await adapter.putAll(planets);
+const r = await adapter.putItems(planets);
 // → {processed: 61}
 
 // Delete by keys
 await adapter.deleteByKeys([{name: 'Hoth'}, {name: 'Bespin'}]);
 
 // Delete via filter
-await adapter.deleteAllByParams({
+await adapter.deleteListByParams({
   TableName: 'planets',
   FilterExpression: 'climate = :c',
   ExpressionAttributeValues: {':c': 'frozen'}

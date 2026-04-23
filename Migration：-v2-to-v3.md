@@ -51,7 +51,7 @@ v2 had three data shapes (user-land JSON, `Adapter.Raw` for DocumentClient-style
 
 | v2 | v3 |
 | --- | --- |
-| `Adapter.Raw` / `Adapter.DbRaw` | single `Raw<T>` class (see [Adapter: Raw marker](Adapter%3A-Raw-marker)) |
+| `Adapter.Raw` / `Adapter.DbRaw` | single `Raw<T>` class (see [Adapter: Raw marker](Adapter：-Raw-marker)) |
 | `Adapter.markAsRaw(item)` | `raw(item)` |
 | `returnRaw: 'raw'` / `'db-raw'` | `{reviveItems: false}` |
 | `specialTypes: {field: 1}` | Use `new Set(...)` directly — `lib-dynamodb` recognizes Sets natively |
@@ -122,7 +122,7 @@ On the wire, the v3 REST handler accepts `_delete` / `_separator` / `_arrayOps` 
 adapter.genericPutAll(items);
 
 // v3
-adapter.putAll(items, {strategy: 'sequential'});
+adapter.putItems(items, {strategy: 'sequential'});
 ```
 
 `'native'` (default) uses `BatchWriteItem`; `'sequential'` does individual Puts.
@@ -153,5 +153,5 @@ v3 ships hand-written `.d.ts` sidecars for every module (no TypeScript build ste
 ## Where to read more
 
 - [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet) for AWS-level changes.
-- [Adapter: Constructor options](Adapter%3A-Constructor-options) for the v3 constructor surface.
+- [Adapter: Constructor options](Adapter：-Constructor-options) for the v3 constructor surface.
 - `dev-docs/v3-design.md` in the repo for the full rationale.

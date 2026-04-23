@@ -20,13 +20,13 @@ createServer(handler).listen(3000);
 
 | Method | URL | Adapter call | Response |
 | --- | --- | --- | --- |
-| `GET` | `/` | `getAll` + envelope | 200 with `{data, offset, limit, total?, links?}` |
+| `GET` | `/` | `getList` + envelope | 200 with `{data, offset, limit, total?, links?}` |
 | `POST` | `/` | `post` | 204; 409 if key exists |
-| `DELETE` | `/?filter=…` | `deleteAllByParams` | 200 with `{processed}` |
+| `DELETE` | `/?<op>-<field>=…` / `/?search=…` | `deleteListByParams` | 200 with `{processed}` |
 | `GET` | `/-by-names?names=…&fields=…` | `getByKeys` | 200 with plain array (missing dropped) |
 | `DELETE` | `/-by-names?names=…` | `deleteByKeys` | 200 with `{processed}` |
-| `PUT` | `/-load` | `putAll` (body: array) | 200 with `{processed}` |
-| `PUT` | `/-clone` / `/-move` | `cloneAllByParams` / `moveAllByParams` (body: overlay) | 200 with `{processed}` |
+| `PUT` | `/-load` | `putItems` (body: array) | 200 with `{processed}` |
+| `PUT` | `/-clone` / `/-move` | `cloneListByParams` / `moveListByParams` (body: overlay) | 200 with `{processed}` |
 | `PUT` | `/-clone-by-names?names=…` / `/-move-by-names?names=…` | `cloneByKeys` / `moveByKeys` | 200 with `{processed}` |
 | `GET` | `/:key` | `getByKey` | 200 with item; 404 on miss |
 | `PUT` | `/:key?force=true` | `put` | 204; 409 without force on missing |
@@ -39,7 +39,8 @@ createServer(handler).listen(3000);
 ## Query parameters
 
 - `?fields=name,climate` — projection (passed to `addProjection`)
-- `?filter=tooine` — searchable substring filter
+- `?<op>-<field>=<value>` — structured filter clause. Op prefixes: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in`, `btw`, `beg`, `ct`, `ex`, `nx`. Multiple clauses AND together. Field + op must be in the adapter's `filterable` allowlist; unlisted rejections produce `BadFilterField` / `BadFilterOp`. Multi-value ops (`in`, `btw`) use first-character delimiter with `,` fallback: `?in-status=available,rented` or `?btw-year=|2020|2024`.
+- `?search=tooine` — free-form substring search over `searchable` mirror columns (case-insensitive).
 - `?sort=name` / `?sort=-name` — ascending / descending; resolved to a GSI via `sortableIndices`
 - `?offset=N&limit=N` — pagination
 - `?consistent=yes|true|1|on` — strong consistency

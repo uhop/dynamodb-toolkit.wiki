@@ -27,7 +27,7 @@ When a read method receives `params.IndexName` matching an entry in `indirectInd
 4. Reorders results to match the GSI order via `readOrderedListByKeys`.
 5. Reapplies projection + revive on the full records.
 
-For `getByKey`, this is two `GetItem` calls. For `getByKeys` / `getAllByParams` / `getAll`, this is a `Query` / `Scan` followed by a chunked `BatchGetItem`.
+For `getByKey`, this is two `GetItem` calls. For `getByKeys` / `getListByParams` / `getList`, this is a `Query` / `Scan` followed by a chunked `BatchGetItem`.
 
 ## Why use it
 
@@ -41,7 +41,7 @@ For sparse access patterns (e.g., "find all planets where `climate = 'frozen'`")
 
 The toolkit does **not** ship a helper for `KeyConditionExpression`. `KeyCondition` is a partition-key predicate plus an optional sort-key predicate (see [Concepts → `KeyConditionExpression`](Concepts#keyconditionexpression) and the [AWS Query API reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditionExpression)). Most call sites have exactly one or two predicates, so hand-writing the expression string is clearer than a builder would be.
 
-The convention: allocate aliases via `ExpressionAttributeNames` (`#c`, `#s`, …) and `ExpressionAttributeValues` (`:c`, `:s`, …) — the same placeholder syntax every other expression uses. Pass the resulting `params` to `getAllByParams`, or build it inside a [`prepareListInput`](Adapter%3A-Hooks) hook so `getAll` can drive it.
+The convention: allocate aliases via `ExpressionAttributeNames` (`#c`, `#s`, …) and `ExpressionAttributeValues` (`:c`, `:s`, …) — the same placeholder syntax every other expression uses. Pass the resulting `params` to `getListByParams`, or build it inside a [`prepareListInput`](Adapter：-Hooks) hook so `getList` can drive it.
 
 ## Skipping the indirection
 
@@ -58,7 +58,7 @@ const partial = await adapter.getByKey(
 
 This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, "give me the keys so I can delete them", cardinality counts where you'd also pass `{needTotal: false, fields: keyFields}`.
 
-The `ignoreIndirection` option is available on every read method that honors `indirectIndices`: `getByKey`, `getByKeys`, `getAll`, `getAllByParams`, and the clone/move variants that take options.
+The `ignoreIndirection` option is available on every read method that honors `indirectIndices`: `getByKey`, `getByKeys`, `getList`, `getListByParams`, and the clone/move variants that take options.
 
 ## Example
 
@@ -75,7 +75,7 @@ const adapter = new Adapter({
 });
 
 // One call — toolkit does two hops behind the scenes
-const allFrozen = await adapter.getAllByParams(
+const allFrozen = await adapter.getListByParams(
   {
     IndexName: 'climate-index',
     KeyConditionExpression: '#c = :c',
@@ -93,4 +93,4 @@ Note that the wiki convention of naming the index `'climate-index'` (or elsewher
 
 - **Two round-trips per read.** For dense access patterns where the GSI would be hit constantly, projecting `ALL` (no indirection) is usually faster overall.
 - **`BatchGetItem` per-call limit is 100 items.** The toolkit chunks automatically and retries `UnprocessedKeys` with exponential backoff — see [Batch and transactions](Batch-and-transactions).
-- **Order preservation** across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored for `getAll` / `getAllByParams`. `getByKeys` does not reorder (DynamoDB doesn't promise caller-order for `BatchGetItem`).
+- **Order preservation** across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored for `getList` / `getListByParams`. `getByKeys` does not reorder (DynamoDB doesn't promise caller-order for `BatchGetItem`).

@@ -1,6 +1,6 @@
 # Batch and transactions
 
-`dynamodb-toolkit/batch` exports four chunkers + a backoff helper. All work with the same `{action, params}` descriptor shape that the Adapter's [Adapter: Batch builders](Adapter%3A-Batch-builders) return.
+`dynamodb-toolkit/batch` exports four chunkers + a backoff helper. All work with the same `{action, params}` descriptor shape that the Adapter's [Adapter: Batch builders](Adapter：-Batch-builders) return.
 
 > **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`TransactWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [`TransactGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [TransactWriteItems API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html). Vocabulary: [Concepts](Concepts).
 
@@ -106,7 +106,7 @@ for (const ms of backoff(50, 2000, true)) {
 }
 ```
 
-The toolkit's own callers (`Adapter.move`, the single-op auto-upgrade in [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade)) don't set a token by default — idempotency is a caller concern. If you need it for a CRUD op, compose at the batch layer via `make*` + `applyTransaction` with your own token.
+The toolkit's own callers (`Adapter.move`, the single-op auto-upgrade in [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade)) don't set a token by default — idempotency is a caller concern. If you need it for a CRUD op, compose at the batch layer via `make*` + `applyTransaction` with your own token.
 
 ## `explainTransactionCancellation(err, ...descriptors)`
 
@@ -156,7 +156,7 @@ interface TransactionCancellationExplanation {
 }
 ```
 
-Non-cancellation errors (null, plain `Error`, `ValidationException`, etc.) return `null` — the idiom is `if (!report) throw err` to re-raise anything the explainer can't interpret. Pair with `returnFailedItem` on the failing descriptor (see [Adapter: CRUD methods § returnFailedItem](Adapter%3A-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check)) to surface the item that lost the check on `failures[i].item`.
+Non-cancellation errors (null, plain `Error`, `ValidationException`, etc.) return `null` — the idiom is `if (!report) throw err` to re-raise anything the explainer can't interpret. Pair with `returnFailedItem` on the failing descriptor (see [Adapter: CRUD methods § returnFailedItem](Adapter：-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check)) to surface the item that lost the check on `failures[i].item`.
 
 ## `getBatch(client, ...descriptors)`
 
@@ -209,4 +209,4 @@ Chunking a transaction defeats atomicity: the first chunk could commit and the s
 
 If you have more than 100 actions and you actually need atomicity, the options are: (a) restructure the design to reduce action count (e.g., denormalize, use sentinel records instead of per-row checks); (b) split into multiple atomic transactions with a compensating-action story; (c) for use cases that don't truly need all-or-nothing, use `applyBatch` (which does chunk) and accept the weaker guarantees.
 
-See [Adapter: Transaction auto-upgrade](Adapter%3A-Transaction-auto-upgrade) for the Adapter-level hook that composes single CRUD ops with consistency checks into a transaction.
+See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade) for the Adapter-level hook that composes single CRUD ops with consistency checks into a transaction.
