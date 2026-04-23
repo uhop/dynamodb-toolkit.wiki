@@ -70,13 +70,14 @@ Framework-specific bindings ship as separate packages. Each one is a thin wrappe
 
 ## Recipes
 
-Pattern-first pages for common DynamoDB problems that feel trivial in SQL but need non-obvious index shapes here.
+Pattern-first pages for common DynamoDB problems that feel trivial in SQL but need non-obvious index shapes here. See [Recipes](Recipes) for the full grouped index (by problem domain).
 
 - [Recipe: List records of a tier](Recipe：-List-records-of-a-tier) — "all states globally" via a single sparse GSI on the auto-populated `typeField`. Simplest cross-partition tier listing.
 - [Recipe: Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers) — one GSI per tier with per-tier marker attributes. Finer control over projection + writes; sharded-marker variant for leaf-tier scale.
 - [Recipe: List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition) — sparse LSI. Cheaper than a GSI when the listing is always within a known partition.
 - [Recipe: Reservation with auto-release](Recipe：-Reservation-with-auto-release) — short-lived holds (rental car, meeting room, flash-sale item) that release automatically if the caller goes silent. Composes `versionField` (optimistic concurrency) + `createdAtField` + `asOf` (scope-freeze) + `deleteListByParams` (resumable sweep).
 - [Recipe: Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) — declare a GSI with `projection: 'keys-only'` + `indirect: true`; reads Query the GSI for keys, then `BatchGetItem` the base table with the caller's per-call `fields`. Cheap GSI storage, rich runtime projections.
+- [Recipe: Cascade subtree operations](Recipe：-Cascade-subtree-operations) — `deleteAllUnder` / `cloneAllUnder[By]` / `moveAllUnder[By]` against composite `keyFields` with `relationships: {structural: true}`. Resumable leaf-first / root-first pagination, constructive-before-destructive moves, `MassOpResult` partial-failure surfacing.
 
 ## History
 
