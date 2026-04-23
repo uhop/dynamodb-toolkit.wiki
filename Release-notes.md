@@ -2,7 +2,7 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
-## 3.7.0 — unreleased
+## 3.7.0 — 2026-04-23
 
 Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) for the full decision log.
 
