@@ -228,7 +228,7 @@ hooks: {
 
 ## Canned prepare builders
 
-The toolkit ships prepare-hook factories for common boilerplate patterns. Import from the root (or `dynamodb-toolkit/hooks`).
+The toolkit ships prepare-hook factories for common boilerplate patterns. Import from the root.
 
 ### `stampCreatedAtISO(fieldName?)` / `stampCreatedAtEpoch(fieldName?)`
 

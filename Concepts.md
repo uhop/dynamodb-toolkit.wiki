@@ -28,7 +28,7 @@ The toolkit is a thin helper on top of the [AWS JS SDK v3](https://docs.aws.amaz
 - `dynamodb-toolkit/mass` — `paginateList`, `iterateItems`, `readByKeys`, `writeItems`, `deleteByKeys`, `deleteList`, `copyList`, `moveList`, plus the cursor helpers.
 - `dynamodb-toolkit/paths` — dotted-path get / set / patch utilities.
 - `dynamodb-toolkit/marshalling` — `Marshaller<TRuntime, TStored>` pairs for Date / URL / Map.
-- `dynamodb-toolkit/hooks` — canned prepare-hook builders (`stampCreatedAtISO`, `stampCreatedAtEpoch`).
+- `stampCreatedAtISO` / `stampCreatedAtEpoch` — canned prepare-hook builders, exported from the root (`dynamodb-toolkit`).
 - `dynamodb-toolkit/rest-core` — framework-agnostic parsers + builders for the REST layer.
 - `dynamodb-toolkit/handler` — `node:http` handler on top of rest-core.
 - `dynamodb-toolkit/provisioning` — `planTable`, `ensureTable`, `verifyTable`, plus the descriptor record.
