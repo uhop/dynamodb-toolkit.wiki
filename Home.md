@@ -69,12 +69,12 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 
 **Framework adapters**
 
-Framework-specific bindings ship as separate packages. Each one is a thin wrapper that translates its framework's request/response shape into the toolkit's [REST core](REST-core) parsers + standard route pack. The wire contract (routes, query parameters, envelope keys, error mapping) is identical across all of them.
+Framework-specific bindings ship in the box as subpath exports &mdash; each one is a thin wrapper that translates its framework's request/response shape into the toolkit's [REST core](REST-core) parsers + standard route pack, with the same wire contract as the bundled [HTTP handler](HTTP-handler). Frameworks are duck-typed at runtime, so the core keeps zero runtime dependencies. The former standalone `dynamodb-toolkit-{koa,express,fetch,lambda}` packages are superseded by these subpaths.
 
-- [`dynamodb-toolkit-koa`](https://www.npmjs.com/package/dynamodb-toolkit-koa) — Koa 2.x middleware. [GitHub](https://github.com/uhop/dynamodb-toolkit-koa) · [wiki](https://github.com/uhop/dynamodb-toolkit-koa/wiki)
-- [`dynamodb-toolkit-express`](https://www.npmjs.com/package/dynamodb-toolkit-express) — Express 4.x / 5.x middleware / Router. [GitHub](https://github.com/uhop/dynamodb-toolkit-express) · [wiki](https://github.com/uhop/dynamodb-toolkit-express/wiki)
-- [`dynamodb-toolkit-fetch`](https://www.npmjs.com/package/dynamodb-toolkit-fetch) — `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server. [GitHub](https://github.com/uhop/dynamodb-toolkit-fetch) · [wiki](https://github.com/uhop/dynamodb-toolkit-fetch/wiki)
-- [`dynamodb-toolkit-lambda`](https://www.npmjs.com/package/dynamodb-toolkit-lambda) — AWS Lambda handler for API Gateway REST + HTTP, Function URL, and ALB; ships local-debug bridges for running the handler on real HTTP. [GitHub](https://github.com/uhop/dynamodb-toolkit-lambda) · [wiki](https://github.com/uhop/dynamodb-toolkit-lambda/wiki)
+- `dynamodb-toolkit/koa` &mdash; `createKoaAdapter`: Koa 2.x / 3.x middleware.
+- `dynamodb-toolkit/express` &mdash; `createExpressAdapter`: Express 4.x / 5.x middleware / Router.
+- `dynamodb-toolkit/fetch` &mdash; `createFetchAdapter`: `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server.
+- `dynamodb-toolkit/lambda` &mdash; `createLambdaAdapter`: AWS Lambda handler for API Gateway REST + HTTP, Function URL, and ALB; `dynamodb-toolkit/lambda/local.js` ships local-debug bridges for running the handler on real HTTP.
 
 **Recipes**
 

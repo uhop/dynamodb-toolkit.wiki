@@ -64,4 +64,4 @@
 
 ---
 
-Framework adapters: [koa](https://github.com/uhop/dynamodb-toolkit-koa/wiki) &middot; [express](https://github.com/uhop/dynamodb-toolkit-express/wiki) &middot; [fetch](https://github.com/uhop/dynamodb-toolkit-fetch/wiki) &middot; [lambda](https://github.com/uhop/dynamodb-toolkit-lambda/wiki)
+Framework adapters ship as subpaths &mdash; see [Home](Home#documentation)
