@@ -43,6 +43,14 @@
 - [REST core](REST-core)
 - [HTTP handler](HTTP-handler)
 
+**Framework adapters**
+
+- [Shared surface](Framework-adapters)
+- [Express](Express-adapter)
+- [Koa](Koa-adapter)
+- [Fetch](Fetch-adapter)
+- [Lambda](Lambda-adapter)
+
 **Recipes**
 
 - [Recipes index](Recipes)
@@ -61,7 +69,3 @@
 **History**
 
 - [Release notes](Release-notes)
-
----
-
-Framework adapters ship as subpaths &mdash; see [Home](Home#documentation)

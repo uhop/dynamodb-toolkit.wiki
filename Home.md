@@ -69,12 +69,13 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 
 **Framework adapters**
 
-Framework-specific bindings ship in the box as subpath exports &mdash; each one is a thin wrapper that translates its framework's request/response shape into the toolkit's [REST core](REST-core) parsers + standard route pack, with the same wire contract as the bundled [HTTP handler](HTTP-handler). Frameworks are duck-typed at runtime, so the core keeps zero runtime dependencies. The former standalone `dynamodb-toolkit-{koa,express,fetch,lambda}` packages are superseded by these subpaths.
+Framework-specific bindings ship in the box as subpath exports &mdash; thin ports over one shared engine, with the same wire contract as the bundled [HTTP handler](HTTP-handler). The former standalone `dynamodb-toolkit-{koa,express,fetch,lambda}` packages are superseded by these subpaths.
 
-- `dynamodb-toolkit/koa` &mdash; `createKoaAdapter`: Koa 2.x / 3.x middleware.
-- `dynamodb-toolkit/express` &mdash; `createExpressAdapter`: Express 4.x / 5.x middleware / Router.
-- `dynamodb-toolkit/fetch` &mdash; `createFetchAdapter`: `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server.
-- `dynamodb-toolkit/lambda` &mdash; `createLambdaAdapter`: AWS Lambda handler for API Gateway REST + HTTP, Function URL, and ALB; `dynamodb-toolkit/lambda/local.js` ships local-debug bridges for running the handler on real HTTP.
+- [Framework adapters](Framework-adapters) &mdash; the shared surface: routes, options, composite keys from the URL, per-tenant filtering.
+- [Express adapter](Express-adapter) &mdash; `dynamodb-toolkit/express`: Express 4.x / 5.x middleware / Router.
+- [Koa adapter](Koa-adapter) &mdash; `dynamodb-toolkit/koa`: Koa 2.x / 3.x middleware.
+- [Fetch adapter](Fetch-adapter) &mdash; `dynamodb-toolkit/fetch`: `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server.
+- [Lambda adapter](Lambda-adapter) &mdash; `dynamodb-toolkit/lambda`: API Gateway REST + HTTP, Function URL, and ALB; `dynamodb-toolkit/lambda/local.js` ships local-debug bridges for running the handler on real HTTP.
 
 **Recipes**
 

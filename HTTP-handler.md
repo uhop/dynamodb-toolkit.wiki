@@ -136,5 +136,4 @@ createServer(handler).listen(3000);
 
 ## Other frameworks
 
-- **Koa / Express / Hono / Fastify** — wire your framework's request to the same `rest-core` parsers and builders. The handler implementation in `src/handler/handler.js` is ~250 lines and serves as a reference.
-- A separate `@uhop/dynamodb-toolkit-koa` package may ship later with the Koa wiring.
+Ready-made bindings for Express, Koa, Fetch runtimes (Cloudflare Workers, Deno Deploy, Bun.serve, Hono), and AWS Lambda ship as subpath exports with the same wire contract &mdash; see [Framework adapters](Framework-adapters). For anything else, wire your framework's request to the same `rest-core` parsers and builders; the handler implementation in `src/handler/handler.js` serves as a reference.
