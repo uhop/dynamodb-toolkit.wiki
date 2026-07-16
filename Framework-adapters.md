@@ -137,5 +137,6 @@ const exampleFromContext = ctx => {
 # See also
 
 - [Express adapter](Express-adapter) &middot; [Koa adapter](Koa-adapter) &middot; [Fetch adapter](Fetch-adapter) &middot; [Lambda adapter](Lambda-adapter) &mdash; per-adapter setup, body handling, error handling, and quirks.
+- [Plain Express routes](Plain-Express-routes) &mdash; the no-adapter path: hand-written routes calling `Adapter` methods directly.
 - [HTTP handler](HTTP-handler) &mdash; the bundled `node:http` flavor of the same route pack.
 - [REST core](REST-core) &mdash; parsers, envelope builders, and the policy every adapter shares.

@@ -76,6 +76,7 @@ Framework-specific bindings ship in the box as subpath exports &mdash; thin port
 - [Koa adapter](Koa-adapter) &mdash; `dynamodb-toolkit/koa`: Koa 2.x / 3.x middleware.
 - [Fetch adapter](Fetch-adapter) &mdash; `dynamodb-toolkit/fetch`: `(Request) => Promise<Response>` for Cloudflare Workers, Deno Deploy, Bun.serve, Hono, and Node's native fetch server.
 - [Lambda adapter](Lambda-adapter) &mdash; `dynamodb-toolkit/lambda`: API Gateway REST + HTTP, Function URL, and ALB; `dynamodb-toolkit/lambda/local.js` ships local-debug bridges for running the handler on real HTTP.
+- [Plain Express routes](Plain-Express-routes) &mdash; skip the adapters entirely: three hand-written routes calling the toolkit directly.
 
 **Recipes**
 

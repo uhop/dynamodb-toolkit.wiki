@@ -50,6 +50,7 @@
 - [Koa](Koa-adapter)
 - [Fetch](Fetch-adapter)
 - [Lambda](Lambda-adapter)
+- [Plain routes, no adapter](Plain-Express-routes)
 
 **Recipes**
 

@@ -136,4 +136,4 @@ createServer(handler).listen(3000);
 
 ## Other frameworks
 
-Ready-made bindings for Express, Koa, Fetch runtimes (Cloudflare Workers, Deno Deploy, Bun.serve, Hono), and AWS Lambda ship as subpath exports with the same wire contract &mdash; see [Framework adapters](Framework-adapters). For anything else, wire your framework's request to the same `rest-core` parsers and builders; the handler implementation in `src/handler/handler.js` serves as a reference.
+Ready-made bindings for Express, Koa, Fetch runtimes (Cloudflare Workers, Deno Deploy, Bun.serve, Hono), and AWS Lambda ship as subpath exports with the same wire contract &mdash; see [Framework adapters](Framework-adapters). You can also skip the route pack entirely and call `Adapter` methods from hand-written routes &mdash; see [Plain Express routes](Plain-Express-routes). For anything else, wire your framework's request to the same `rest-core` parsers and builders; the handler implementation in `src/handler/handler.js` serves as a reference.
