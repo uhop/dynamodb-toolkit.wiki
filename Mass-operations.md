@@ -23,6 +23,21 @@ When `params.FilterExpression` is set, `paginateList` accumulates matches across
 
 ```js
 const r = await paginateList(client, {TableName: 'planets'}, {offset: 0, limit: 10});
+```
+
+`options.offset` is floored but not capped here — the REST boundary clamps (`parsePaging` → `policy.maxOffset`); programmatic callers bound their own offsets.
+
+### `cursorList(client, params, options?, maxLimit?)`
+
+Cursor (`LastEvaluatedKey`) pagination — DynamoDB's native paging model. Constant cost per page regardless of depth, and never computes a `total`. Returns `{data, limit, cursor?}`; pass the opaque `cursor` back via `options.cursor` for the next page. The per-request `Limit` is the remaining page capacity, so whole DynamoDB pages are consumed and the emitted cursor sits on a page boundary — resume neither skips nor duplicates items. With a `FilterExpression`, a page may come back short (even empty) and still carry a cursor: keep paging while `cursor` is present. Backs `adapter.getPage` / `getPageByParams` and the wire's `?cursor` mode.
+
+```js
+import {cursorList} from 'dynamodb-toolkit/mass';
+
+let page = await cursorList(client, {TableName: 'planets'}, {limit: 10});
+while (page.cursor) {
+  page = await cursorList(client, {TableName: 'planets'}, {limit: 10, cursor: page.cursor});
+}
 // → {data: [...10 items...], offset: 0, limit: 10, total: 61}
 ```
 

@@ -7,7 +7,8 @@
 ```js
 import {
   parseFields, parseSort, parseFilter, parseSearch, parsePatch, parseNames, parsePaging, parseFlag,
-  buildEnvelope, buildErrorBody, paginationLinks,
+  parseCursor, parseMassOptions,
+  buildEnvelope, buildMassResult, buildErrorBody, paginationLinks,
   defaultPolicy, mapErrorStatus, mergePolicy
 } from 'dynamodb-toolkit/rest-core';
 ```
@@ -24,8 +25,10 @@ import {
 | `parseNames(input, options?)` | `'A,B,C'` or `['A','B','C']` | `string[]` |
 | `parsePaging(input, options?)` | `{offset, limit}` | `{offset, limit}` (clamped) |
 | `parseFlag(input)` | `'yes'`, `true`, `'1'`, `'on'` | `boolean` |
+| `parseCursor(input, name?)` | opaque cursor / resume token | validated `string \| undefined`; malformed → throws `400 BadCursor` |
+| `parseMassOptions(query?)` | whole query map — reads `max-items` / `resume` | `{maxItems?, resumeToken?}` |
 
-All parsers handle missing/empty input gracefully (return `null`, `[]`, or an empty clause list as appropriate).
+All parsers handle missing/empty input gracefully (return `null`, `[]`, or an empty clause list as appropriate). `parseCursor` is the exception by design: wire cursors are untrusted, so a token that doesn't decode throws a 400-shaped error at the boundary instead of surfacing as a 500 deep in a mass op.
 
 ### `parseFilter` — structured clauses from `?<op>-<field>=<value>`
 
@@ -74,7 +77,11 @@ buildEnvelope({data: [...], offset: 0, limit: 10, total: 42}, {keys: {items: 'ro
 // → {rows: [...], offset: 0, limit: 10, count: 42}
 ```
 
-When the result has no `total` (e.g., `needTotal: false`), the `total` key is omitted. With `links` supplied, the envelope includes a `links: {prev, next}` block.
+When the result has no `total` (e.g., `needTotal: false`), the `total` key is omitted. With `links` supplied, the envelope includes a `links: {prev, next}` block. Cursor pages (`{data, limit, cursor?}` from `adapter.getPage`) work too: `offset` is omitted when absent and `cursor` appears under the policy's `cursor` key.
+
+### `buildMassResult(r)`
+
+Wire body for a mass-operation response: `{processed, skipped?, failed?, conflicts?, cursor?}`. Optional keys appear only when non-empty, so a clean run keeps the historical `{processed: N}` shape.
 
 ### `buildErrorBody(err, options?)`
 
@@ -103,6 +110,7 @@ interface RestPolicy {
     total: string;             // default 'total'
     offset: string;            // default 'offset'
     limit: string;             // default 'limit'
+    cursor: string;            // default 'cursor'
     links: string;             // default 'links'
   };
   statusCodes: {               // HTTP status mapping
@@ -118,8 +126,11 @@ interface RestPolicy {
   defaultLimit: number;        // default 10
   maxLimit: number;            // default 100
   maxOffset: number;           // default 100_000 (DoS guard on ?offset=)
+  confirmMassDelete: boolean;  // default true — unscoped DELETE / needs ?confirm=true
 }
 ```
+
+Overrides passed to `mergePolicy` (or an adapter's `options.policy`) use the `RestPolicyOverrides` shape — `envelope` and `statusCodes` overrides are themselves partial and merge key-by-key.
 
 ### The default policy
 
@@ -130,13 +141,14 @@ The shipped `defaultPolicy` (exported from `rest-core`) has every field populate
   metaPrefix: '_',
   dbPrefix: '-',
   methodPrefix: '-',
-  envelope: {items: 'data', total: 'total', offset: 'offset', limit: 'limit', links: 'links'},
+  envelope: {items: 'data', total: 'total', offset: 'offset', limit: 'limit', cursor: 'cursor', links: 'links'},
   statusCodes: {miss: 404, validation: 422, consistency: 409, throttle: 429, transient: 503, internal: 500},
   errorBody: buildErrorBody,
   needTotal: true,
   defaultLimit: 10,
   maxLimit: 100,
-  maxOffset: 100_000
+  maxOffset: 100_000,
+  confirmMassDelete: true
 }
 ```
 

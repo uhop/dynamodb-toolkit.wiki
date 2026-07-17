@@ -21,20 +21,26 @@ createServer(handler).listen(3000);
 | Method | URL | Adapter call | Response |
 | --- | --- | --- | --- |
 | `GET` | `/` | `getList` + envelope | 200 with `{data, offset, limit, total?, links?}` |
+| `GET` | `/?cursor[=token]` | `getPage` + envelope | 200 with `{data, limit, cursor?}` — cursor paging; bare `?cursor` = first page |
+| `GET` | `/?format=jsonl` | `getList` / `getPage` | 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the `x-cursor` header |
 | `POST` | `/` | `post` | 204; 409 if key exists |
-| `DELETE` | `/?<op>-<field>=…` / `/?search=…` | `deleteListByParams` | 200 with `{processed}` |
-| `GET` | `/-by-names?names=…&fields=…` | `getByKeys` | 200 with plain array (missing dropped) |
-| `DELETE` | `/-by-names?names=…` | `deleteByKeys` | 200 with `{processed}` |
+| `DELETE` | `/?<op>-<field>=…` / `/?search=…` | `deleteListByParams` | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}` |
+| `GET` | `/-by-keys?keys=…&fields=…` | `getByKeys` | 200 with plain array (missing dropped) |
+| `DELETE` | `/-by-keys?keys=…` | `deleteByKeys` | 200 with `{processed}` |
 | `PUT` | `/-load` | `putItems` (body: array) | 200 with `{processed}` |
-| `PUT` | `/-clone` / `/-move` | `cloneListByParams` / `moveListByParams` (body: overlay) | 200 with `{processed}` |
-| `PUT` | `/-clone-by-names?names=…` / `/-move-by-names?names=…` | `cloneByKeys` / `moveByKeys` | 200 with `{processed}` |
+| `PUT` | `/-clone` / `/-move` | `cloneListByParams` / `moveListByParams` (body: overlay) | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}` |
+| `PUT` | `/-clone-by-keys?keys=…` / `/-move-by-keys?keys=…` | `cloneByKeys` / `moveByKeys` | 200 with `{processed}` |
 | `GET` | `/:key` | `getByKey` | 200 with item; 404 on miss |
 | `PUT` | `/:key?force=true` | `put` | 204; 409 without force on missing |
 | `PATCH` | `/:key` | `patch` (body: `{field, _delete, _separator, _arrayOps}`) | 204 |
 | `DELETE` | `/:key` | `delete` | 204 (idempotent) |
 | `PUT` | `/:key/-clone` / `/:key/-move` | single-item `clone` / `move` | 204; 404 on miss |
 
-`/:key` URL-decodes the segment. The default `keyFromPath` maps it to `{[adapter.keyFields[0]]: rawKey}` — pass a custom `keyFromPath` for composite keys.
+`/:key` URL-decodes the segment. The default `keyFromPath` maps it to `{[adapter.keyFields[0]]: rawKey}` — pass a custom `keyFromPath` for composite keys. The `-by-names` route spellings and the `names` query param remain as legacy aliases of `-by-keys` / `keys`.
+
+**Unscoped-delete guard.** `DELETE /` with no scoping — no filter, no search, and an empty `exampleFromContext` — is rejected with `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Disable via `policy.confirmMassDelete: false`.
+
+**Resumable mass ops on the wire.** The mass routes (`DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`.
 
 ## Query parameters
 
@@ -42,10 +48,16 @@ createServer(handler).listen(3000);
 - `?<op>-<field>=<value>` — structured filter clause. Op prefixes: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in`, `btw`, `beg`, `ct`, `ex`, `nx`. Multiple clauses AND together. Field + op must be in the adapter's `filterable` allowlist; unlisted rejections produce `BadFilterField` / `BadFilterOp`. Multi-value ops (`in`, `btw`) use first-character delimiter with `,` fallback: `?in-status=available,rented` or `?btw-year=|2020|2024`.
 - `?search=tooine` — free-form substring search over `searchable` mirror columns (case-insensitive).
 - `?sort=name` / `?sort=-name` — ascending / descending; resolved to a GSI via `sortableIndices`
-- `?offset=N&limit=N` — pagination
+- `?offset=N&limit=N` — offset pagination
+- `?cursor[=token]` — cursor pagination on `GET /`: constant cost per page, no `total`, no links; keep paging while the response carries `cursor`. Malformed tokens → `400 BadCursor`
+- `?format=jsonl` — NDJSON list output on `GET /` (`json` is the default; anything else → `400 BadFormat`)
+- `?keys=A,B,C` — for the `/-by-keys` routes (`names` is the legacy alias)
+- `?max-items=N` / `?resume=<token>` — resumable mass ops on the mass routes
+- `?confirm=yes|true|1|on` — explicit opt-in for an unscoped `DELETE /`
 - `?consistent=yes|true|1|on` — strong consistency
 - `?force=yes|true|1|on` — overwrite without existence check on `put` / `clone` / `move`
-- `?names=A,B,C` — for `/-by-names` routes
+
+Wire casing: multi-word query params are kebab-case (`max-items`); envelope keys are camelCase.
 
 ## Body shapes
 
@@ -54,14 +66,14 @@ createServer(handler).listen(3000);
 - `PATCH /:key` — JSON object: partial update; meta keys (`_delete`, `_separator`, `_arrayOps`) are extracted as patch options.
 - `PUT /-load` — JSON array: items to bulk-load.
 - `PUT /-clone` / `/-move` / `/:key/-clone` / `/:key/-move` — JSON object: overlay merged into each cloned/moved item.
-- `PUT /-clone-by-names` / `/-move-by-names` — JSON object overlay; names come from `?names=…` query.
-- `DELETE /-by-names` — names from `?names=…`; if absent, accepts a JSON array body.
+- `PUT /-clone-by-keys` / `/-move-by-keys` — JSON object overlay; keys come from `?keys=…` query.
+- `DELETE /-by-keys` — keys from `?keys=…`; if absent, accepts a JSON array body.
 
 ## Options
 
 ```ts
 interface HandlerOptions {
-  policy?: Partial<RestPolicy>;
+  policy?: RestPolicyOverrides; // partial policy; envelope / statusCodes merge key-by-key
   sortableIndices?: Record<string, string>;
   keyFromPath?: (rawKey: string, adapter: Adapter) => Record<string, unknown>;
   exampleFromContext?: (query: Record<string, string>, body: unknown) => Record<string, unknown>;

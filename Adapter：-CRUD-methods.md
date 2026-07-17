@@ -48,8 +48,9 @@ getListByParams(params: object, options?: ListOptions): Promise<PaginatedResult<
 
 ```ts
 interface ListOptions {
-  offset?: number;
+  offset?: number;                        // offset paging only — ignored by getPage*
   limit?: number;
+  cursor?: string;                        // getPage* only — opaque token from the prior page
   descending?: boolean;
   sort?: string;                          // signed field → auto-picked index
   consistent?: boolean;
@@ -66,6 +67,7 @@ interface ListOptions {
   needTotal?: boolean;                    // default true
   reviveItems?: boolean;
   ignoreIndirection?: boolean;
+  retry?: RetryOptions;                   // indirect-hop BatchGetItem retry; defaults to adapter.retry
 }
 ```
 
@@ -81,6 +83,22 @@ Shorthand for `getListByParams(buildKey(partialKey), options)` — the common "l
 
 ```js
 const txVehicles = await adapter.getListUnder({state: 'TX'}, {limit: 50});
+```
+
+### `getPage(options?, example?, index?)` / `getPageByParams(params, options?)`
+
+```ts
+getPage(options?: ListOptions, example?: Partial<TItem>, index?: string): Promise<CursorPage<TItem>>;
+getPageByParams(params: object, options?: ListOptions): Promise<CursorPage<TItem>>;
+```
+
+Cursor-paged siblings of `getList` / `getListByParams` — DynamoDB's native `LastEvaluatedKey` paging. Constant cost per page regardless of depth (offset paging walks COUNT pages toward the offset) and never computes a `total`. Returns `{data, limit, cursor?}`; pass the opaque `cursor` back via `options.cursor` for the next page. With a filter, a page may come back short (even empty) and still carry a cursor — keep paging while `cursor` is present. Shares the whole list pipeline (filter / search / asOf / descriptor hiding / indirect second hop / revive).
+
+```js
+let page = await adapter.getPage({limit: 50});
+while (page.cursor) {
+  page = await adapter.getPage({limit: 50, cursor: page.cursor});
+}
 ```
 
 ### `buildKey(values, options?, params?)` — compose a KeyConditionExpression

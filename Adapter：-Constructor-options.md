@@ -78,6 +78,7 @@ new Adapter<TItem, TKey = Partial<TItem>>(options: AdapterOptions<TItem, TKey>);
 | Field                | Type                     | Notes                                                                                                                                    |
 | -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `projectionFieldMap` | `Record<string, string>` | Alias → real field for projections. Used by [Expressions: Projection builder](Expressions：-Projection-builder).                         |
+| `retry`              | `RetryOptions`           | Default retry policy (`{backoff?, maxAttempts?}`) for chunked `BatchWriteItem` / `BatchGetItem` in bulk methods; per-call `options.retry` overrides. Default: exponential + jitter, 50 ms → 20 s cap, 8 attempts. Transactions excluded. See [Batch and transactions](Batch-and-transactions#retryoptions). |
 | `hooks`              | `AdapterHooks<TItem>`    | Per-instance hook overrides; merges over defaults. See [Adapter: Hooks](Adapter：-Hooks).                                                |
 
 The constructor throws synchronously when `client`, `table`, or a non-empty `keyFields` is missing, and when `technicalPrefix`-dependent options are declared without it.

@@ -5,7 +5,15 @@
 > **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`TransactWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [`TransactGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/TransactGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [TransactWriteItems API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html). Vocabulary: [Concepts](Concepts).
 
 ```js
-import {applyBatch, applyTransaction, explainTransactionCancellation, getBatch, getTransaction, backoff, TRANSACTION_LIMIT} from 'dynamodb-toolkit/batch';
+import {
+  applyBatch,
+  applyTransaction,
+  explainTransactionCancellation,
+  getBatch,
+  getTransaction,
+  backoff,
+  TRANSACTION_LIMIT
+} from 'dynamodb-toolkit/batch';
 ```
 
 ## Per-call item limits — the asymmetry
@@ -26,6 +34,8 @@ The toolkit's `applyBatch` chunks a long descriptor list into 25-item slices —
 ## `applyBatch(client, ...descriptors)`
 
 Chunked `BatchWriteItem` with `UnprocessedItems` retry + exponential backoff. **Pass as many descriptors as you want — the toolkit chunks transparently.** DynamoDB's `BatchWriteItem` limit is 25 actions per call; `applyBatch` slices a longer list into 25-item chunks and submits each one serially. Returns the total count of items processed (sum across chunks).
+
+The retry loop is configurable via an `{options: {retry}}` sentinel at any position (mirrors `applyTransaction`'s sentinel), where `retry` is a `RetryOptions` — see [`backoff`](#backofffrom-to-finite) below. `getBatch` accepts the same sentinel.
 
 **Signature: rest args.** `applyBatch(client, ...requests)` flattens its variadic arguments — each `request` may be a single `{action, params}` descriptor, an array of descriptors, or `null` (skipped). So both of these are valid:
 
@@ -193,6 +203,19 @@ for (const ms of backoff(50, 2000, true)) {
 }
 ```
 
+### `RetryOptions`
+
+The retry policy accepted by `applyBatch` / `getBatch` (via the `{options: {retry}}` sentinel), the `mass` helpers (trailing argument), and the Adapter (`retry` constructor option, overridden per call by `options.retry`):
+
+```ts
+interface RetryOptions {
+  backoff?: () => Iterable<number>; // per-attempt delays (ms); default: backoff()
+  maxAttempts?: number; // attempt cap before throwing; default 8
+}
+```
+
+A finite `backoff` iterable that runs dry with work still pending throws — silent partial completion is never an outcome. Transactions are excluded: the SDK's adaptive retry handles those.
+
 ## `TRANSACTION_LIMIT`
 
 The DynamoDB cap on `TransactWriteItems` actions per call: `100`. v2 used 25 (the old limit); v3 raised it to match the current SDK.
@@ -201,7 +224,7 @@ The DynamoDB cap on `TransactWriteItems` actions per call: `100`. v2 used 25 (th
 
 The AWS JS SDK does **not** automatically resubmit `UnprocessedItems` / `UnprocessedKeys` — they're surfaced in the response envelope, and the caller is expected to retry them. The toolkit's `applyBatch` and `getBatch` loop on the unprocessed remnant with exponential backoff between attempts. `ProvisionedThroughputExceededException` is also caught and retried; other errors propagate.
 
-If you need different retry behavior, build with the lower-level helpers (`batchWrite` / `batchGet` from inside the package) or write your own loop using `backoff`.
+If you need different retry behavior, pass a `RetryOptions` (fast-fail REST handlers vs patient offline jobs), or write your own loop using `backoff`.
 
 ## Why `applyTransaction` does not chunk
 
