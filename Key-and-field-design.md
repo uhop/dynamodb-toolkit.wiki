@@ -1,6 +1,6 @@
 # Key and field design
 
-A guide to picking the right **partition key**, **sort key**, **secondary indices**, and **technical fields** for a DynamoDB table. This page is advisory, not reference — read [Concepts](Concepts) first for the vocabulary (`pk`, `sk`, GSI, LSI, projection, structural key, `technicalPrefix`). What follows is the "what should I actually choose?" layer on top.
+A guide to picking the right **partition key**, **sort key**, **secondary indices**, and **technical fields** for a DynamoDB table. This page is advisory, not reference — read [Concepts](Concepts) first for the vocabulary (`pk`, `sk`, GSI, LSI, projection, structural key, `technicalPrefix`). What follows is the "what should I actually choose?" layer on top. Two companions go deeper: [Key expression patterns](Key-expression-patterns) (a catalogue of composite-key shapes) and the [Hierarchical data walkthrough](Hierarchical-data-walkthrough) (a worked end-to-end design).
 
 Three rules you can trust before reading the rest:
 

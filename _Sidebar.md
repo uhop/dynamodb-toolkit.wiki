@@ -13,6 +13,15 @@
 - [Migration: v2 to v3](Migration：-v2-to-v3)
 - [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet)
 
+**Guides**
+
+- [Hierarchical data walkthrough](Hierarchical-data-walkthrough)
+- [Key expression patterns](Key-expression-patterns)
+- [Multi-type tables](Multi-type-tables)
+- [Pagination](Pagination)
+- [Mass operation semantics](Mass-operation-semantics)
+- [URL schema design](URL-schema-design)
+
 **Adapter**
 
 - [Adapter](Adapter)

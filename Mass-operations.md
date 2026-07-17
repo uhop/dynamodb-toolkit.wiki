@@ -1,6 +1,6 @@
 # Mass operations
 
-`dynamodb-toolkit/mass` exports primitives the Adapter composes for its mass methods (see [Adapter: Mass methods](Adapter：-Mass-methods)). Use them directly when you need finer control or when you don't have an Adapter.
+`dynamodb-toolkit/mass` exports primitives the Adapter composes for its mass methods (see [Adapter: Mass methods](Adapter：-Mass-methods)). Use them directly when you need finer control or when you don't have an Adapter. Two guides cover the semantics these primitives implement: [Pagination](Pagination) (offset vs cursor reads, RCU costs) and [Mass operation semantics](Mass-operation-semantics) (atomicity, failure buckets, resume).
 
 > **See also (AWS JS SDK v3):** [`QueryCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/QueryCommand/) / [`ScanCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/ScanCommand/) · [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [Paginating Query results](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html). Vocabulary: [Concepts](Concepts).
 

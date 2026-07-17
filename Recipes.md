@@ -4,6 +4,8 @@ Pattern-first pages for common DynamoDB problems that feel trivial in SQL but ne
 
 Every recipe opens with the **SQL-equivalent question**, shows the pattern against real toolkit primitives, tables the cost / capacity tradeoffs, and calls out "when this doesn't fit" honestly. None of them is "the only way" — the closing sections list the alternatives you might reach for instead.
 
+Recipes answer "how do I do X". For the design-level layer — how to shape keys, tables, paging, and URLs in the first place — see the guides: [Hierarchical data walkthrough](Hierarchical-data-walkthrough), [Key expression patterns](Key-expression-patterns), [Multi-type tables](Multi-type-tables), [Pagination](Pagination), [Mass operation semantics](Mass-operation-semantics), [URL schema design](URL-schema-design).
+
 ## Which recipe?
 
 | If you want to… | Start here |
