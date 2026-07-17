@@ -2,6 +2,50 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.8.0 — 2026-07-17
+
+The framework-adapter consolidation plus a broad additive round: cursor pagination end to end, configurable batch retry, and the REST wire gains resumable mass ops, richer results, and a delete-all guard. Additive except one deliberate default flip on the wire (the unscoped-`DELETE /` guard, below).
+
+### Framework adapters in the box
+
+- **`dynamodb-toolkit/express` · `/koa` · `/fetch` · `/lambda` subpath exports.** The four standalone `dynamodb-toolkit-{express,koa,fetch,lambda}` packages are absorbed as thin ports over one shared neutral-result engine (`src/http/engine.js`) — identical wire contract across all four and the bundled `node:http` handler, verified by a shared 30+ case contract suite run through each adapter's own harness. Runtime stays zero-dep: frameworks are duck-typed; `express` / `koa` / `@types/*` are devDeps only. `dynamodb-toolkit/lambda/local.js` ships `createNodeListener` / `createFetchBridge` local-debug bridges. The standalone packages get one final release each as frozen re-export thunks and are then archived.
+
+### Pagination
+
+- **Cursor pagination, end to end.** New `cursorList` mass primitive (native `LastEvaluatedKey` paging — constant cost per page, page-boundary cursors that never skip or duplicate on filtered queries) and `adapter.getPage` / `getPageByParams` sharing the whole list pipeline (filter / search / `asOf` / descriptor hiding / indirect second hop / revive). On the wire: `GET /?cursor[=token]` returns `{data, limit, cursor?}`; malformed tokens are `400 BadCursor`. Offset paging is unchanged; the new [Pagination](Pagination) guide covers the trade-offs and RCU math.
+- **NDJSON list output.** `GET /?format=jsonl` streams one item per line, no envelope; in cursor mode the next-page token rides the `x-cursor` response header. Backed by a new neutral `text` result type across the engine and all ports.
+
+### Batch retry
+
+- **`RetryOptions` (`{backoff?, maxAttempts?}`).** The hard-coded `backoff(50, 20_000)` + 8 attempts on `BatchWriteItem` / `BatchGetItem` loops is now a policy: pass it via an `{options: {retry}}` sentinel on `applyBatch` / `getBatch` (mirroring `applyTransaction`'s sentinel), as a trailing argument on the `mass` helpers, or once per Adapter (`retry` constructor option, per-call `options.retry` override). A custom finite backoff running dry with work pending throws — no silent partial completion. Transactions are excluded (the SDK's adaptive retry owns those).
+
+### REST wire
+
+- **`-by-keys` routes + `keys` param are canonical** (`getByKeys` / `deleteByKeys` naming, mirrored on the wire); the `-by-names` / `names` spellings remain as aliases.
+- **Unscoped-`DELETE /` guard — the one default behavior change.** A `DELETE /` with no filter, no search, and an empty `exampleFromContext` scope is now `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Restore the old behavior with `policy.confirmMassDelete: false`.
+- **Resumable mass ops on the wire.** The mass routes accept `?max-items=N` (soft page-boundary cap) and `?resume=<token>`; responses carry the full mass-result body — `skipped` / `failed` / `conflicts` / `cursor` appear only when non-empty, so clean runs keep the historical `{processed: N}` shape.
+- New rest-core exports: `parseCursor` (boundary validation for attacker-controlled tokens), `parseMassOptions`, `buildMassResult`; `RestPolicyOverrides` type (partial `envelope` / `statusCodes` overrides now typecheck).
+
+### Fixes and smaller improvements
+
+- **`random()` is now uniform** across `[0-9a-z]` (rejection sampling; the base-36 `padStart` encoding biased even positions toward `0`–`7`).
+- **Mass-op cursors carry a versioned envelope** (`v: 1`); versionless pre-3.8 cursors still decode, unknown versions throw.
+- **`coerceFilterValue` is public** — custom filter paths can reuse the declared-type coercion.
+- **`applyFilter` surfaces KCE fallbacks**: clauses that lost the one-per-key-component promotion slot are listed on a non-enumerable `params.filterFallbacks` diagnostic.
+- **`buildCondition`'s `in` op takes the polymorphic `value`** (array), matching the filter-clause shape; the plural `values` stays as a deprecated alias.
+- `paginateList`'s offset boundary assumption documented (the REST layer clamps; programmatic callers are trusted).
+
+### Internal
+
+- Expression builders share one placeholder allocator (`src/expressions/allocator.js`) — six hand-rolled copies removed, emitted aliases byte-identical.
+- TypeScript 7 (native tsc) adopted for the type checks; dev deps swept to latest.
+- Tests: 865 Node · 841 Bun · 841 Deno · `ts-check` / `js-check` / lint green.
+
+### Wiki
+
+- Six new design-level guides under a new **Guides** section: [Hierarchical data walkthrough](Hierarchical-data-walkthrough), [Key expression patterns](Key-expression-patterns), [Multi-type tables](Multi-type-tables), [Pagination](Pagination), [Mass operation semantics](Mass-operation-semantics), [URL schema design](URL-schema-design).
+- Five consolidated adapter pages ([Framework adapters](Framework-adapters) + one per adapter) replace the satellite wikis; [Plain Express routes](Plain-Express-routes) shows the no-adapter path.
+
 ## 3.7.1 — 2026-04-23
 
 Performance fix on the filter compiler plus a substantial documentation refresh. No API-shape changes; drop-in over 3.7.0.
