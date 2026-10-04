@@ -295,16 +295,16 @@ Security + correctness hardening sweep. Full module-by-module audit — 19 bug f
 
 ### Behavior changes to be aware of (all fix footguns)
 
-| Change | Before | After |
-|---|---|---|
-| `backoff()` default cap | undocumented 60 s | 20 s |
-| `batchWrite` / `batchGet` attempts | infinite retry | 8 (throws after) |
-| Unknown `action` in `applyBatch` / `applyTransaction` | silent drop | throws |
-| Unknown `arrayOp.op` in `buildUpdate` | silent drop | throws |
-| `Adapter` with non-array `keyFields` | silently accepted (broken) | throws |
-| Handler request body > 1 MB | unbounded | 413 `PayloadTooLarge` |
-| `?offset=` on list routes | unbounded | capped at 100 000 |
-| `getPath({}, 'toString')` | `Function.prototype.toString` | `defaultValue` |
+| Change                                                | Before                        | After                 |
+| ----------------------------------------------------- | ----------------------------- | --------------------- |
+| `backoff()` default cap                               | undocumented 60 s             | 20 s                  |
+| `batchWrite` / `batchGet` attempts                    | infinite retry                | 8 (throws after)      |
+| Unknown `action` in `applyBatch` / `applyTransaction` | silent drop                   | throws                |
+| Unknown `arrayOp.op` in `buildUpdate`                 | silent drop                   | throws                |
+| `Adapter` with non-array `keyFields`                  | silently accepted (broken)    | throws                |
+| Handler request body > 1 MB                           | unbounded                     | 413 `PayloadTooLarge` |
+| `?offset=` on list routes                             | unbounded                     | capped at 100 000     |
+| `getPath({}, 'toString')`                             | `Function.prototype.toString` | `defaultValue`        |
 
 See the per-page wiki updates ([REST core](REST-core), [HTTP handler](HTTP-handler), [Batch and transactions](Batch-and-transactions), [Mass operations](Mass-operations)) for the detailed surface.
 

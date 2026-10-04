@@ -184,7 +184,7 @@ await adapter.delete(
 
 ## `returnFailedItem` — introspect the item that lost the check
 
-`post`, `put`, `patch`, and `delete` all accept `{returnFailedItem: true}`. When set, the toolkit adds `ReturnValuesOnConditionCheckFailure: 'ALL_OLD'` to the request — so when the existence check (or any `options.conditions`) fails, the thrown `ConditionalCheckFailedException` carries the *current state of the item* on its `Item` field. Useful for "tell me what I collided with" messages.
+`post`, `put`, `patch`, and `delete` all accept `{returnFailedItem: true}`. When set, the toolkit adds `ReturnValuesOnConditionCheckFailure: 'ALL_OLD'` to the request — so when the existence check (or any `options.conditions`) fails, the thrown `ConditionalCheckFailedException` carries the _current state of the item_ on its `Item` field. Useful for "tell me what I collided with" messages.
 
 ```js
 try {

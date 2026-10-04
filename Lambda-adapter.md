@@ -174,28 +174,28 @@ Unrecognized events fall through as v1; feeding the handler a bare object that d
 
 Each event shape has a matching result shape. The adapter writes the right one:
 
-| Event shape                            | Type (`aws-lambda`)                           | Envelope fields                               |
-| -------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
-| API Gateway REST v1                    | `APIGatewayProxyResult`                       | `{statusCode, body, headers?, multiValueHeaders?, isBase64Encoded?}` |
-| API Gateway HTTP v2 / Function URL     | `APIGatewayProxyStructuredResultV2`           | `{statusCode, body, headers?, cookies?, isBase64Encoded?}` |
-| ALB                                    | `ALBResult`                                   | `{statusCode, statusDescription?, body, headers?, multiValueHeaders?, isBase64Encoded?}` |
+| Event shape                        | Type (`aws-lambda`)                 | Envelope fields                                                                          |
+| ---------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| API Gateway REST v1                | `APIGatewayProxyResult`             | `{statusCode, body, headers?, multiValueHeaders?, isBase64Encoded?}`                     |
+| API Gateway HTTP v2 / Function URL | `APIGatewayProxyStructuredResultV2` | `{statusCode, body, headers?, cookies?, isBase64Encoded?}`                               |
+| ALB                                | `ALBResult`                         | `{statusCode, statusDescription?, body, headers?, multiValueHeaders?, isBase64Encoded?}` |
 
 The three overlap on `{statusCode, body, headers?, multiValueHeaders?}`, so the adapter emits a single shape that satisfies whichever envelope the trigger expects. Consumers rarely have to narrow the union.
 
 ### Per-shape translation table
 
-| Concept         | API Gateway v1                                        | API Gateway v2 / Function URL                 | ALB                                                    |
-| --------------- | ----------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
-| Method          | `event.httpMethod`                                    | `event.requestContext.http.method`            | `event.httpMethod`                                     |
-| Path            | `event.path` (stage prefix stripped)                  | `event.rawPath`                               | `event.path` (listener path)                           |
-| Query (flat)    | `event.queryStringParameters` (may be `null`)         | `event.queryStringParameters` (may be `null`) | `event.queryStringParameters` (may be `null`)          |
-| Query (multi)   | `event.multiValueQueryStringParameters`               | n/a (HTTP API collapses duplicates with commas) | `event.multiValueQueryStringParameters` (multi-value mode only) |
-| Body            | `event.body: string \| null`                          | `event.body: string \| null`                  | `event.body: string \| null`                           |
-| Body base64?    | `event.isBase64Encoded`                               | `event.isBase64Encoded`                       | `event.isBase64Encoded`                                |
-| Headers         | `event.headers` + `event.multiValueHeaders`           | `event.headers` (comma-joined duplicates)     | `event.headers` OR `event.multiValueHeaders` (exclusive) |
-| Cookies         | `event.headers.cookie`                                | `event.cookies: string[]`                     | `event.headers.cookie`                                 |
-| Path stripping  | API Gateway strips stage before dispatch              | HTTP API strips stage automatically           | None &mdash; raw listener path passes through          |
-| Response shape  | `APIGatewayProxyResult`                               | `APIGatewayProxyStructuredResultV2`           | `ALBResult` with `multiValueHeaders` when mirrored     |
+| Concept        | API Gateway v1                                | API Gateway v2 / Function URL                   | ALB                                                             |
+| -------------- | --------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
+| Method         | `event.httpMethod`                            | `event.requestContext.http.method`              | `event.httpMethod`                                              |
+| Path           | `event.path` (stage prefix stripped)          | `event.rawPath`                                 | `event.path` (listener path)                                    |
+| Query (flat)   | `event.queryStringParameters` (may be `null`) | `event.queryStringParameters` (may be `null`)   | `event.queryStringParameters` (may be `null`)                   |
+| Query (multi)  | `event.multiValueQueryStringParameters`       | n/a (HTTP API collapses duplicates with commas) | `event.multiValueQueryStringParameters` (multi-value mode only) |
+| Body           | `event.body: string \| null`                  | `event.body: string \| null`                    | `event.body: string \| null`                                    |
+| Body base64?   | `event.isBase64Encoded`                       | `event.isBase64Encoded`                         | `event.isBase64Encoded`                                         |
+| Headers        | `event.headers` + `event.multiValueHeaders`   | `event.headers` (comma-joined duplicates)       | `event.headers` OR `event.multiValueHeaders` (exclusive)        |
+| Cookies        | `event.headers.cookie`                        | `event.cookies: string[]`                       | `event.headers.cookie`                                          |
+| Path stripping | API Gateway strips stage before dispatch      | HTTP API strips stage automatically             | None &mdash; raw listener path passes through                   |
+| Response shape | `APIGatewayProxyResult`                       | `APIGatewayProxyStructuredResultV2`             | `ALBResult` with `multiValueHeaders` when mirrored              |
 
 ### URL reconstruction
 
@@ -483,14 +483,14 @@ If you're running a long-lived Node server in production, use the toolkit's dedi
 
 ### Runtime support
 
-| Runtime                  | Bridge              | Notes                                                       |
-| ------------------------ | ------------------- | ----------------------------------------------------------- |
-| Node 20+                 | `createNodeListener`| `http.createServer(listener).listen(port)`.                 |
-| Bun                      | `createFetchBridge` | `Bun.serve({port, fetch: bridge})`.                         |
-| Deno                     | `createFetchBridge` | `Deno.serve({port}, bridge)`.                               |
-| Cloudflare Workers       | `createFetchBridge` | `export default {fetch: bridge}`.                           |
-| Hono / itty-router       | `createFetchBridge` | Pass the raw Request.                                       |
-| Koa / Express (as glue)  | `createNodeListener`| 10 lines of glue; see above.                                |
+| Runtime                 | Bridge               | Notes                                       |
+| ----------------------- | -------------------- | ------------------------------------------- |
+| Node 20+                | `createNodeListener` | `http.createServer(listener).listen(port)`. |
+| Bun                     | `createFetchBridge`  | `Bun.serve({port, fetch: bridge})`.         |
+| Deno                    | `createFetchBridge`  | `Deno.serve({port}, bridge)`.               |
+| Cloudflare Workers      | `createFetchBridge`  | `export default {fetch: bridge}`.           |
+| Hono / itty-router      | `createFetchBridge`  | Pass the raw Request.                       |
+| Koa / Express (as glue) | `createNodeListener` | 10 lines of glue; see above.                |
 
 The bridges' only `node:*` import is `node:buffer` (base64 / bytes conversion). Bun and Deno ship `node:buffer` as a compat shim; Cloudflare Workers ship it as part of the `nodejs_compat` flag.
 
@@ -558,11 +558,11 @@ For the local-debug bridges, the same rule applies: `createNodeListener` / `crea
 
 ### Error responses
 
-| Condition                              | Status | `code`            |
-| -------------------------------------- | ------ | ----------------- |
-| Decoded body exceeds `maxBodyBytes`    | `413`  | `PayloadTooLarge` |
-| Body is not valid JSON                 | `400`  | `BadJsonBody`     |
-| `PUT /-load` body is not an array      | `400`  | `BadLoadBody`     |
+| Condition                           | Status | `code`            |
+| ----------------------------------- | ------ | ----------------- |
+| Decoded body exceeds `maxBodyBytes` | `413`  | `PayloadTooLarge` |
+| Body is not valid JSON              | `400`  | `BadJsonBody`     |
+| `PUT /-load` body is not an array   | `400`  | `BadLoadBody`     |
 
 Body is `null` for requests with no payload (empty body on POST, or GET-shaped requests).
 
@@ -710,12 +710,12 @@ The `framework: 'lambda'` discriminator lets a tenant-scoping callback shared ac
 
 `maxBodyBytes` (shared; default 1 MiB) is the tenant-level cap enforced at the adapter layer before `JSON.parse` runs. Lambda also enforces platform-level caps, and they're different per trigger:
 
-| Trigger                          | Platform cap                  |
-| -------------------------------- | ----------------------------- |
-| API Gateway REST (v1)            | 10 MB (sync), `6 MB` via SDK  |
-| API Gateway HTTP (v2)            | 6 MB                          |
-| Lambda Function URL              | 6 MB                          |
-| ALB                              | 1 MB (default), configurable up to tens of MB |
+| Trigger               | Platform cap                                  |
+| --------------------- | --------------------------------------------- |
+| API Gateway REST (v1) | 10 MB (sync), `6 MB` via SDK                  |
+| API Gateway HTTP (v2) | 6 MB                                          |
+| Lambda Function URL   | 6 MB                                          |
+| ALB                   | 1 MB (default), configurable up to tens of MB |
 
 Keep `maxBodyBytes` &le; the trigger's platform cap; the adapter cap fires first and returns a clean JSON `413` instead of AWS's raw platform error. Requests over the platform cap never reach the handler at all &mdash; they get rejected at the trigger with an AWS-specific error.
 

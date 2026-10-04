@@ -52,15 +52,15 @@ await docClient.send(new UpdateCommand(params));
 
 What each builder adds:
 
-| Builder | Populates | Works with |
-|---|---|---|
-| `buildUpdate` | `UpdateExpression`, `ExpressionAttributeNames`, `ExpressionAttributeValues` | `UpdateCommand`, `TransactWriteItems.Update` |
-| `buildCondition` | `ConditionExpression` (AND-merges with existing), names / values | any Command that accepts `ConditionExpression` |
-| `buildSearch` / `buildFilterByExample` | `FilterExpression`, names / values | `QueryCommand`, `ScanCommand` |
-| `buildKeyCondition` | `KeyConditionExpression` (AND-merges), names / values | `QueryCommand` |
-| `addProjection` | `ProjectionExpression`, names | any Command that accepts `ProjectionExpression` |
-| `adapter.applyFilter` | `KeyConditionExpression` (auto-promoted clauses) + `FilterExpression` (rest), names / values | `QueryCommand`, `ScanCommand` |
-| `adapter.buildKey` | `KeyConditionExpression`, names / values | `QueryCommand` — ergonomic wrapper around `buildKeyCondition` that uses the Adapter's declared `keyFields` / `structuralKey` |
+| Builder                                | Populates                                                                                    | Works with                                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `buildUpdate`                          | `UpdateExpression`, `ExpressionAttributeNames`, `ExpressionAttributeValues`                  | `UpdateCommand`, `TransactWriteItems.Update`                                                                                 |
+| `buildCondition`                       | `ConditionExpression` (AND-merges with existing), names / values                             | any Command that accepts `ConditionExpression`                                                                               |
+| `buildSearch` / `buildFilterByExample` | `FilterExpression`, names / values                                                           | `QueryCommand`, `ScanCommand`                                                                                                |
+| `buildKeyCondition`                    | `KeyConditionExpression` (AND-merges), names / values                                        | `QueryCommand`                                                                                                               |
+| `addProjection`                        | `ProjectionExpression`, names                                                                | any Command that accepts `ProjectionExpression`                                                                              |
+| `adapter.applyFilter`                  | `KeyConditionExpression` (auto-promoted clauses) + `FilterExpression` (rest), names / values | `QueryCommand`, `ScanCommand`                                                                                                |
+| `adapter.buildKey`                     | `KeyConditionExpression`, names / values                                                     | `QueryCommand` — ergonomic wrapper around `buildKeyCondition` that uses the Adapter's declared `keyFields` / `structuralKey` |
 
 **Simple case**: pass `{}` as the starting `params`, the builder fills in what it needs, use the returned object directly.
 
@@ -283,7 +283,7 @@ Typical use: call the `marshall` direction in `prepare`, `unmarshall` in `revive
 
 The toolkit ships a [`checkConsistency` hook](Adapter：-Hooks) plus a transaction auto-upgrade path ([Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade)) that together let you **enforce invariants on every write without reading the current item back to the client first**.
 
-When a partial update touches a subset of fields, the natural worry is "did I just break an invariant this item was supposed to hold?" The naive approach is: read the full item, combine it with the patch in memory, check the invariant in JavaScript, write back. That's two round-trips and a race window. The toolkit approach is: the `checkConsistency(batch)` hook inspects the *outgoing* write descriptor and returns extra `makeCheck` descriptors — each a `ConditionExpression` that DynamoDB evaluates server-side. If all checks pass, the write commits atomically as part of the same `TransactWriteItems`; if any fail, the whole transaction is rejected with `TransactionCanceledException` and the database is unchanged.
+When a partial update touches a subset of fields, the natural worry is "did I just break an invariant this item was supposed to hold?" The naive approach is: read the full item, combine it with the patch in memory, check the invariant in JavaScript, write back. That's two round-trips and a race window. The toolkit approach is: the `checkConsistency(batch)` hook inspects the _outgoing_ write descriptor and returns extra `makeCheck` descriptors — each a `ConditionExpression` that DynamoDB evaluates server-side. If all checks pass, the write commits atomically as part of the same `TransactWriteItems`; if any fail, the whole transaction is rejected with `TransactionCanceledException` and the database is unchanged.
 
 Net effect: the invariant check happens **at the database level, without transferring anything to the client and back**. The caller sees either the write commit cleanly or a single rejection — never a torn update or a stale snapshot. Use it for referential integrity ("parent must exist"), optimistic locking (revision / version checks), quota enforcement, tenant scoping, or any rule where the answer is "it depends on other rows".
 
@@ -291,15 +291,15 @@ Net effect: the invariant check happens **at the database level, without transfe
 
 Per-Adapter customization lives in the `hooks` bag. The toolkit composes built-in steps around your hooks — see [Adapter: Hooks — Built-in steps](Adapter：-Hooks#built-in-steps-composed-with-your-hooks) for the composition rules. At a glance:
 
-| Hook | When | What your override adds |
-|---|---|---|
-| `prepare(item, isPatch)` | Every non-`Raw` write | Domain-level derived fields, cross-field coercions, transient-field stripping. (Built-in covers `searchable` mirrors, `structuralKey` composition, `typeField` stamping, `technicalPrefix` validation, `versionField` init.) |
-| `prepareKey(key, index)` | Every keyed op | Index-specific key reshaping, external-ID translation. (Built-in covers `structuralKey` composition.) |
-| `prepareListInput(example, index)` | `getList` | Build the `Query` / `Scan` input from an `example` + index name. |
-| `updateInput(input, op)` | Every single write | Last-chance mutation of the built `params` before SDK dispatch. |
-| `revive(item, fields)` | Every read | Domain-level decoding (marshaller unwraps, field-shape fixes). (Built-in covers `technicalPrefix` stripping.) |
-| `validateItem(item, isPatch)` | Every validated write | Throw on invalid items before hitting DynamoDB. |
-| `checkConsistency(batch)` | Every single-op write | Return extra `makeCheck` descriptors DynamoDB evaluates atomically with the write — invariant enforcement at the DB level, no client round-trip. See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade). |
+| Hook                               | When                  | What your override adds                                                                                                                                                                                                       |
+| ---------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prepare(item, isPatch)`           | Every non-`Raw` write | Domain-level derived fields, cross-field coercions, transient-field stripping. (Built-in covers `searchable` mirrors, `structuralKey` composition, `typeField` stamping, `technicalPrefix` validation, `versionField` init.)  |
+| `prepareKey(key, index)`           | Every keyed op        | Index-specific key reshaping, external-ID translation. (Built-in covers `structuralKey` composition.)                                                                                                                         |
+| `prepareListInput(example, index)` | `getList`             | Build the `Query` / `Scan` input from an `example` + index name.                                                                                                                                                              |
+| `updateInput(input, op)`           | Every single write    | Last-chance mutation of the built `params` before SDK dispatch.                                                                                                                                                               |
+| `revive(item, fields)`             | Every read            | Domain-level decoding (marshaller unwraps, field-shape fixes). (Built-in covers `technicalPrefix` stripping.)                                                                                                                 |
+| `validateItem(item, isPatch)`      | Every validated write | Throw on invalid items before hitting DynamoDB.                                                                                                                                                                               |
+| `checkConsistency(batch)`          | Every single-op write | Return extra `makeCheck` descriptors DynamoDB evaluates atomically with the write — invariant enforcement at the DB level, no client round-trip. See [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade). |
 
 ### Indirect indices
 
@@ -315,7 +315,7 @@ Terms that belong to DynamoDB itself. These short definitions are here so every 
 
 ### Primary index — the base table itself
 
-The table's primary key (partition key + optional sort key) *is* the primary index. Every DynamoDB table is a key-value store sorted by the primary key; there is no separate "primary index" object to create. `GetItem` / `Query` / `Scan` on the table name target this index.
+The table's primary key (partition key + optional sort key) _is_ the primary index. Every DynamoDB table is a key-value store sorted by the primary key; there is no separate "primary index" object to create. `GetItem` / `Query` / `Scan` on the table name target this index.
 
 Everything in the rest of this section — GSI, LSI, projection, `KeyConditionExpression` — is about adding **secondary** access paths on top of the primary key. If your read pattern fits the primary key directly (e.g. "get item by id"), you don't need any of it.
 
@@ -326,7 +326,7 @@ The primary key gives you exactly one way to look items up — the partition key
 - **A different ordering.** Primary key orders by partition then sort. Want chronological? Need a GSI with `created_at` as sort key. Want alphabetical by name? Need a GSI with the name as sort key. The base table can have only one ordering; each GSI / LSI adds another.
 - **A different access predicate.** Look items up by email, by tenant, by status, by tag — anything that isn't the partition key. Each of these is a GSI whose partition key is the field you want to query by.
 - **Compound / structured sort keys** that support `BEGINS_WITH(...)` and range queries. Concatenate multiple attribute values (often with a separator like `#` or `|`) into a single sort-key string; query for `begins_with(sortKey, 'active#2026-04-')` to get "all active items from April 2026". This is the workhorse single-table-design pattern — one GSI can serve many access patterns if the sort key is designed around the prefixes you want to query. See [Structural key](#structural-key) for the toolkit's declarative take.
-- **Sparse indexes — include / exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field *conditionally* in your `prepare` hook (or declaratively via `indices[*].sparse: {onlyWhen}`); items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter：-Indirect-indices) pattern when the index projection is `KEYS_ONLY`.
+- **Sparse indexes — include / exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field _conditionally_ in your `prepare` hook (or declaratively via `indices[*].sparse: {onlyWhen}`); items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter：-Indirect-indices) pattern when the index projection is `KEYS_ONLY`.
 
 Worked examples of each pattern:
 
@@ -343,7 +343,7 @@ A secondary index with its own partition / sort key, replicated asynchronously, 
 
 ### LSI — Local Secondary Index
 
-A secondary index that **shares the base table's partition key** but chooses a different sort key. Created only at table-creation time — can't be added later. Strongly-consistent reads are available (unlike GSI, which is eventually consistent). Use when you need a second sort order *within* each partition. See [Local Secondary Indexes (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html).
+A secondary index that **shares the base table's partition key** but chooses a different sort key. Created only at table-creation time — can't be added later. Strongly-consistent reads are available (unlike GSI, which is eventually consistent). Use when you need a second sort order _within_ each partition. See [Local Secondary Indexes (AWS docs)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html).
 
 ### Projection (index attribute copy)
 
@@ -360,6 +360,7 @@ See [Attribute projections in secondary indexes (AWS docs)](https://docs.aws.ama
 The **partition-key-plus-optional-sort-key** predicate on a `Query`. Must reference the partition key with `=`; the sort key can use `=`, range ops (`<`, `<=`, `>`, `>=`, `BETWEEN`), or `BEGINS_WITH(...)`. This is **not** the same as `ConditionExpression` — you cannot filter arbitrary attributes here.
 
 The toolkit ships **two** builders:
+
 - **Primitive:** [`buildKeyCondition(input, params?)`](Expressions：-Condition-builder) from `dynamodb-toolkit/expressions` — takes a fully-prepared value string, appropriate for callers composing the key value themselves.
 - **Ergonomic:** [`adapter.buildKey(values, options?, params?)`](Adapter：-Constructor-options) — takes an object keyed by `keyFields` names, uses the Adapter's declared `keyFields` / `structuralKey` to compose the prefix automatically. Supports `{self: true}` (self + descendants) and `{partial: 'abc'}` (narrow next tier).
 
@@ -374,6 +375,7 @@ A predicate that gates a `Put` / `Update` / `Delete` (fail-on-mismatch semantics
 A predicate applied **after** the server-side `Query` / `Scan` returns matching items. Does not reduce read capacity — the scanned bytes still count.
 
 The toolkit ships three ways to build one:
+
 - [`buildSearch`](Expressions：-Filter-builder) for substring filtering over `searchable` mirror columns.
 - [`buildFilterByExample`](Expressions：-Filter-builder) for equality clauses from a partial object.
 - [`adapter.applyFilter(params, clauses)`](Adapter：-Constructor-options) — compiles parsed `<op>-<field>=<value>` clauses, auto-promoting pk / sk matches to `KeyConditionExpression` where legal.

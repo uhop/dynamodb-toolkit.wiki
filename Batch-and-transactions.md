@@ -20,12 +20,12 @@ import {
 
 The four DynamoDB bulk APIs do **not** share a limit. `BatchWriteItem` is the one outlier at 25; everything else is 100.
 
-| DynamoDB API | Per-call limit | Toolkit helper |
-|---|---|---|
-| `BatchWriteItem` | **25** items | `applyBatch` — chunks transparently |
-| `BatchGetItem` | 100 items | `getBatch` — chunks transparently |
-| `TransactWriteItems` | 100 actions | `applyTransaction` — **does not chunk** |
-| `TransactGetItems` | 100 items | `getTransaction` — does not chunk |
+| DynamoDB API         | Per-call limit | Toolkit helper                          |
+| -------------------- | -------------- | --------------------------------------- |
+| `BatchWriteItem`     | **25** items   | `applyBatch` — chunks transparently     |
+| `BatchGetItem`       | 100 items      | `getBatch` — chunks transparently       |
+| `TransactWriteItems` | 100 actions    | `applyTransaction` — **does not chunk** |
+| `TransactGetItems`   | 100 items      | `getTransaction` — does not chunk       |
 
 `TransactWriteItems` was at 25 until AWS raised it to 100 in September 2022; `BatchWriteItem` never got the bump. If you're surprised that batch-writes cap at 25 while everything else caps at 100, that's why.
 
@@ -93,11 +93,11 @@ await applyTransaction(
 
 Fields (`TransactWriteOptions`):
 
-| Field                           | SDK field                       | Purpose                                                                                                                                                                                                                       |
-| ------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clientRequestToken`            | `ClientRequestToken`            | Idempotency token. DynamoDB de-duplicates retries carrying the same token for up to 10 minutes — pair with a caller-side retry loop to make transactional writes safe against in-flight failures. 1–36 chars. |
-| `returnConsumedCapacity`        | `ReturnConsumedCapacity`        | `'INDEXES' \| 'TOTAL' \| 'NONE'`.                                                                                                                                                                                             |
-| `returnItemCollectionMetrics`   | `ReturnItemCollectionMetrics`   | `'SIZE' \| 'NONE'`.                                                                                                                                                                                                           |
+| Field                         | SDK field                     | Purpose                                                                                                                                                                                                       |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clientRequestToken`          | `ClientRequestToken`          | Idempotency token. DynamoDB de-duplicates retries carrying the same token for up to 10 minutes — pair with a caller-side retry loop to make transactional writes safe against in-flight failures. 1–36 chars. |
+| `returnConsumedCapacity`      | `ReturnConsumedCapacity`      | `'INDEXES' \| 'TOTAL' \| 'NONE'`.                                                                                                                                                                             |
+| `returnItemCollectionMetrics` | `ReturnItemCollectionMetrics` | `'SIZE' \| 'NONE'`.                                                                                                                                                                                           |
 
 **When to reach for `clientRequestToken`:** the typical pattern is "I want to retry the whole transaction on a transient failure (network blip, 5xx) without worrying about it running twice." Generate one token per logical attempt, use it on every retry, and DynamoDB will return the cached result instead of re-applying the writes.
 
@@ -120,7 +120,7 @@ The toolkit's own callers (`Adapter.move`, the single-op auto-upgrade in [Adapte
 
 ## `explainTransactionCancellation(err, ...descriptors)`
 
-When `applyTransaction` throws, DynamoDB returns a `TransactionCanceledException` whose `CancellationReasons` array carries one entry per action — `Code: 'None'` for actions that didn't fail individually, plus a real code (`ConditionalCheckFailed`, `TransactionConflict`, `ItemCollectionSizeLimitExceeded`, `ProvisionedThroughputExceeded`, `ThrottlingError`, `ValidationError`) for the ones that did. The raw message DynamoDB returns is usable but doesn't tell you *which descriptor* you sent lost the check.
+When `applyTransaction` throws, DynamoDB returns a `TransactionCanceledException` whose `CancellationReasons` array carries one entry per action — `Code: 'None'` for actions that didn't fail individually, plus a real code (`ConditionalCheckFailed`, `TransactionConflict`, `ItemCollectionSizeLimitExceeded`, `ProvisionedThroughputExceeded`, `ThrottlingError`, `ValidationError`) for the ones that did. The raw message DynamoDB returns is usable but doesn't tell you _which descriptor_ you sent lost the check.
 
 `explainTransactionCancellation` pairs the reasons back to the descriptors you sent, filters out the non-failing entries, and returns a structured report plus a ready-to-log summary:
 

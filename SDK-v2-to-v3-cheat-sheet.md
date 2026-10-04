@@ -4,12 +4,12 @@ The toolkit's v3 release coincides with the AWS SDK v2 → v3 migration. This pa
 
 ## Imports
 
-| v2 | v3 |
-| --- | --- |
+| v2                                      | v3                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `require('aws-sdk')` (one mega-package) | `@aws-sdk/client-<service>` per service + `@aws-sdk/lib-<wrapper>` for high-level wrappers |
-| `AWS.DynamoDB` | `import {DynamoDBClient} from '@aws-sdk/client-dynamodb'` |
-| `AWS.DynamoDB.DocumentClient` | `import {DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb'` |
-| `AWS.DynamoDB.Converter` | `import {marshall, unmarshall} from '@aws-sdk/util-dynamodb'` |
+| `AWS.DynamoDB`                          | `import {DynamoDBClient} from '@aws-sdk/client-dynamodb'`                                  |
+| `AWS.DynamoDB.DocumentClient`           | `import {DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb'`                             |
+| `AWS.DynamoDB.Converter`                | `import {marshall, unmarshall} from '@aws-sdk/util-dynamodb'`                              |
 
 Tree-shakable: only the Commands you import end up in your bundle.
 
@@ -93,14 +93,14 @@ const client = new DynamoDBClient({
 
 `@aws-sdk/lib-dynamodb` middleware handles plain JS ↔ DynamoDB AttributeValues automatically — same idea as v2's DocumentClient.
 
-| v2 quirk | v3 behavior |
-| --- | --- |
-| Empty strings: rejected by default | Allowed (DynamoDB has accepted them since 2020) |
-| `undefined` values: silently dropped | Throws unless `marshallOptions.removeUndefinedValues: true` |
-| Numbers > `Number.MAX_SAFE_INTEGER`: lossy | Set `unmarshallOptions.wrapNumbers: true` to get `NumberValue` instances |
-| `BigInt`: not supported by Converter | Round-trips as `BigInt` (note: `JSON.stringify` breaks on BigInt without a custom replacer) |
-| Sets via `client.createSet([...])` | Pass `new Set([...])` — type detected from element types (strings → SS, numbers → NS, Uint8Array → BS) |
-| Binary sets had marshalling bugs in early v3 | Cover round-trips of `new Set([Uint8Array.of(...)])` in your tests |
+| v2 quirk                                     | v3 behavior                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Empty strings: rejected by default           | Allowed (DynamoDB has accepted them since 2020)                                                        |
+| `undefined` values: silently dropped         | Throws unless `marshallOptions.removeUndefinedValues: true`                                            |
+| Numbers > `Number.MAX_SAFE_INTEGER`: lossy   | Set `unmarshallOptions.wrapNumbers: true` to get `NumberValue` instances                               |
+| `BigInt`: not supported by Converter         | Round-trips as `BigInt` (note: `JSON.stringify` breaks on BigInt without a custom replacer)            |
+| Sets via `client.createSet([...])`           | Pass `new Set([...])` — type detected from element types (strings → SS, numbers → NS, Uint8Array → BS) |
+| Binary sets had marshalling bugs in early v3 | Cover round-trips of `new Set([Uint8Array.of(...)])` in your tests                                     |
 
 The toolkit's `Adapter` requires a `DynamoDBDocumentClient` — you control marshall behavior at construction time.
 

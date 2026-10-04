@@ -4,12 +4,12 @@ The contract behind `deleteListByParams`, `cloneListByParams`, `moveListByParams
 
 ## The model: a paged walk of individual writes
 
-A mass operation is **not a transaction**. It is a `Query`/`Scan` walked page by page, each page's items written through chunked `BatchWriteItem` (25 per call) or per-item Commands (`strategy: 'sequential'`, or automatically when per-item conditions are in play). The SQL intuition to unlearn: `DELETE FROM t WHERE …` is atomic in SQL; here it is thousands of individually-succeeding deletes. There is no rollback — there is *accounting*.
+A mass operation is **not a transaction**. It is a `Query`/`Scan` walked page by page, each page's items written through chunked `BatchWriteItem` (25 per call) or per-item Commands (`strategy: 'sequential'`, or automatically when per-item conditions are in play). The SQL intuition to unlearn: `DELETE FROM t WHERE …` is atomic in SQL; here it is thousands of individually-succeeding deletes. There is no rollback — there is _accounting_.
 
 Consequences, stated plainly:
 
 - **Atomicity boundary = one item.** Even within a 25-item batch, items succeed and fail independently.
-- **Isolation = none.** Concurrent readers see the operation in progress; concurrent writers interleave with it. Scope-freeze (`asOf`) bounds *which* items the walk touches (only those created at or before the timestamp — requires `createdAtField`), not what readers observe.
+- **Isolation = none.** Concurrent readers see the operation in progress; concurrent writers interleave with it. Scope-freeze (`asOf`) bounds _which_ items the walk touches (only those created at or before the timestamp — requires `createdAtField`), not what readers observe.
 - **Durability = per item.** Once an item's write is accepted, it stays regardless of what happens to the rest of the operation.
 
 When you actually need multi-item atomicity, that's [`applyTransaction`](Batch-and-transactions) — all-or-nothing, capped at 100 actions, no chunking (chunking a transaction would forfeit exactly the atomicity you asked for). The two compose: mass ops for bulk shape, transactions for the small invariant-critical clusters.
@@ -30,12 +30,12 @@ interface MassOpResult {
 
 What lands where — the bucket is the semantic:
 
-| Bucket | Meaning | Typical causes |
-| --- | --- | --- |
-| `processed` | The write happened. | — |
-| `skipped` | The operation *chose* not to write — expected outcome, not an error. | `ifNotExists` hit an existing item (including re-encounters on resume); `edit` produced no change; a `mapFn` returned falsy (per-item veto); `rename` put-collision at the destination. |
-| `failed` | The write was attempted and rejected. | Validation errors, item-collection limits, unclassified SDK errors. `reason` names the class; `sdkError` carries the original. |
-| `conflicts` | Optimistic-concurrency loss (`versionField` declared): someone else wrote the item between read and write. | Version mismatch on `editListByParams` and friends. Retryable by re-running — the next pass reads the fresh version. |
+| Bucket      | Meaning                                                                                                    | Typical causes                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `processed` | The write happened.                                                                                        | —                                                                                                                                                                                       |
+| `skipped`   | The operation _chose_ not to write — expected outcome, not an error.                                       | `ifNotExists` hit an existing item (including re-encounters on resume); `edit` produced no change; a `mapFn` returned falsy (per-item veto); `rename` put-collision at the destination. |
+| `failed`    | The write was attempted and rejected.                                                                      | Validation errors, item-collection limits, unclassified SDK errors. `reason` names the class; `sdkError` carries the original.                                                          |
+| `conflicts` | Optimistic-concurrency loss (`versionField` declared): someone else wrote the item between read and write. | Version mismatch on `editListByParams` and friends. Retryable by re-running — the next pass reads the fresh version.                                                                    |
 
 Per-item problems **never throw** — throwing would abort a half-done walk and lose the accounting. Only operation-level problems throw: a broken query, retry exhaustion on persistent throttling (see [`RetryOptions`](Batch-and-transactions#retryoptions) — fast-fail for request-path calls, patient for offline jobs), user callbacks throwing (the toolkit does not wrap your `mapFn` — a throw there is your signal, and it aborts the walk).
 
@@ -49,14 +49,14 @@ if (r.failed.length) await deadLetter(r.failed);                       // real f
 
 ## Idempotent phases — why resuming is safe
 
-`maxItems` is a **soft, page-boundary cap**: the current page always finishes, then the result carries a `cursor`. Resuming with `resumeToken` restarts *at the last page boundary* — which means items after the boundary-but-before-the-stop may be **re-processed**. The design makes re-processing a no-op instead of trying to prevent it:
+`maxItems` is a **soft, page-boundary cap**: the current page always finishes, then the result carries a `cursor`. Resuming with `resumeToken` restarts _at the last page boundary_ — which means items after the boundary-but-before-the-stop may be **re-processed**. The design makes re-processing a no-op instead of trying to prevent it:
 
 - **Delete is idempotent.** Re-deleting an absent item succeeds silently.
 - **Put is idempotent** (same input → same item). With `ifNotExists`, a resume re-encounter lands in `skipped` — intent preserved, no clobber.
 - **Edit re-reads.** The diff is computed against the current item; an already-migrated item diffs to nothing → `skipped`.
-- **Two-phase macros order for crash-safety.** `rename`/`moveAllUnder` are constructive-before-destructive: put everything at the destination, then delete the source. A crash between phases leaves *both* copies — recoverable — never neither. `cloneWithOverwrite` is the explicit opposite (destructive-first, destination declared disposable); `deleteAllUnder` is leaf-first so a partial delete never orphans children below a removed parent.
+- **Two-phase macros order for crash-safety.** `rename`/`moveAllUnder` are constructive-before-destructive: put everything at the destination, then delete the source. A crash between phases leaves _both_ copies — recoverable — never neither. `cloneWithOverwrite` is the explicit opposite (destructive-first, destination declared disposable); `deleteAllUnder` is leaf-first so a partial delete never orphans children below a removed parent.
 
-The operational rule this buys: **any mass op can be killed and re-run with the same params + last cursor, without a repair step.** Cursors are opaque, versioned (`v: 1`), and page-aligned; they are resumption bookmarks, not read positions — don't confuse them with [pagination cursors](Pagination), which page *reads*.
+The operational rule this buys: **any mass op can be killed and re-run with the same params + last cursor, without a repair step.** Cursors are opaque, versioned (`v: 1`), and page-aligned; they are resumption bookmarks, not read positions — don't confuse them with [pagination cursors](Pagination), which page _reads_.
 
 ## The queue-worker shape
 

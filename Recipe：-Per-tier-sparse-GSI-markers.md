@@ -2,7 +2,7 @@
 
 > **The SQL-equivalent question this answers:** same as [Pattern 1](Recipe：-List-records-of-a-tier) — "all states globally", "all facilities globally". But here we want per-tier control over projection, storage cost, or eventually-sharded partitioning. One GSI per tier, not one GSI spanning every tier.
 >
-> **Pattern:** one sparse GSI per tier you care about, each keyed on a tier-specific marker attribute that's present *only on records of that tier*. Smaller per-tier indexes, finer control over what each index projects, and a sharding axis per tier when leaf-tier scale outgrows Pattern 1.
+> **Pattern:** one sparse GSI per tier you care about, each keyed on a tier-specific marker attribute that's present _only on records of that tier_. Smaller per-tier indexes, finer control over what each index projects, and a sharding axis per tier when leaf-tier scale outgrows Pattern 1.
 
 ## When Pattern 1 isn't enough
 
@@ -64,7 +64,7 @@ const adapter = new Adapter({
 });
 ```
 
-Each marker attribute is a constant (`'Y'`) — the *value* doesn't matter, only that the attribute is *present* (sparse by absence). The marker name is what differentiates the per-tier indexes.
+Each marker attribute is a constant (`'Y'`) — the _value_ doesn't matter, only that the attribute is _present_ (sparse by absence). The marker name is what differentiates the per-tier indexes.
 
 ## Query shape
 
@@ -99,13 +99,13 @@ const facilities = await adapter.getByKeys(
 
 Compared to Pattern 1 (single `typeField` GSI):
 
-|                              | Pattern 1 (single GSI) | Pattern 2 (per-tier GSIs)                   |
-| ---------------------------- | ---------------------- | ------------------------------------------- |
-| Number of GSIs               | 1                      | N (one per tier you care about)             |
-| Write amplification          | 1× base-table writes   | 1× per GSI the record matches (sparse)      |
-| Partition-per-tier hot-spot  | Every tier shares one GSI | Each tier has its own GSI                 |
-| Per-tier projection control  | No                     | Yes                                         |
-| Storage                      | Full replication × 1   | Sparse: only each tier's records replicated |
+|                             | Pattern 1 (single GSI)    | Pattern 2 (per-tier GSIs)                   |
+| --------------------------- | ------------------------- | ------------------------------------------- |
+| Number of GSIs              | 1                         | N (one per tier you care about)             |
+| Write amplification         | 1× base-table writes      | 1× per GSI the record matches (sparse)      |
+| Partition-per-tier hot-spot | Every tier shares one GSI | Each tier has its own GSI                   |
+| Per-tier projection control | No                        | Yes                                         |
+| Storage                     | Full replication × 1      | Sparse: only each tier's records replicated |
 
 **Write amplification** is where Pattern 2 pays off for leaf tiers: if a vehicle record carries no marker, it's in zero of these GSIs → zero GSI write cost. Compare with Pattern 1, where every write updates `by-kind` regardless.
 

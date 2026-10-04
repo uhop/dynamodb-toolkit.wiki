@@ -37,11 +37,11 @@ const {applyTransaction} = require('dynamodb-toolkit/batch');
 
 The same source tree is tested on three JS runtimes:
 
-| Runtime | Script              | Notes                                                                         |
-| ------- | ------------------- | ----------------------------------------------------------------------------- |
-| Node    | `npm test`          | Default. Includes `.cjs` tests via tape-six's Node-only glob.                 |
-| Deno    | `npm run test:deno` | Runs the `.js` / `.mjs` suite. `.cjs` tests skipped by config (Node-only).    |
-| Bun     | `npm run test:bun`  | Runs the `.js` / `.mjs` suite. `.cjs` tests skipped by config (Node-only).    |
+| Runtime | Script              | Notes                                                                      |
+| ------- | ------------------- | -------------------------------------------------------------------------- |
+| Node    | `npm test`          | Default. Includes `.cjs` tests via tape-six's Node-only glob.              |
+| Deno    | `npm run test:deno` | Runs the `.js` / `.mjs` suite. `.cjs` tests skipped by config (Node-only). |
+| Bun     | `npm run test:bun`  | Runs the `.js` / `.mjs` suite. `.cjs` tests skipped by config (Node-only). |
 
 Cross-runtime test counts match exactly (same `.js` / `.mjs` suite); the `.cjs` smoke-test is the only delta, and it's scoped to Node because `require(esm)` is the Node-specific story. Everything else — ESM imports, the Adapter, the expression builders, batch/transaction chunking, the REST handler — is portable.
 

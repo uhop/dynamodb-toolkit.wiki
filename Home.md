@@ -39,11 +39,11 @@ Two concrete payoffs: **migration** (adopt one piece at a time starting from raw
 
 **Guides**
 
-Design-level pages — longer-form than a recipe, broader than a reference. Read them when you're deciding *how to shape* the table, the keys, or the API, not looking up a method.
+Design-level pages — longer-form than a recipe, broader than a reference. Read them when you're deciding _how to shape_ the table, the keys, or the API, not looking up a method.
 
 - [Hierarchical data walkthrough](Hierarchical-data-walkthrough) — a three-table SQL schema packed into one DynamoDB table with structured keys, start to finish: declaration, writes, subtree reads, tier listing, cascades, and the REST mirror.
 - [Key expression patterns](Key-expression-patterns) — a catalogue of key shapes that turn filter problems into index seeks: sparse-by-absence, status+timestamp compounds, multi-tenant prefixes, adjacency lists, write-sharded time series.
-- [Multi-type tables](Multi-type-tables) — several entity types in one table: key-presence (depth) vs discriminator vs auto-stamped `typeField`, the `typeOf` priority chain, and when *not* to share a table.
+- [Multi-type tables](Multi-type-tables) — several entity types in one table: key-presence (depth) vs discriminator vs auto-stamped `typeField`, the `typeOf` priority chain, and when _not_ to share a table.
 - [Pagination](Pagination) — offset/limit vs cursor, what each costs in RCUs, filtered-page semantics, and both modes on the wire (`?offset`, `?cursor`, `?format=jsonl`).
 - [Mass operation semantics](Mass-operation-semantics) — the contract behind bulk writes: per-item atomicity, the result buckets, idempotent-phase resume, and the queue-worker loop (in process and over HTTP).
 - [URL schema design](URL-schema-design) — three canonical URL schemes over the same Adapter: the shipped flat route pack, delimiter-in-key, and hierarchical paths with meta-markers.

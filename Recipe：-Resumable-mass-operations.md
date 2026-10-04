@@ -99,7 +99,7 @@ export const handler = async event => {
 Three properties that make this safe:
 
 - **Idempotent on re-processing.** DynamoDB `DeleteItem` is idempotent — running the op on the same item twice is a no-op. `deleteListByParams` doesn't need exactly-once page delivery because the underlying primitive can't break under duplicates.
-- **`asOf` is monotonic.** `-createdAt <= cutoff` only *gains* eligible rows over time (new rows have later timestamps). A resumed sweep catches any rows that crossed the cutoff during the earlier invocation.
+- **`asOf` is monotonic.** `-createdAt <= cutoff` only _gains_ eligible rows over time (new rows have later timestamps). A resumed sweep catches any rows that crossed the cutoff during the earlier invocation.
 - **The `cursor` is enough.** It encodes `LastEvaluatedKey`. No per-item state has to be carried across invocations.
 
 ## Worked example 2 — resumable backfill with OC
@@ -260,15 +260,15 @@ All three (`filter`, `search`, `asOf`) AND-compose into the FilterExpression. `a
 
 The page handler catches per-item errors and routes them to `failed` / `conflicts` / `skipped`:
 
-| Scenario | Bucket | Re-run safety |
-| --- | --- | --- |
-| `ValidationException` / `ProvisionedThroughputExceededException` on a single item | `failed` | Retryable after throughput calms / input fixed. |
-| `ConditionalCheckFailedException` on `ifNotExists` / `ifExists` clone | `skipped` | By design — item already existed / already absent. |
-| `ConditionalCheckFailedException` on `editListByParams` with `versionField` | `conflicts` | Re-read the row and retry the edit. |
-| `ConditionalCheckFailedException` on `editListByParams` without `versionField` | `skipped` | Rare (item was deleted mid-edit). |
-| `editListByParams` mapFn returned the same shape as input | `skipped` | No-op; no WCU. |
-| `editListByParams` mapFn touched a keyField without `{allowKeyChange: true}` | `failed` with `reason: 'Unknown'` | Fix the mapFn or pass `allowKeyChange: true` to auto-promote the edit to a `move`. |
-| Network / auth / non-per-item SDK error | **thrown** (page aborts) | Intentional — the failure isn't item-scoped and the caller should see it. |
+| Scenario                                                                          | Bucket                            | Re-run safety                                                                      |
+| --------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| `ValidationException` / `ProvisionedThroughputExceededException` on a single item | `failed`                          | Retryable after throughput calms / input fixed.                                    |
+| `ConditionalCheckFailedException` on `ifNotExists` / `ifExists` clone             | `skipped`                         | By design — item already existed / already absent.                                 |
+| `ConditionalCheckFailedException` on `editListByParams` with `versionField`       | `conflicts`                       | Re-read the row and retry the edit.                                                |
+| `ConditionalCheckFailedException` on `editListByParams` without `versionField`    | `skipped`                         | Rare (item was deleted mid-edit).                                                  |
+| `editListByParams` mapFn returned the same shape as input                         | `skipped`                         | No-op; no WCU.                                                                     |
+| `editListByParams` mapFn touched a keyField without `{allowKeyChange: true}`      | `failed` with `reason: 'Unknown'` | Fix the mapFn or pass `allowKeyChange: true` to auto-promote the edit to a `move`. |
+| Network / auth / non-per-item SDK error                                           | **thrown** (page aborts)          | Intentional — the failure isn't item-scoped and the caller should see it.          |
 
 Any page-level throw aborts the whole run; the caller sees a bare exception. Running with a cursor on the retry resumes at the last successful page boundary.
 

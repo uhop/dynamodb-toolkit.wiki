@@ -6,13 +6,13 @@
 
 ## Why an LSI and not a GSI
 
-LSIs share the base table's partition key. That's the whole point: when you already know the partition (you're listing *within* TX, not *across every state*), an LSI is free-ish — just another sort key on the same partition. No cross-partition replication, no GSI storage cost, no extra write capacity.
+LSIs share the base table's partition key. That's the whole point: when you already know the partition (you're listing _within_ TX, not _across every state_), an LSI is free-ish — just another sort key on the same partition. No cross-partition replication, no GSI storage cost, no extra write capacity.
 
 GSIs (like [Pattern 1](Recipe：-List-records-of-a-tier)) are right when the question spans partitions. LSIs are right when it doesn't.
 
 ## The pattern
 
-Add a per-tier marker attribute that's present *only on records of that tier*:
+Add a per-tier marker attribute that's present _only on records of that tier_:
 
 - `_facilityMarker: 'Y'` on facility records only.
 - State records and vehicle records don't carry the attribute.

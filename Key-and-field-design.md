@@ -21,13 +21,13 @@ The partition key determines which physical partition an item lives on. DynamoDB
 
 ### Common good choices
 
-| Domain | pk | Why |
-| --- | --- | --- |
-| User records | `userId` (UUID or ULID) | High cardinality; mutations never change pk. |
-| Orders (multi-tenant) | `tenantId` (composite with sk on `orderId`) | Tenants are the natural query boundary; each tenant gets its own partition budget. |
-| Sessions | `sessionId` | Unique per session; writes distribute. |
-| Vehicles | `vin` | Natural unique identifier; industry-wide. |
-| Time-series (events) | `deviceId` + date bucket (`deviceId#2026-04`) | Shards writes across devices and months; avoids a single hot partition for "most recent." |
+| Domain                | pk                                            | Why                                                                                       |
+| --------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| User records          | `userId` (UUID or ULID)                       | High cardinality; mutations never change pk.                                              |
+| Orders (multi-tenant) | `tenantId` (composite with sk on `orderId`)   | Tenants are the natural query boundary; each tenant gets its own partition budget.        |
+| Sessions              | `sessionId`                                   | Unique per session; writes distribute.                                                    |
+| Vehicles              | `vin`                                         | Natural unique identifier; industry-wide.                                                 |
+| Time-series (events)  | `deviceId` + date bucket (`deviceId#2026-04`) | Shards writes across devices and months; avoids a single hot partition for "most recent." |
 
 ### Common bad choices
 
@@ -107,7 +107,7 @@ A Local Secondary Index shares the base partition key and picks a different sort
 
 ## GSI patterns worth knowing
 
-(The [Concepts page](Concepts#gsi--global-secondary-index) covers GSI mechanics. This section is about the *design* choices you make when declaring one.)
+(The [Concepts page](Concepts#gsi--global-secondary-index) covers GSI mechanics. This section is about the _design_ choices you make when declaring one.)
 
 - **Direct read — `projection: 'all'`.** The GSI carries every attribute from the base table. Reads from the GSI return fully-hydrated items, no second hop. Cost: every base-table write replicates every attribute to the GSI. Right when base items are small (<1 kB) or the GSI serves most of your reads.
 - **Indirect read — `projection: 'keys-only'` + `indirect: true`.** The GSI carries only the index key + base-table keys. Reads Query the GSI → `BatchGetItem` against the base table with the caller's `fields` projection. Cost: tiny GSI writes regardless of base item size; 2-hop reads. Right when base items are large (>~1 kB) or the GSI is sparse (not every base row is indexed). See the [Indirect indices](Adapter：-Indirect-indices) page.
@@ -120,21 +120,21 @@ A Local Secondary Index shares the base partition key and picks a different sort
 
 The inventory of fields beyond your domain data that unlock toolkit features, answer common access patterns, or enable operational patterns. Pick what you need; ignore the rest.
 
-| Field (convention) | Purpose | Toolkit declaration | Notes |
-| --- | --- | --- | --- |
-| `_v` | Optimistic concurrency counter | `versionField: '_v'` | Auto-init on post, auto-bump on every write; `patch`/`delete` accept `expectedVersion`. See [Concepts: Optimistic concurrency](Concepts#optimistic-concurrency--versionfield). |
-| `_createdAt` | First-insert timestamp (immutable) | `createdAtField: '_createdAt'` + `stampCreatedAtISO` / `stampCreatedAtEpoch` in `hooks.prepare` | Enables `asOf` scope-freeze on mass ops. The stamp factory writes once, on post; patches and round-tripped reads are untouched. |
-| `_updatedAt` | Last-write timestamp | User `prepare` hook | Not auto-managed — stamp in `prepare`: `out._updatedAt = Date.now()` unconditionally. |
-| `_ttl` | DynamoDB native TTL (epoch **seconds**) | User `prepare` hook + table `TimeToLiveSpecification` | Units matter: DynamoDB TTL takes seconds, not ms. Typical stamp: `_ttl: Math.floor((Date.now() + duration) / 1000)`. Deletes eventually-consistent; not authoritative for read-path gating. |
-| `_kind` | Multi-type table discriminator | `typeField: '_kind'` + `typeDiscriminator: '_kind'` + `typeLabels: [...]` | Auto-stamped to `typeOf(item)` on full writes when `typeField` is declared. See [Concepts: Type tags](Concepts#type-tags-typelabels-typediscriminator-typefield-adaptertypeof). |
-| `_sk` | Structural composite key | `structuralKey: '_sk'` | Toolkit joins contiguous-from-start `keyFields` values, zero-pads numeric components. Required when `keyFields.length > 1`. |
-| `_search-<field>` | Lowercased mirror for substring filter | `searchable: {field: 1}` + `searchablePrefix: '_search-'` | Auto-written on every write whose body carries the source field. `?search=` at the REST layer runs over these mirrors. |
-| `_tenantId` | Multi-tenant scoping | User concern — typically in pk or as part of a composite sk | Best handled at the pk/sk level, not as a side attribute; otherwise queries have to FilterExpression on it, which pays for every scanned byte. |
-| `_deletedAt` | Soft-delete marker (sparse-GSI anchor) | User `prepare` hook | Pair with a sparse GSI `{type: 'gsi', pk: '_deletedAt', sparse: true}` to list all deleted rows. Read-path filters `_deletedAt === undefined` for "live" items. |
-| `_shard` | Anti-hot-partition salt | User concern — composite pk | For workloads that can't naturally distribute: pk = `${naturalKey}#${hash % 16}`. Scatter-gather reads query all 16 shards in parallel; toolkit doesn't ship this primitive yet. |
-| `_version-etag` | HTTP ETag for conditional requests | User `prepare` hook | Typically `md5(item)` or a UUID per write. `If-Match: <etag>` maps to `expectedVersion` in the Adapter patch call. |
-| `_lastModifiedBy` | Audit who-did-it | User `prepare` hook, needs request-context plumbing | Source the actor ID from your auth layer. Pair with `_updatedAt` for "who changed this and when." |
-| `__adapter__` | Provisioning descriptor snapshot | `descriptorKey: '__adapter__'` | JSON snapshot of adapter declaration at a reserved row. Captures what `DescribeTable` can't see (marshalling, searchable, filterable). Auto-filtered from list ops. See [Concepts: Descriptor record](Concepts#descriptor-record--descriptorkey). |
+| Field (convention) | Purpose                                 | Toolkit declaration                                                                             | Notes                                                                                                                                                                                                                                             |
+| ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_v`               | Optimistic concurrency counter          | `versionField: '_v'`                                                                            | Auto-init on post, auto-bump on every write; `patch`/`delete` accept `expectedVersion`. See [Concepts: Optimistic concurrency](Concepts#optimistic-concurrency--versionfield).                                                                    |
+| `_createdAt`       | First-insert timestamp (immutable)      | `createdAtField: '_createdAt'` + `stampCreatedAtISO` / `stampCreatedAtEpoch` in `hooks.prepare` | Enables `asOf` scope-freeze on mass ops. The stamp factory writes once, on post; patches and round-tripped reads are untouched.                                                                                                                   |
+| `_updatedAt`       | Last-write timestamp                    | User `prepare` hook                                                                             | Not auto-managed — stamp in `prepare`: `out._updatedAt = Date.now()` unconditionally.                                                                                                                                                             |
+| `_ttl`             | DynamoDB native TTL (epoch **seconds**) | User `prepare` hook + table `TimeToLiveSpecification`                                           | Units matter: DynamoDB TTL takes seconds, not ms. Typical stamp: `_ttl: Math.floor((Date.now() + duration) / 1000)`. Deletes eventually-consistent; not authoritative for read-path gating.                                                       |
+| `_kind`            | Multi-type table discriminator          | `typeField: '_kind'` + `typeDiscriminator: '_kind'` + `typeLabels: [...]`                       | Auto-stamped to `typeOf(item)` on full writes when `typeField` is declared. See [Concepts: Type tags](Concepts#type-tags-typelabels-typediscriminator-typefield-adaptertypeof).                                                                   |
+| `_sk`              | Structural composite key                | `structuralKey: '_sk'`                                                                          | Toolkit joins contiguous-from-start `keyFields` values, zero-pads numeric components. Required when `keyFields.length > 1`.                                                                                                                       |
+| `_search-<field>`  | Lowercased mirror for substring filter  | `searchable: {field: 1}` + `searchablePrefix: '_search-'`                                       | Auto-written on every write whose body carries the source field. `?search=` at the REST layer runs over these mirrors.                                                                                                                            |
+| `_tenantId`        | Multi-tenant scoping                    | User concern — typically in pk or as part of a composite sk                                     | Best handled at the pk/sk level, not as a side attribute; otherwise queries have to FilterExpression on it, which pays for every scanned byte.                                                                                                    |
+| `_deletedAt`       | Soft-delete marker (sparse-GSI anchor)  | User `prepare` hook                                                                             | Pair with a sparse GSI `{type: 'gsi', pk: '_deletedAt', sparse: true}` to list all deleted rows. Read-path filters `_deletedAt === undefined` for "live" items.                                                                                   |
+| `_shard`           | Anti-hot-partition salt                 | User concern — composite pk                                                                     | For workloads that can't naturally distribute: pk = `${naturalKey}#${hash % 16}`. Scatter-gather reads query all 16 shards in parallel; toolkit doesn't ship this primitive yet.                                                                  |
+| `_version-etag`    | HTTP ETag for conditional requests      | User `prepare` hook                                                                             | Typically `md5(item)` or a UUID per write. `If-Match: <etag>` maps to `expectedVersion` in the Adapter patch call.                                                                                                                                |
+| `_lastModifiedBy`  | Audit who-did-it                        | User `prepare` hook, needs request-context plumbing                                             | Source the actor ID from your auth layer. Pair with `_updatedAt` for "who changed this and when."                                                                                                                                                 |
+| `__adapter__`      | Provisioning descriptor snapshot        | `descriptorKey: '__adapter__'`                                                                  | JSON snapshot of adapter declaration at a reserved row. Captures what `DescribeTable` can't see (marshalling, searchable, filterable). Auto-filtered from list ops. See [Concepts: Descriptor record](Concepts#descriptor-record--descriptorkey). |
 
 ### Naming convention
 

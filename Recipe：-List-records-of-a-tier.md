@@ -98,13 +98,13 @@ The `sk` on `_sk` isn't strictly required — with the pk alone you get every re
 
 Every base-table write fans out to the GSI. Every attribute (per `projection`) replicates. Pick the projection that balances read cost against storage:
 
-| Projection    | Index storage cost           | Reads from the index                       | Follow-up               |
-| ------------- | ---------------------------- | ------------------------------------------ | ----------------------- |
-| `'all'`       | ~1× base table (same bytes)  | Full item — no second hop                  | None                    |
-| `'keys-only'` | Tiny — just primary + index keys | Just the keys                          | BatchGetItem on base    |
-| `['col1', …]` | Intermediate — the listed columns | Caller picks which attributes materialize | Targeted second hop     |
+| Projection    | Index storage cost                | Reads from the index                      | Follow-up            |
+| ------------- | --------------------------------- | ----------------------------------------- | -------------------- |
+| `'all'`       | ~1× base table (same bytes)       | Full item — no second hop                 | None                 |
+| `'keys-only'` | Tiny — just primary + index keys  | Just the keys                             | BatchGetItem on base |
+| `['col1', …]` | Intermediate — the listed columns | Caller picks which attributes materialize | Targeted second hop  |
 
-Writes to the base table count *twice* (base + GSI) for provisioned-capacity math; on-demand doesn't care.
+Writes to the base table count _twice_ (base + GSI) for provisioned-capacity math; on-demand doesn't care.
 
 **Hot-partition risk.** Every record of a tier shares the same GSI partition (`kind = 'state'` → one partition). For small tier cardinalities (~50 states) this is fine. For leaf tiers with millions of records (e.g. every car in a nationwide fleet), the per-partition throughput limit kicks in:
 
@@ -123,7 +123,7 @@ When you're approaching those, shard the pk — `kind = 'car#A'`, `kind = 'car#B
 ## When it doesn't fit
 
 - Leaf-tier record counts push past the per-partition throughput ceiling → shard or go per-tier.
-- You only need tier listings *within* a partition (e.g. "all facilities in TX" but never "all facilities globally") → [an LSI is cheaper](Recipe：-List-records-of-a-tier-within-a-partition) (shares the base partition, no extra GSI cost).
+- You only need tier listings _within_ a partition (e.g. "all facilities in TX" but never "all facilities globally") → [an LSI is cheaper](Recipe：-List-records-of-a-tier-within-a-partition) (shares the base partition, no extra GSI cost).
 - You need fine-grained tier scoping ("only cars whose status is 'available'") and tier + status have the same cardinality profile → consider a compound pk (`kind#status`) or a [per-tier marker GSI](Recipe：-Per-tier-sparse-GSI-markers).
 
 ## Related

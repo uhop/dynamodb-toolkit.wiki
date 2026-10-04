@@ -175,11 +175,11 @@ The "mirror isn't auto-removed on field delete" is the one sharp edge. Practical
 
 Every `?search=` request is a Scan (or Query, if a KCE narrows the range first) followed by a FilterExpression evaluated per-item. DynamoDB bills per item scanned, **not** per item returned:
 
-| Table size | Scan RCU (eventually consistent) | Search responsiveness |
-| --- | --- | --- |
-| < 1 MB (~ thousands of rows at ~500 B each) | ~128 RCU one-off | Cheap. Fine for typeahead, admin search. |
-| 1–100 MB | 128 – 12,800 RCU per Scan | Expensive on every keystroke. Throttle + cache. |
-| > 100 MB | > 12,800 RCU per Scan | Stop. Move to OpenSearch / Algolia / Athena. |
+| Table size                                  | Scan RCU (eventually consistent) | Search responsiveness                           |
+| ------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| < 1 MB (~ thousands of rows at ~500 B each) | ~128 RCU one-off                 | Cheap. Fine for typeahead, admin search.        |
+| 1–100 MB                                    | 128 – 12,800 RCU per Scan        | Expensive on every keystroke. Throttle + cache. |
+| > 100 MB                                    | > 12,800 RCU per Scan            | Stop. Move to OpenSearch / Algolia / Athena.    |
 
 Write-side overhead of `searchable` declaration:
 

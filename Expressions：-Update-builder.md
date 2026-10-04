@@ -87,13 +87,13 @@ buildUpdate({'a.b.c': 'flat'}, {separator: '/'});
 
 ## Array operations
 
-| `op` | DDB expression | Notes |
-| --- | --- | --- |
-| `append` | `SET path = list_append(if_not_exists(path, :empty), :values)` | Add to tail; `values` is an array |
-| `prepend` | `SET path = list_append(:values, if_not_exists(path, :empty))` | Add to head |
-| `setAtIndex` | `SET path[i] = :value` | Absolute-index write |
-| `removeAtIndex` | `REMOVE path[i]` | DDB leaves a hole — no shift |
-| `add` | `ADD path :value` | Atomic numeric increment, or Set add |
+| `op`            | DDB expression                                                 | Notes                                |
+| --------------- | -------------------------------------------------------------- | ------------------------------------ |
+| `append`        | `SET path = list_append(if_not_exists(path, :empty), :values)` | Add to tail; `values` is an array    |
+| `prepend`       | `SET path = list_append(:values, if_not_exists(path, :empty))` | Add to head                          |
+| `setAtIndex`    | `SET path[i] = :value`                                         | Absolute-index write                 |
+| `removeAtIndex` | `REMOVE path[i]`                                               | DDB leaves a hole — no shift         |
+| `add`           | `ADD path :value`                                              | Atomic numeric increment, or Set add |
 
 ```js
 buildUpdate({}, {arrayOps: [
@@ -110,7 +110,7 @@ buildUpdate({}, {arrayOps: [
 
 ## `cleanParams` — always at the end
 
-The builders allocate every name/value placeholder a rich input *might* need. Conditional paths (an empty patch, a condition builder with no clauses, a field that was `if_not_exists`-guarded on a path that never fired) can leave entries in `ExpressionAttributeNames` / `ExpressionAttributeValues` that don't appear in any expression field. **DynamoDB rejects unused entries at request time.**
+The builders allocate every name/value placeholder a rich input _might_ need. Conditional paths (an empty patch, a condition builder with no clauses, a field that was `if_not_exists`-guarded on a path that never fired) can leave entries in `ExpressionAttributeNames` / `ExpressionAttributeValues` that don't appear in any expression field. **DynamoDB rejects unused entries at request time.**
 
 `cleanParams(params)` scans the five expression fields (`KeyConditionExpression`, `ConditionExpression`, `UpdateExpression`, `ProjectionExpression`, `FilterExpression`) and drops every name/value alias that isn't referenced. It's idempotent; safe to call on any `params`.
 

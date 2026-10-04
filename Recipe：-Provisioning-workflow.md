@@ -50,13 +50,13 @@ const {ok, diffs} = await verifyTable(adapter);
 
 `ensureTable` is deliberately **ADD-only**. It never drops, never modifies in place, never renames. The full rule set:
 
-| Situation | Plan step | Action |
-| --- | --- | --- |
-| Table absent | `create` | `CreateTable` with every declared GSI + LSI. |
-| Declared GSI missing in table | `add-gsi` | `UpdateTable` one GSI at a time (DDB rejects multiple GSI ops per call). |
-| Declared LSI missing in table | `skip-missing-lsi` | No-op. LSIs can only be declared at `CreateTable`; DDB rejects post-hoc creation. |
-| Extra GSI in table, not declared | `skip-extra-gsi` | No-op. Warns, never drops. |
-| Extra LSI in table, not declared | `skip-extra-lsi` | No-op. Warns. |
+| Situation                        | Plan step          | Action                                                                            |
+| -------------------------------- | ------------------ | --------------------------------------------------------------------------------- |
+| Table absent                     | `create`           | `CreateTable` with every declared GSI + LSI.                                      |
+| Declared GSI missing in table    | `add-gsi`          | `UpdateTable` one GSI at a time (DDB rejects multiple GSI ops per call).          |
+| Declared LSI missing in table    | `skip-missing-lsi` | No-op. LSIs can only be declared at `CreateTable`; DDB rejects post-hoc creation. |
+| Extra GSI in table, not declared | `skip-extra-gsi`   | No-op. Warns, never drops.                                                        |
+| Extra LSI in table, not declared | `skip-extra-lsi`   | No-op. Warns.                                                                     |
 
 The "never drops" stance is the critical safety property. `ensureTable` won't surprise you with a destructive change. If you want to delete an index, do it with IaC or the AWS Console; the toolkit won't automate it.
 
@@ -183,9 +183,9 @@ Diff severity levels:
 
 Options:
 
-| Option | Effect |
-| --- | --- |
-| `throwOnMismatch: true` | Throws `TableVerificationFailed(tableName, diffs)` when any `error` diff is present. Use in CI for fail-fast. |
+| Option                    | Effect                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `throwOnMismatch: true`   | Throws `TableVerificationFailed(tableName, diffs)` when any `error` diff is present. Use in CI for fail-fast.                       |
 | `requireDescriptor: true` | Treats absent descriptor as an `error` diff. Off by default so IaC-managed tables (never had a descriptor) don't fail verification. |
 
 CI usage — fail the build on drift:
@@ -286,17 +286,17 @@ Right for local dev, integration-test setup, or any environment where a deploy p
 
 `dynamodb-toolkit/provisioning` also exports the building blocks. Use these when you need behaviour the three top-level entry points don't cover (partial apply, custom plan transformations, descriptor maintenance without a full ensure):
 
-| Export | Purpose |
-| --- | --- |
-| `extractDeclaration(adapterOrDeclaration)` | Pull the plain-object declaration out of an Adapter instance (or pass one directly). |
-| `buildCreateTableInput(decl)` | The `CreateTableCommand` input for the declaration. Send yourself. |
-| `buildAddGsiInput(decl, name, idx)` | The `UpdateTableCommand` input for one GSI addition. |
-| `planAddOnly(decl, describeOutput)` | The diff/plan core. Pass a null `describeOutput` for "create from scratch." |
-| `describeTable(client, tableName)` | `DescribeTable` wrapper returning `null` on `ResourceNotFoundException`. |
-| `executePlan(client, plan)` | Run the plan. No descriptor write; call `writeDescriptor` after. |
-| `diffTable(decl, live)` | The verify core. Returns the diff array without the descriptor comparison. |
-| `buildDescriptorSnapshot(decl)` / `compareDescriptor(stored, decl)` | Snapshot / diff the descriptor JSON. |
-| `readDescriptor(decl)` / `writeDescriptor(decl)` | Read / write the reserved row directly. |
+| Export                                                              | Purpose                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `extractDeclaration(adapterOrDeclaration)`                          | Pull the plain-object declaration out of an Adapter instance (or pass one directly). |
+| `buildCreateTableInput(decl)`                                       | The `CreateTableCommand` input for the declaration. Send yourself.                   |
+| `buildAddGsiInput(decl, name, idx)`                                 | The `UpdateTableCommand` input for one GSI addition.                                 |
+| `planAddOnly(decl, describeOutput)`                                 | The diff/plan core. Pass a null `describeOutput` for "create from scratch."          |
+| `describeTable(client, tableName)`                                  | `DescribeTable` wrapper returning `null` on `ResourceNotFoundException`.             |
+| `executePlan(client, plan)`                                         | Run the plan. No descriptor write; call `writeDescriptor` after.                     |
+| `diffTable(decl, live)`                                             | The verify core. Returns the diff array without the descriptor comparison.           |
+| `buildDescriptorSnapshot(decl)` / `compareDescriptor(stored, decl)` | Snapshot / diff the descriptor JSON.                                                 |
+| `readDescriptor(decl)` / `writeDescriptor(decl)`                    | Read / write the reserved row directly.                                              |
 
 Example — write the descriptor without running a plan (e.g., app already up, need to backfill the descriptor for an existing IaC-managed table):
 

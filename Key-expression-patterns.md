@@ -12,9 +12,9 @@ import {Adapter} from 'dynamodb-toolkit';
 
 ## Sparse index by absence
 
-> *SQL:* `SELECT * FROM items WHERE needs_review = true` — a small hot subset of a large table.
+> _SQL:_ `SELECT * FROM items WHERE needs_review = true` — a small hot subset of a large table.
 
-A GSI only contains items that **have** the index key attributes. Omit the attribute on most items, write it on the interesting few, and the GSI *is* the subset — membership is presence:
+A GSI only contains items that **have** the index key attributes. Omit the attribute on most items, write it on the interesting few, and the GSI _is_ the subset — membership is presence:
 
 ```js
 const adapter = new Adapter({
@@ -35,7 +35,7 @@ Querying `reviewFlag = 'pending'` reads only queue members — the other 99% of 
 
 ## Status + timestamp compound sort key
 
-> *SQL:* `SELECT * FROM orders WHERE customer = ? AND status = 'open' ORDER BY created_at DESC LIMIT 20`.
+> _SQL:_ `SELECT * FROM orders WHERE customer = ? AND status = 'open' ORDER BY created_at DESC LIMIT 20`.
 
 Concatenate the low-cardinality dimension with the ordering dimension in one sort key — `status#createdAt` — and both the equality and the range live in the key condition:
 
@@ -51,9 +51,9 @@ With the toolkit, declare `keyFields: ['customerId', 'status', 'createdAt']` + a
 
 ## Reverse timestamp
 
-> *SQL:* `ORDER BY created_at DESC` — but inside a `begins_with` prefix or a merged listing where you can't flip the scan direction for just one segment.
+> _SQL:_ `ORDER BY created_at DESC` — but inside a `begins_with` prefix or a merged listing where you can't flip the scan direction for just one segment.
 
-Usually you don't need this: `ScanIndexForward: false` (the toolkit's `{descending: true}`) walks any index backwards for free. The reverse-timestamp trick — store `9999999999999 - epochMillis`, zero-padded — is for the residual cases: newest-first *within* a composite where an outer component must still sort ascending, or interop with tooling that only pages forward.
+Usually you don't need this: `ScanIndexForward: false` (the toolkit's `{descending: true}`) walks any index backwards for free. The reverse-timestamp trick — store `9999999999999 - epochMillis`, zero-padded — is for the residual cases: newest-first _within_ a composite where an outer component must still sort ascending, or interop with tooling that only pages forward.
 
 ```js
 const reverseEpoch = ts => String(9_999_999_999_999 - ts).padStart(13, '0');
@@ -64,7 +64,7 @@ const reverseEpoch = ts => String(9_999_999_999_999 - ts).padStart(13, '0');
 
 ## Multi-tenant prefix
 
-> *SQL:* separate databases per tenant, or `WHERE tenant_id = ?` stapled onto every query.
+> _SQL:_ separate databases per tenant, or `WHERE tenant_id = ?` stapled onto every query.
 
 Make the tenant the partition key (or the first composite component), and tenancy stops being a filter — it's the address:
 
@@ -85,7 +85,7 @@ Every tenant gets its own partition budget, cross-tenant reads are structurally 
 
 ## Adjacency list (graph edges)
 
-> *SQL:* a many-to-many join table traversed in both directions.
+> _SQL:_ a many-to-many join table traversed in both directions.
 
 One table holds nodes and edges. The base key is `(src, dst)`; the reverse direction is one GSI that swaps the pair:
 
@@ -111,7 +111,7 @@ const memberships = await adapter.getListByParams(
 
 ## Write-sharded time series
 
-> *SQL:* an append-only events table, queried by device and time window.
+> _SQL:_ an append-only events table, queried by device and time window.
 
 Monotonic keys (bare timestamps, auto-increments) drive every write into one partition. Bucket the pk by owner + coarse time so writes spread and windows stay queryable:
 
@@ -130,13 +130,13 @@ Not a pattern so much as a rule the patterns above depend on: any number embedde
 
 ## Choosing between them
 
-| Question shape | Pattern |
-| --- | --- |
-| "The N% of items that are currently X" | Sparse index by absence |
-| "This owner's items in state X, newest first" | Status + timestamp compound |
-| "Everything under this tenant / parent" | Multi-tenant prefix · [Hierarchy](Hierarchical-data-walkthrough) |
-| "Who's connected to whom, both directions" | Adjacency list |
-| "Events by owner and time window, high write rate" | Write-sharded time series |
-| "All records of one type, across partitions" | [Sparse GSI on `typeField`](Recipe：-List-records-of-a-tier) |
+| Question shape                                     | Pattern                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| "The N% of items that are currently X"             | Sparse index by absence                                          |
+| "This owner's items in state X, newest first"      | Status + timestamp compound                                      |
+| "Everything under this tenant / parent"            | Multi-tenant prefix · [Hierarchy](Hierarchical-data-walkthrough) |
+| "Who's connected to whom, both directions"         | Adjacency list                                                   |
+| "Events by owner and time window, high write rate" | Write-sharded time series                                        |
+| "All records of one type, across partitions"       | [Sparse GSI on `typeField`](Recipe：-List-records-of-a-tier)     |
 
 Patterns compose: a multi-tenant adjacency list, a sparse review-queue over a hierarchy — the key grammar is the same. The discipline that keeps composites honest: sanitize the separator out of values, zero-pad numbers, and treat any key component as immutable identity (changing it is a move, not an update).

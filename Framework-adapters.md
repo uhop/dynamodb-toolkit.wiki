@@ -2,12 +2,12 @@
 
 The toolkit ships its REST route pack for four HTTP surfaces as subpath exports. Every adapter is a thin port over the same internal engine &mdash; identical routes, envelopes, status codes, and error mapping &mdash; translated to its framework's request/response shape. Frameworks are duck-typed at runtime, so the core keeps zero runtime dependencies.
 
-| Sub-export                 | Factory                | Serves                                                                                          | Details                          |
-| -------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------- |
-| `dynamodb-toolkit/express` | `createExpressAdapter` | Express 4.x / 5.x middleware                                                                     | [Express adapter](Express-adapter) |
-| `dynamodb-toolkit/koa`     | `createKoaAdapter`     | Koa 2.x / 3.x middleware                                                                         | [Koa adapter](Koa-adapter)         |
+| Sub-export                 | Factory                | Serves                                                                                          | Details                            |
+| -------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `dynamodb-toolkit/express` | `createExpressAdapter` | Express 4.x / 5.x middleware                                                                    | [Express adapter](Express-adapter) |
+| `dynamodb-toolkit/koa`     | `createKoaAdapter`     | Koa 2.x / 3.x middleware                                                                        | [Koa adapter](Koa-adapter)         |
 | `dynamodb-toolkit/fetch`   | `createFetchAdapter`   | `(Request) => Promise<Response>` &mdash; Cloudflare Workers, Deno Deploy, Bun.serve, Hono, Node | [Fetch adapter](Fetch-adapter)     |
-| `dynamodb-toolkit/lambda`  | `createLambdaAdapter`  | AWS Lambda &mdash; API Gateway REST / HTTP, Function URL, ALB                                    | [Lambda adapter](Lambda-adapter)   |
+| `dynamodb-toolkit/lambda`  | `createLambdaAdapter`  | AWS Lambda &mdash; API Gateway REST / HTTP, Function URL, ALB                                   | [Lambda adapter](Lambda-adapter)   |
 
 All four take the same two arguments: the `Adapter` instance doing the DynamoDB work, and an options bag documented below. The bundled `node:http` handler ([HTTP handler](HTTP-handler)) speaks the same wire contract; the former standalone `dynamodb-toolkit-{koa,express,fetch,lambda}` packages are superseded by these subpaths.
 
@@ -15,25 +15,25 @@ All four take the same two arguments: the `Adapter` instance doing the DynamoDB 
 
 Routes are rooted at the adapter's mount point. All requests and responses use JSON; the envelope keys, status codes, and the `-` method-prefix are configurable via `options.policy` (see [REST core](REST-core)).
 
-| Method | Path              | Adapter call                             | Response                                        |
-| ------ | ----------------- | ---------------------------------------- | ----------------------------------------------- |
-| GET    | `/`               | `getList(opts, example, index)`          | `200` &mdash; list envelope                     |
-| GET    | `/?cursor`        | `getPage(opts, example, index)`          | `200 {data, limit, cursor?}` — cursor paging    |
-| POST   | `/`               | `post(body)`                             | `204` &mdash; no body                           |
-| DELETE | `/`               | `deleteListByParams(params, massOpts)`   | `200 {processed, skipped?, failed?, …}`         |
-| GET    | `/-by-keys`       | `getByKeys(keys, fields, opts)`          | `200` &mdash; array of items                    |
-| DELETE | `/-by-keys`       | `deleteByKeys(keys)`                     | `200 {processed: N}`                            |
-| PUT    | `/-load`          | `putItems(items)`                        | `200 {processed: N}`                            |
-| PUT    | `/-clone`         | `cloneListByParams(params, mapFn, mo)`   | `200 {processed, skipped?, failed?, …}`         |
-| PUT    | `/-move`          | `moveListByParams(params, mapFn, mo)`    | `200 {processed, skipped?, failed?, …}`         |
-| PUT    | `/-clone-by-keys` | `cloneByKeys(keys, mapFn)`               | `200 {processed: N}`                            |
-| PUT    | `/-move-by-keys`  | `moveByKeys(keys, mapFn)`                | `200 {processed: N}`                            |
-| GET    | `/:key`           | `getByKey(key, fields, opts)`            | `200` item, or `404` on miss                    |
-| PUT    | `/:key`           | `put({...body, ...key}, {force})`        | `204` &mdash; no body                           |
-| PATCH  | `/:key`           | `patch(key, patch, patchOptions)`        | `204` &mdash; no body                           |
-| DELETE | `/:key`           | `delete(key)`                            | `204` &mdash; no body                           |
-| PUT    | `/:key/-clone`    | `clone(key, mapFn, {force})`             | `204` / `404`                                   |
-| PUT    | `/:key/-move`     | `move(key, mapFn, {force})`              | `204` / `404`                                   |
+| Method | Path              | Adapter call                           | Response                                     |
+| ------ | ----------------- | -------------------------------------- | -------------------------------------------- |
+| GET    | `/`               | `getList(opts, example, index)`        | `200` &mdash; list envelope                  |
+| GET    | `/?cursor`        | `getPage(opts, example, index)`        | `200 {data, limit, cursor?}` — cursor paging |
+| POST   | `/`               | `post(body)`                           | `204` &mdash; no body                        |
+| DELETE | `/`               | `deleteListByParams(params, massOpts)` | `200 {processed, skipped?, failed?, …}`      |
+| GET    | `/-by-keys`       | `getByKeys(keys, fields, opts)`        | `200` &mdash; array of items                 |
+| DELETE | `/-by-keys`       | `deleteByKeys(keys)`                   | `200 {processed: N}`                         |
+| PUT    | `/-load`          | `putItems(items)`                      | `200 {processed: N}`                         |
+| PUT    | `/-clone`         | `cloneListByParams(params, mapFn, mo)` | `200 {processed, skipped?, failed?, …}`      |
+| PUT    | `/-move`          | `moveListByParams(params, mapFn, mo)`  | `200 {processed, skipped?, failed?, …}`      |
+| PUT    | `/-clone-by-keys` | `cloneByKeys(keys, mapFn)`             | `200 {processed: N}`                         |
+| PUT    | `/-move-by-keys`  | `moveByKeys(keys, mapFn)`              | `200 {processed: N}`                         |
+| GET    | `/:key`           | `getByKey(key, fields, opts)`          | `200` item, or `404` on miss                 |
+| PUT    | `/:key`           | `put({...body, ...key}, {force})`      | `204` &mdash; no body                        |
+| PATCH  | `/:key`           | `patch(key, patch, patchOptions)`      | `204` &mdash; no body                        |
+| DELETE | `/:key`           | `delete(key)`                          | `204` &mdash; no body                        |
+| PUT    | `/:key/-clone`    | `clone(key, mapFn, {force})`           | `204` / `404`                                |
+| PUT    | `/:key/-move`     | `move(key, mapFn, {force})`            | `204` / `404`                                |
 
 Notes shared by all four adapters:
 

@@ -4,14 +4,14 @@
 
 The Adapter exposes `make*()` builders that return discriminated descriptors `{action, params}` (or `{action, adapter, params}` for `makeGet`). Compose with `applyBatch` / `applyTransaction` from [Batch and transactions](Batch-and-transactions) to issue one DynamoDB call covering many ops.
 
-| Builder | Returns | Notes |
-| --- | --- | --- |
-| `makeGet(key, fields?, params?)` | `{action: 'get', adapter, params}` | For use with `getBatch` / `getTransaction` |
-| `makeCheck(key, params?)` | `{action: 'check', params}` | Condition-only; for use with `applyTransaction` |
-| `makePost(item, options?)` | `{action: 'put', params}` | Adds `attribute_not_exists` |
-| `makePut(item, options?)` | `{action: 'put', params}` | `options.force` skips existence check |
-| `makePatch(key, patch, options?)` | `{action: 'patch', params}` | Builds `UpdateExpression` |
-| `makeDelete(key, options?)` | `{action: 'delete', params}` | |
+| Builder                           | Returns                            | Notes                                           |
+| --------------------------------- | ---------------------------------- | ----------------------------------------------- |
+| `makeGet(key, fields?, params?)`  | `{action: 'get', adapter, params}` | For use with `getBatch` / `getTransaction`      |
+| `makeCheck(key, params?)`         | `{action: 'check', params}`        | Condition-only; for use with `applyTransaction` |
+| `makePost(item, options?)`        | `{action: 'put', params}`          | Adds `attribute_not_exists`                     |
+| `makePut(item, options?)`         | `{action: 'put', params}`          | `options.force` skips existence check           |
+| `makePatch(key, patch, options?)` | `{action: 'patch', params}`        | Builds `UpdateExpression`                       |
+| `makeDelete(key, options?)`       | `{action: 'delete', params}`       |                                                 |
 
 All builders run the relevant hooks (`prepare`, `validateItem`, `updateInput`) and pass the result through `cleanParams`. `makePost` / `makePut` / `makePatch` / `makeDelete` accept `{returnFailedItem: true}` to surface the conflicting item on a failed conditional check — see [Adapter: CRUD methods § returnFailedItem](Adapter：-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check).
 

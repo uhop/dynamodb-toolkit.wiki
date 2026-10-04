@@ -6,12 +6,12 @@ For AWS SDK-level changes (Commands, paginators, credential providers, `.promise
 
 ## Module shape
 
-| v2 | v3 |
-| --- | --- |
-| `const Adapter = require('dynamodb-toolkit')` | `import {Adapter} from 'dynamodb-toolkit'` |
-| `require('dynamodb-toolkit/utils/applyBatch')` | `import {applyBatch} from 'dynamodb-toolkit/batch'` |
+| v2                                               | v3                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `const Adapter = require('dynamodb-toolkit')`    | `import {Adapter} from 'dynamodb-toolkit'`                                                                               |
+| `require('dynamodb-toolkit/utils/applyBatch')`   | `import {applyBatch} from 'dynamodb-toolkit/batch'`                                                                      |
 | `require('dynamodb-toolkit/helpers/KoaAdapter')` | Koa wrapper lives in a separate package (TBA). For `node:http`: `import {createHandler} from 'dynamodb-toolkit/handler'` |
-| CommonJS | ESM only — `"type": "module"` in `package.json` |
+| CommonJS                                         | ESM only — `"type": "module"` in `package.json`                                                                          |
 
 The `exports` map exposes seven sub-exports:
 
@@ -49,35 +49,35 @@ The Adapter requires a `DynamoDBDocumentClient` — the `AWS.DynamoDB` (raw) cli
 
 v2 had three data shapes (user-land JSON, `Adapter.Raw` for DocumentClient-style, `Adapter.DbRaw` for raw DynamoDB). v3 collapses to **one shape**: plain JS, marshalled by `lib-dynamodb` middleware.
 
-| v2 | v3 |
-| --- | --- |
-| `Adapter.Raw` / `Adapter.DbRaw` | single `Raw<T>` class (see [Adapter: Raw marker](Adapter：-Raw-marker)) |
-| `Adapter.markAsRaw(item)` | `raw(item)` |
-| `returnRaw: 'raw'` / `'db-raw'` | `{reviveItems: false}` |
-| `specialTypes: {field: 1}` | Use `new Set(...)` directly — `lib-dynamodb` recognizes Sets natively |
-| `converter` / `converterOptions` | Construct your own `DynamoDBDocumentClient` with `marshallOptions` / `unmarshallOptions` and pass it as `client` |
-| `adapter.fromDynamoRaw(item)` / `toDynamoRaw(item)` | Removed — items are always plain JS |
-| `adapter.convertFrom(item)` / `convertTo(item)` | Removed — `lib-dynamodb` middleware handles it |
+| v2                                                  | v3                                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Adapter.Raw` / `Adapter.DbRaw`                     | single `Raw<T>` class (see [Adapter: Raw marker](Adapter：-Raw-marker))                                          |
+| `Adapter.markAsRaw(item)`                           | `raw(item)`                                                                                                      |
+| `returnRaw: 'raw'` / `'db-raw'`                     | `{reviveItems: false}`                                                                                           |
+| `specialTypes: {field: 1}`                          | Use `new Set(...)` directly — `lib-dynamodb` recognizes Sets natively                                            |
+| `converter` / `converterOptions`                    | Construct your own `DynamoDBDocumentClient` with `marshallOptions` / `unmarshallOptions` and pass it as `client` |
+| `adapter.fromDynamoRaw(item)` / `toDynamoRaw(item)` | Removed — items are always plain JS                                                                              |
+| `adapter.convertFrom(item)` / `convertTo(item)`     | Removed — `lib-dynamodb` middleware handles it                                                                   |
 
 ## Options bags
 
 v2 used positional flags (`force`, `returnRaw`, `ignoreIndirection`, …); v3 uses options objects.
 
-| v2 | v3 |
-| --- | --- |
-| `adapter.put(item, true, params)` | `adapter.put(item, {force: true, params})` |
-| `adapter.patch({...item, __delete: ['x']})` | `adapter.patch(key, patch, {delete: ['x'], separator: '.'})` |
-| `adapter.cloneByKey(key, mapFn, true)` | `adapter.clone(key, mapFn, {force: true})` |
+| v2                                            | v3                                                            |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| `adapter.put(item, true, params)`             | `adapter.put(item, {force: true, params})`                    |
+| `adapter.patch({...item, __delete: ['x']})`   | `adapter.patch(key, patch, {delete: ['x'], separator: '.'})`  |
+| `adapter.cloneByKey(key, mapFn, true)`        | `adapter.clone(key, mapFn, {force: true})`                    |
 | `adapter.getByKey(key, fields, params, true)` | `adapter.getByKey(key, fields, {reviveItems: false, params})` |
 
 The `getByKey` method now takes a key (not a full item). v2's `adapter.get(item)` was equivalent to `adapter.getByKey(item)`; in v3 there is no `get` — use `adapter.getByKey(key)`.
 
 ## Hook renames
 
-| v2 | v3 |
-| --- | --- |
-| `prepareListParams(item, index)` | `prepareListInput(example, index)` |
-| `updateParams(params, options)` | `updateInput(input, op)` — same role, renamed for v3-Command-input parity |
+| v2                               | v3                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `prepareListParams(item, index)` | `prepareListInput(example, index)`                                        |
+| `updateParams(params, options)`  | `updateInput(input, op)` — same role, renamed for v3-Command-input parity |
 
 User overrides now go in a hooks bag:
 

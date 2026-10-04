@@ -15,18 +15,18 @@ import {
 
 ## Parsers
 
-| Parser | Input | Output |
-| --- | --- | --- |
-| `parseFields(input, options?)` | `'name,climate'` or `['name','climate']` | `string[] \| null` |
-| `parseSort(input)` | `'-name'` or `'name,-other'` | `{field, direction, chain} \| null` |
-| `parseFilter(query)` | whole query map — picks keys matching `^(op)-(field)$` | `FilterClause[]` |
-| `parseSearch(input, options?)` | `'tooine'` | `{query, mode?, caseSensitive?} \| null` |
-| `parsePatch(body, options?)` | `{name, _delete, _separator}` | `{patch, options}` |
-| `parseNames(input, options?)` | `'A,B,C'` or `['A','B','C']` | `string[]` |
-| `parsePaging(input, options?)` | `{offset, limit}` | `{offset, limit}` (clamped) |
-| `parseFlag(input)` | `'yes'`, `true`, `'1'`, `'on'` | `boolean` |
-| `parseCursor(input, name?)` | opaque cursor / resume token | validated `string \| undefined`; malformed → throws `400 BadCursor` |
-| `parseMassOptions(query?)` | whole query map — reads `max-items` / `resume` | `{maxItems?, resumeToken?}` |
+| Parser                         | Input                                                  | Output                                                              |
+| ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `parseFields(input, options?)` | `'name,climate'` or `['name','climate']`               | `string[] \| null`                                                  |
+| `parseSort(input)`             | `'-name'` or `'name,-other'`                           | `{field, direction, chain} \| null`                                 |
+| `parseFilter(query)`           | whole query map — picks keys matching `^(op)-(field)$` | `FilterClause[]`                                                    |
+| `parseSearch(input, options?)` | `'tooine'`                                             | `{query, mode?, caseSensitive?} \| null`                            |
+| `parsePatch(body, options?)`   | `{name, _delete, _separator}`                          | `{patch, options}`                                                  |
+| `parseNames(input, options?)`  | `'A,B,C'` or `['A','B','C']`                           | `string[]`                                                          |
+| `parsePaging(input, options?)` | `{offset, limit}`                                      | `{offset, limit}` (clamped)                                         |
+| `parseFlag(input)`             | `'yes'`, `true`, `'1'`, `'on'`                         | `boolean`                                                           |
+| `parseCursor(input, name?)`    | opaque cursor / resume token                           | validated `string \| undefined`; malformed → throws `400 BadCursor` |
+| `parseMassOptions(query?)`     | whole query map — reads `max-items` / `resume`         | `{maxItems?, resumeToken?}`                                         |
 
 All parsers handle missing/empty input gracefully (return `null`, `[]`, or an empty clause list as appropriate). `parseCursor` is the exception by design: wire cursors are untrusted, so a token that doesn't decode throws a 400-shaped error at the boundary instead of surfacing as a 500 deep in a mass op.
 
@@ -44,13 +44,13 @@ Left-anchored split after the op prefix lets field names contain dashes (`eq-ren
 
 Every parser that returns collected values ships a hard ceiling to bound resource usage on hostile input:
 
-| Parser | Option | Default | What it caps |
-| --- | --- | --- | --- |
-| `parseFields` | `maxItems` | `1000` | Output array length |
-| `parseNames` | `maxItems` | `1000` | Output array length |
-| `parseSearch` | `maxLength` | `1024` | Query-string character length |
-| `parsePaging` | `maxOffset` | `100_000` | Accepted `offset` ceiling |
-| `parsePaging` | `maxLimit` | `100` | Accepted `limit` ceiling |
+| Parser        | Option      | Default   | What it caps                  |
+| ------------- | ----------- | --------- | ----------------------------- |
+| `parseFields` | `maxItems`  | `1000`    | Output array length           |
+| `parseNames`  | `maxItems`  | `1000`    | Output array length           |
+| `parseSearch` | `maxLength` | `1024`    | Query-string character length |
+| `parsePaging` | `maxOffset` | `100_000` | Accepted `offset` ceiling     |
+| `parsePaging` | `maxLimit`  | `100`     | Accepted `limit` ceiling      |
 
 Caps truncate silently — they exist to prevent CPU / memory DoS, not to enforce business rules. Callers that legitimately need more can raise the individual option; callers that want to reject rather than truncate should check the output length themselves.
 
@@ -160,14 +160,14 @@ Map an SDK error to an HTTP status. `statusCodes` is the mapping table — shape
 
 **Accepted `statusCodes` keys + the error names that route to each:**
 
-| Key | Default | SDK / DynamoDB error names routed to this bucket |
-|---|---|---|
-| `consistency` | 409 | `ConditionalCheckFailedException`, `TransactionCanceledException`, `TransactionConflictException` |
-| `validation` | 422 | `ValidationException`, `ValidationError` |
-| `throttle` | 429 | `ProvisionedThroughputExceededException`, `RequestLimitExceeded`, `ItemCollectionSizeLimitExceededException`, `LimitExceededException` |
-| `transient` | 503 | `InternalServerError`, `ServiceUnavailable`, **plus** any unknown error with `$metadata.httpStatusCode >= 500` (network hiccups, load balancer 5xx, etc.) |
-| `internal` | 500 | Everything else — unknown non-5xx errors fall through here |
-| `miss` | 404 | Not consumed by `mapErrorStatus` itself — used by `buildEnvelope` / route handlers when a read returns `undefined` |
+| Key           | Default | SDK / DynamoDB error names routed to this bucket                                                                                                          |
+| ------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `consistency` | 409     | `ConditionalCheckFailedException`, `TransactionCanceledException`, `TransactionConflictException`                                                         |
+| `validation`  | 422     | `ValidationException`, `ValidationError`                                                                                                                  |
+| `throttle`    | 429     | `ProvisionedThroughputExceededException`, `RequestLimitExceeded`, `ItemCollectionSizeLimitExceededException`, `LimitExceededException`                    |
+| `transient`   | 503     | `InternalServerError`, `ServiceUnavailable`, **plus** any unknown error with `$metadata.httpStatusCode >= 500` (network hiccups, load balancer 5xx, etc.) |
+| `internal`    | 500     | Everything else — unknown non-5xx errors fall through here                                                                                                |
+| `miss`        | 404     | Not consumed by `mapErrorStatus` itself — used by `buildEnvelope` / route handlers when a read returns `undefined`                                        |
 
 **Pass `statusCodes` only to override specific buckets.** Unknown keys are ignored; missing keys fall through to the category's default. Full example:
 

@@ -10,7 +10,7 @@ Three gaps in the SDK make a "safe, typed filter from URL" nontrivial:
 
 - **No built-in op allowlist.** Raw SDK accepts anything valid in the expression dialect — if you naively forwarded client input you'd expose `contains`, `attribute_exists`, and every comparator on every attribute, including internal ones.
 - **No value coercion.** Query strings are always string-typed. A `year = 2024` filter that compares DynamoDB `N` to JS `'2024'` silently returns zero rows (types must match byte-for-byte in DynamoDB).
-- **KCE vs FE is a cost decision, not a syntax decision.** DynamoDB bills by *scanned* bytes, not *returned* bytes. A sort-key `begins_with` in the KCE reads exactly the key-range you asked for; the same predicate in the FE reads the whole partition and post-filters. The DDB expression dialect lets you put it in either slot — getting the cheap one takes work.
+- **KCE vs FE is a cost decision, not a syntax decision.** DynamoDB bills by _scanned_ bytes, not _returned_ bytes. A sort-key `begins_with` in the KCE reads exactly the key-range you asked for; the same predicate in the FE reads the whole partition and post-filters. The DDB expression dialect lets you put it in either slot — getting the cheap one takes work.
 
 The toolkit does all three: `filterable` is the allowlist, `filterable[field].type` (or `keyFields` / `indices` inference) is the coercion contract, and `applyFilter` auto-promotes the clauses DynamoDB will actually accept in the KCE.
 
@@ -18,16 +18,16 @@ The toolkit does all three: `filterable` is the allowlist, `filterable[field].ty
 
 One query parameter per clause. Key shape: `<op>-<field>=<value>`. Ops:
 
-| op | Meaning | Arity | Notes |
-| --- | --- | --- | --- |
-| `eq` | `=` | scalar | Can auto-promote to partition-key KCE (equality only). |
-| `ne` | `<>` | scalar | Always FE — DDB rejects `<>` on key attributes in KCE. |
-| `lt` / `le` / `gt` / `ge` | `<` / `<=` / `>` / `>=` | scalar | Auto-promotes on the **sort key**; on a plain attribute, lands in FE. |
-| `in` | `IN (...)` | array (first-char delimiter) | Always FE — DDB doesn't support `IN` in KCE. |
-| `btw` | `BETWEEN a AND b` | 2-array (first-char delimiter) | Auto-promotes on the sort key. |
-| `beg` | `begins_with` | scalar | Auto-promotes on the sort key. Rejected by DDB on non-string attributes. |
-| `ct` | `contains` | scalar | Always FE. Works on string / set / list attributes. |
-| `ex` / `nx` | `attribute_exists` / `_not_exists` | none | Always FE. Value is ignored (`?ex-email=` is the canonical form). |
+| op                        | Meaning                            | Arity                          | Notes                                                                    |
+| ------------------------- | ---------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| `eq`                      | `=`                                | scalar                         | Can auto-promote to partition-key KCE (equality only).                   |
+| `ne`                      | `<>`                               | scalar                         | Always FE — DDB rejects `<>` on key attributes in KCE.                   |
+| `lt` / `le` / `gt` / `ge` | `<` / `<=` / `>` / `>=`            | scalar                         | Auto-promotes on the **sort key**; on a plain attribute, lands in FE.    |
+| `in`                      | `IN (...)`                         | array (first-char delimiter)   | Always FE — DDB doesn't support `IN` in KCE.                             |
+| `btw`                     | `BETWEEN a AND b`                  | 2-array (first-char delimiter) | Auto-promotes on the sort key.                                           |
+| `beg`                     | `begins_with`                      | scalar                         | Auto-promotes on the sort key. Rejected by DDB on non-string attributes. |
+| `ct`                      | `contains`                         | scalar                         | Always FE. Works on string / set / list attributes.                      |
+| `ex` / `nx`               | `attribute_exists` / `_not_exists` | none                           | Always FE. Value is ignored (`?ex-email=` is the canonical form).        |
 
 **First-character delimiter for multi-value ops (`in`, `btw`):** if the first character of the value is alphanumeric, the delimiter is `,`; otherwise the delimiter is the first character itself. This lets you carry values that contain commas (using `|` or `;` or any non-alphanumeric separator) without URL-encoding.
 
@@ -102,11 +102,11 @@ createServer(createHandler(vehicles)).listen(3000);
 
 Any `<op>-<field>` keys in the query string become clauses. Routes that accept filters:
 
-| Route | Effect |
-| --- | --- |
-| `GET /?<op>-<field>=…` | Filters the list on read. `applyFilter` runs before the paginated read. |
-| `DELETE /?<op>-<field>=…` | Filters the resumable delete. Maps to `deleteListByParams`. |
-| `PUT /-clone?<op>-<field>=…` / `PUT /-move?<op>-<field>=…` | Filters the source selection for the resumable copy/rename. |
+| Route                                                      | Effect                                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `GET /?<op>-<field>=…`                                     | Filters the list on read. `applyFilter` runs before the paginated read. |
+| `DELETE /?<op>-<field>=…`                                  | Filters the resumable delete. Maps to `deleteListByParams`.             |
+| `PUT /-clone?<op>-<field>=…` / `PUT /-move?<op>-<field>=…` | Filters the source selection for the resumable copy/rename.             |
 
 Unlisted fields throw `BadFilterField` → mapped to 422 by `policy.mapErrorStatus`. Unallowed ops on a listed field throw `BadFilterOp` → 422.
 
@@ -213,11 +213,11 @@ Clauses compose cleanly with `options.search` (free-form substring), `options.as
 
 Per request:
 
-| Shape | KCE bytes | FE evaluated | RCU scale | Typical case |
-| --- | --- | --- | --- | --- |
-| All-KCE (eq on pk, range on sk) | matched only | 0 | bytes matched | Full index utilisation. `?eq-status=A&btw-year=-2020-2024` on a `(status, year)` GSI. |
-| KCE + FE | KCE range | in-range rows | KCE bytes | Common case. The FE cuts some rows post-fetch but you paid for the KCE range. |
-| FE-only (base-table list with filters) | — | whole partition | every RCU in the range | Avoid on hot paths. Add an index or reshape. |
+| Shape                                  | KCE bytes    | FE evaluated    | RCU scale              | Typical case                                                                          |
+| -------------------------------------- | ------------ | --------------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| All-KCE (eq on pk, range on sk)        | matched only | 0               | bytes matched          | Full index utilisation. `?eq-status=A&btw-year=-2020-2024` on a `(status, year)` GSI. |
+| KCE + FE                               | KCE range    | in-range rows   | KCE bytes              | Common case. The FE cuts some rows post-fetch but you paid for the KCE range.         |
+| FE-only (base-table list with filters) | —            | whole partition | every RCU in the range | Avoid on hot paths. Add an index or reshape.                                          |
 
 The practical rule: **if your filter has an equality on the pk (or the first pk of a declared index), and a range/beg clause on the sk, you're on the cheap path.** Any deviation drops you to "scans partition + post-filters" territory.
 

@@ -48,12 +48,12 @@ This is useful when piping data between adapters — the source adapter strips t
 
 ## Migrating from v2
 
-| v2 | v3 |
-| --- | --- |
-| `new Adapter.Raw(item)` | `raw(item)` |
-| `new Adapter.DbRaw(item)` | `raw(item)` (collapsed) |
-| `Adapter.markAsRaw(item)` | `raw(item)` |
-| `returnRaw: 'raw'` / `'db-raw'` | `{reviveItems: false}` |
+| v2                              | v3                      |
+| ------------------------------- | ----------------------- |
+| `new Adapter.Raw(item)`         | `raw(item)`             |
+| `new Adapter.DbRaw(item)`       | `raw(item)` (collapsed) |
+| `Adapter.markAsRaw(item)`       | `raw(item)`             |
+| `returnRaw: 'raw'` / `'db-raw'` | `{reviveItems: false}`  |
 
 ## Notes
 

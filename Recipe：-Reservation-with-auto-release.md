@@ -14,11 +14,11 @@ DynamoDB has none of the SQL primitives this pattern leans on:
 
 The toolkit composes the pattern from three primitives shipped in 3.2.0–3.7.0:
 
-| Need | Primitive |
-| --- | --- |
-| First-writer-wins reserve | `adapter.post(item)` → `ConditionalCheckFailedException` on collision. |
-| Safe release / extend under concurrent steals | `patch` / `delete` with `options.conditions` (holder identity) + optional `expectedVersion` (OC). |
-| Reap expired rows on a schedule | `deleteListByParams(params, {asOf, maxItems, resumeToken})` — scope-freeze + resumable pagination. |
+| Need                                          | Primitive                                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| First-writer-wins reserve                     | `adapter.post(item)` → `ConditionalCheckFailedException` on collision.                             |
+| Safe release / extend under concurrent steals | `patch` / `delete` with `options.conditions` (holder identity) + optional `expectedVersion` (OC).  |
+| Reap expired rows on a schedule               | `deleteListByParams(params, {asOf, maxItems, resumeToken})` — scope-freeze + resumable pagination. |
 
 Native DynamoDB [TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) is the fourth piece — free, eventually-consistent cleanup. Use both: your sweep is the authoritative one; TTL is the backstop. See [Alternative: DynamoDB TTL](#alternative-dynamodb-ttl) below.
 
@@ -224,13 +224,13 @@ TimeToLiveSpecification: {AttributeName: 'heldUntil', Enabled: true}
 
 Per reservation:
 
-| Operation | Cost |
-| --- | --- |
-| Reserve (fast path) | 1 WCU. |
-| Reserve (collided + steal) | 1 WCU for the attempt + 1 WCU for the steal (put-with-condition). |
-| Extend | 1 WCU (patch is proportional to attributes touched; `heldUntil` is a scalar). |
-| Release | 1 WCU. |
-| Availability check | 1 RCU (eventually consistent — strong reads cost 2). |
+| Operation                  | Cost                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| Reserve (fast path)        | 1 WCU.                                                                        |
+| Reserve (collided + steal) | 1 WCU for the attempt + 1 WCU for the steal (put-with-condition).             |
+| Extend                     | 1 WCU (patch is proportional to attributes touched; `heldUntil` is a scalar). |
+| Release                    | 1 WCU.                                                                        |
+| Availability check         | 1 RCU (eventually consistent — strong reads cost 2).                          |
 
 Per sweep iteration:
 

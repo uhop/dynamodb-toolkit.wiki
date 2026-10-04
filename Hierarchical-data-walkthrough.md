@@ -24,11 +24,11 @@ DynamoDB gives you exactly one cheap read primitive: a `Query` with a `KeyCondit
 
 The trick is a **structural key** — one technical attribute holding the joined logical keys:
 
-| Record | Logical key | Structural key (`_sk`) |
-| --- | --- | --- |
-| state | `{state: 'TX'}` | `TX` |
-| facility | `{state: 'TX', facility: 'Dallas Rental'}` | `TX\|Dallas Rental` |
-| vehicle | `{state: 'TX', facility: 'Dallas Rental', vehicle: '1FTEW…'}` | `TX\|Dallas Rental\|1FTEW…` |
+| Record   | Logical key                                                   | Structural key (`_sk`)      |
+| -------- | ------------------------------------------------------------- | --------------------------- |
+| state    | `{state: 'TX'}`                                               | `TX`                        |
+| facility | `{state: 'TX', facility: 'Dallas Rental'}`                    | `TX\|Dallas Rental`         |
+| vehicle  | `{state: 'TX', facility: 'Dallas Rental', vehicle: '1FTEW…'}` | `TX\|Dallas Rental\|1FTEW…` |
 
 Because the sort key is sorted, `begins_with` covers the hierarchy:
 
@@ -71,7 +71,7 @@ The built-in `prepare` step composes `_sk` on every write by walking `keyFields`
 - `{state: 'TX', facility: 'Dallas Rental'}` → `"TX|Dallas Rental"` — a facility.
 - `{state: 'TX', vehicle: '1FTEW…'}` → **throws** — non-contiguous (`facility` missing in the middle).
 
-The depth of the key *is* the record's type — no discriminator column required, though one is supported (see [Multi-type tables](Multi-type-tables)). Number components in a composite require `width` (zero-padding keeps lexicographic order honest: `"9" > "10"` without it).
+The depth of the key _is_ the record's type — no discriminator column required, though one is supported (see [Multi-type tables](Multi-type-tables)). Number components in a composite require `width` (zero-padding keeps lexicographic order honest: `"9" > "10"` without it).
 
 Field values must not contain the separator (default `'|'`, any string allowed) — sanitize on the way in, or pick a separator outside your value alphabet.
 

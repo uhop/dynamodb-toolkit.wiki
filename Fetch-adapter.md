@@ -382,13 +382,13 @@ Not every runtime exposes `AsyncLocalStorage` &mdash; Deno Deploy and some older
 
 Pick the right combination of `mountPath` and `onMiss`:
 
-| Situation                                                     | `mountPath`              | `onMiss`         |
-| ------------------------------------------------------------- | ------------------------ | ---------------- |
-| Single collection, adapter owns the whole URL                 | unset                    | unset (default 404) |
-| Single collection, adapter lives under a prefix               | `/planets` (etc.)        | unset               |
-| Multiple collections, handwritten `fetch()` dispatcher        | per-adapter prefix       | unset               |
-| Inside Hono / itty-router / similar host router               | per-adapter prefix       | `() => null`        |
-| Custom miss response (not a router &mdash; just a prettier 404) | as needed              | `() => new Response(...)` |
+| Situation                                                       | `mountPath`        | `onMiss`                  |
+| --------------------------------------------------------------- | ------------------ | ------------------------- |
+| Single collection, adapter owns the whole URL                   | unset              | unset (default 404)       |
+| Single collection, adapter lives under a prefix                 | `/planets` (etc.)  | unset                     |
+| Multiple collections, handwritten `fetch()` dispatcher          | per-adapter prefix | unset                     |
+| Inside Hono / itty-router / similar host router                 | per-adapter prefix | `() => null`              |
+| Custom miss response (not a router &mdash; just a prettier 404) | as needed          | `() => new Response(...)` |
 
 ## Body reading
 
@@ -425,12 +425,12 @@ createFetchAdapter(bulk, {maxBodyBytes: 16 * 1024 * 1024});
 
 ### Error responses
 
-| Condition                              | Status | `code`            |
-| -------------------------------------- | ------ | ----------------- |
-| Content-Length over cap                | `413`  | `PayloadTooLarge` |
-| Body streamed past cap                 | `413`  | `PayloadTooLarge` |
-| Body is not valid JSON                 | `400`  | `BadJsonBody`     |
-| `PUT /-load` body is not an array      | `400`  | `BadLoadBody`     |
+| Condition                         | Status | `code`            |
+| --------------------------------- | ------ | ----------------- |
+| Content-Length over cap           | `413`  | `PayloadTooLarge` |
+| Body streamed past cap            | `413`  | `PayloadTooLarge` |
+| Body is not valid JSON            | `400`  | `BadJsonBody`     |
+| `PUT /-load` body is not an array | `400`  | `BadLoadBody`     |
 
 Body is `null` for requests with no payload (empty body on POST, or GET-shaped Requests).
 
@@ -569,15 +569,15 @@ createFetchAdapter(adapter, {
 
 Every runtime that ships the standard Fetch primitives is supported. If you run the adapter inside a router (Hono, itty-router, wrangler, etc.), you install that router separately &mdash; it's your choice, not a peer requirement.
 
-| Runtime                | Status    | Notes                                                                 |
-| ---------------------- | --------- | --------------------------------------------------------------------- |
-| **Node 20+**           | supported | Fetch globals shipped; types via `@types/node` 20+.                   |
-| **Bun**                | supported | Native Fetch.                                                          |
-| **Deno**               | supported | Native Fetch.                                                          |
-| **Cloudflare Workers** | supported | Full Fetch API in the Workers runtime.                                 |
-| **Deno Deploy**        | supported | Same as Deno; use `Deno.serve(handler)`.                               |
-| **Hono**               | supported | Pass `c.req.raw` to the adapter. See [Composition](#composition).      |
-| **itty-router**        | supported | Pass the raw Request. See [Composition](#composition).                 |
+| Runtime                | Status    | Notes                                                                                                     |
+| ---------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| **Node 20+**           | supported | Fetch globals shipped; types via `@types/node` 20+.                                                       |
+| **Bun**                | supported | Native Fetch.                                                                                             |
+| **Deno**               | supported | Native Fetch.                                                                                             |
+| **Cloudflare Workers** | supported | Full Fetch API in the Workers runtime.                                                                    |
+| **Deno Deploy**        | supported | Same as Deno; use `Deno.serve(handler)`.                                                                  |
+| **Hono**               | supported | Pass `c.req.raw` to the adapter. See [Composition](#composition).                                         |
+| **itty-router**        | supported | Pass the raw Request. See [Composition](#composition).                                                    |
 | **AWS Lambda**         | no        | Lambda triggers deliver JSON events, not Fetch requests &mdash; use the [Lambda adapter](Lambda-adapter). |
 
 The adapter has no `node:*` imports at runtime &mdash; there's nothing Node-specific in the source; it runs verbatim on Workers / Deno.

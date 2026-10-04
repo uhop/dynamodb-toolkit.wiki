@@ -16,16 +16,16 @@ const adapter = new Adapter({
 
 ## Surface
 
-| Section | Content |
-| --- | --- |
-| [Adapter: Constructor options](Adapter：-Constructor-options) | Required + optional constructor fields |
-| [Adapter: CRUD methods](Adapter：-CRUD-methods) | `getByKey`, `getByKeys`, `getList`, `getListByParams`, `post`, `put`, `patch`, `delete`, `clone`, `move` |
-| [Adapter: Mass methods](Adapter：-Mass-methods) | `putItems`, `deleteByKeys`, `deleteListByParams`, `cloneByKeys`, `cloneListByParams`, `moveByKeys`, `moveListByParams` |
-| [Adapter: Batch builders](Adapter：-Batch-builders) | `makeGet`, `makeCheck`, `makePost`, `makePut`, `makePatch`, `makeDelete` |
-| [Adapter: Hooks](Adapter：-Hooks) | `prepare`, `prepareKey`, `prepareListInput`, `updateInput`, `revive`, `validateItem`, `checkConsistency` |
-| [Adapter: Raw marker](Adapter：-Raw-marker) | The `Raw<T>` bypass marker + `raw(item)` helper |
-| [Adapter: Indirect indices](Adapter：-Indirect-indices) | Sparse GSI second-hop reads |
-| [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade) | When `checkConsistency` returns extra checks |
+| Section                                                                 | Content                                                                                                                |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [Adapter: Constructor options](Adapter：-Constructor-options)           | Required + optional constructor fields                                                                                 |
+| [Adapter: CRUD methods](Adapter：-CRUD-methods)                         | `getByKey`, `getByKeys`, `getList`, `getListByParams`, `post`, `put`, `patch`, `delete`, `clone`, `move`               |
+| [Adapter: Mass methods](Adapter：-Mass-methods)                         | `putItems`, `deleteByKeys`, `deleteListByParams`, `cloneByKeys`, `cloneListByParams`, `moveByKeys`, `moveListByParams` |
+| [Adapter: Batch builders](Adapter：-Batch-builders)                     | `makeGet`, `makeCheck`, `makePost`, `makePut`, `makePatch`, `makeDelete`                                               |
+| [Adapter: Hooks](Adapter：-Hooks)                                       | `prepare`, `prepareKey`, `prepareListInput`, `updateInput`, `revive`, `validateItem`, `checkConsistency`               |
+| [Adapter: Raw marker](Adapter：-Raw-marker)                             | The `Raw<T>` bypass marker + `raw(item)` helper                                                                        |
+| [Adapter: Indirect indices](Adapter：-Indirect-indices)                 | Sparse GSI second-hop reads                                                                                            |
+| [Adapter: Transaction auto-upgrade](Adapter：-Transaction-auto-upgrade) | When `checkConsistency` returns extra checks                                                                           |
 
 ## Lower-level access without the Adapter
 

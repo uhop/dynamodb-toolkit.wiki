@@ -225,12 +225,12 @@ This matches DynamoDB's sort-key semantics: the structural-key prefix is compose
 
 Every `buildKey`-composed Query hits the **base-table primary index** (or — once declarative GSI lands — a GSI). No `FilterExpression`, no post-fetch filtering — DynamoDB plans against the sorted sort-key space directly, reads exactly the key range you asked for.
 
-| Shape | Partition key | Sort-key condition | Typical RCU |
-| --- | --- | --- | --- |
-| `buildKey({pk})` (default, single-field) | `= :pk` | — (none) | 1 Query; 1 RCU per 4 KB scanned |
-| `buildKey({pk, ...})` (children) | `= :pk` | `begins_with('X\|Y\|')` | 1 Query; scanned bytes = only matching children |
-| `buildKey({pk, ...}, {self: true})` | `= :pk` | `begins_with('X\|Y')` | same — includes the self row |
-| `buildKey({pk}, {partial})` | `= :pk` | `begins_with('X\|Prefix')` | same — bounded by the prefix |
+| Shape                                    | Partition key | Sort-key condition         | Typical RCU                                     |
+| ---------------------------------------- | ------------- | -------------------------- | ----------------------------------------------- |
+| `buildKey({pk})` (default, single-field) | `= :pk`       | — (none)                   | 1 Query; 1 RCU per 4 KB scanned                 |
+| `buildKey({pk, ...})` (children)         | `= :pk`       | `begins_with('X\|Y\|')`    | 1 Query; scanned bytes = only matching children |
+| `buildKey({pk, ...}, {self: true})`      | `= :pk`       | `begins_with('X\|Y')`      | same — includes the self row                    |
+| `buildKey({pk}, {partial})`              | `= :pk`       | `begins_with('X\|Prefix')` | same — bounded by the prefix                    |
 
 DynamoDB bills per scanned byte, not per matched byte — so `begins_with` on a sort key is cheaper than Scanning the whole partition or using a base-table FilterExpression. That's the whole point of encoding hierarchy in the key.
 

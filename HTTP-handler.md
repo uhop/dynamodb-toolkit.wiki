@@ -18,23 +18,23 @@ createServer(handler).listen(3000);
 
 ## Standard route pack
 
-| Method | URL | Adapter call | Response |
-| --- | --- | --- | --- |
-| `GET` | `/` | `getList` + envelope | 200 with `{data, offset, limit, total?, links?}` |
-| `GET` | `/?cursor[=token]` | `getPage` + envelope | 200 with `{data, limit, cursor?}` — cursor paging; bare `?cursor` = first page |
-| `GET` | `/?format=jsonl` | `getList` / `getPage` | 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the `x-cursor` header |
-| `POST` | `/` | `post` | 204; 409 if key exists |
-| `DELETE` | `/?<op>-<field>=…` / `/?search=…` | `deleteListByParams` | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}` |
-| `GET` | `/-by-keys?keys=…&fields=…` | `getByKeys` | 200 with plain array (missing dropped) |
-| `DELETE` | `/-by-keys?keys=…` | `deleteByKeys` | 200 with `{processed}` |
-| `PUT` | `/-load` | `putItems` (body: array) | 200 with `{processed}` |
-| `PUT` | `/-clone` / `/-move` | `cloneListByParams` / `moveListByParams` (body: overlay) | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}` |
-| `PUT` | `/-clone-by-keys?keys=…` / `/-move-by-keys?keys=…` | `cloneByKeys` / `moveByKeys` | 200 with `{processed}` |
-| `GET` | `/:key` | `getByKey` | 200 with item; 404 on miss |
-| `PUT` | `/:key?force=true` | `put` | 204; 409 without force on missing |
-| `PATCH` | `/:key` | `patch` (body: `{field, _delete, _separator, _arrayOps}`) | 204 |
-| `DELETE` | `/:key` | `delete` | 204 (idempotent) |
-| `PUT` | `/:key/-clone` / `/:key/-move` | single-item `clone` / `move` | 204; 404 on miss |
+| Method   | URL                                                | Adapter call                                              | Response                                                                                                    |
+| -------- | -------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`                                                | `getList` + envelope                                      | 200 with `{data, offset, limit, total?, links?}`                                                            |
+| `GET`    | `/?cursor[=token]`                                 | `getPage` + envelope                                      | 200 with `{data, limit, cursor?}` — cursor paging; bare `?cursor` = first page                              |
+| `GET`    | `/?format=jsonl`                                   | `getList` / `getPage`                                     | 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the `x-cursor` header |
+| `POST`   | `/`                                                | `post`                                                    | 204; 409 if key exists                                                                                      |
+| `DELETE` | `/?<op>-<field>=…` / `/?search=…`                  | `deleteListByParams`                                      | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}`                                              |
+| `GET`    | `/-by-keys?keys=…&fields=…`                        | `getByKeys`                                               | 200 with plain array (missing dropped)                                                                      |
+| `DELETE` | `/-by-keys?keys=…`                                 | `deleteByKeys`                                            | 200 with `{processed}`                                                                                      |
+| `PUT`    | `/-load`                                           | `putItems` (body: array)                                  | 200 with `{processed}`                                                                                      |
+| `PUT`    | `/-clone` / `/-move`                               | `cloneListByParams` / `moveListByParams` (body: overlay)  | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}`                                              |
+| `PUT`    | `/-clone-by-keys?keys=…` / `/-move-by-keys?keys=…` | `cloneByKeys` / `moveByKeys`                              | 200 with `{processed}`                                                                                      |
+| `GET`    | `/:key`                                            | `getByKey`                                                | 200 with item; 404 on miss                                                                                  |
+| `PUT`    | `/:key?force=true`                                 | `put`                                                     | 204; 409 without force on missing                                                                           |
+| `PATCH`  | `/:key`                                            | `patch` (body: `{field, _delete, _separator, _arrayOps}`) | 204                                                                                                         |
+| `DELETE` | `/:key`                                            | `delete`                                                  | 204 (idempotent)                                                                                            |
+| `PUT`    | `/:key/-clone` / `/:key/-move`                     | single-item `clone` / `move`                              | 204; 404 on miss                                                                                            |
 
 `/:key` URL-decodes the segment. The default `keyFromPath` maps it to `{[adapter.keyFields[0]]: rawKey}` — pass a custom `keyFromPath` for composite keys. The `-by-names` route spellings and the `names` query param remain as legacy aliases of `-by-keys` / `keys`.
 

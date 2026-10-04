@@ -74,7 +74,7 @@ DELETE /TX                        the state AND everything under it (cascade)
 DELETE /TX/--cars                 all cars in Texas, facilities kept
 ```
 
-This is the most legible scheme for deeply hierarchical domains — the URL *is* the subtree address, and mutating verbs on non-leaf URLs upgrade naturally to [cascade operations](Recipe：-Cascade-subtree-operations). It is also the most design work: the toolkit doesn't ship it as a pack. Build it from plain framework routes over the Adapter + [rest-core](REST-core) parts — the [Plain Express routes](Plain-Express-routes) page shows the approach; `getListUnder`, `buildKey`, `deleteAllUnder`, and `parsePaging`/`buildEnvelope` do the heavy lifting per route.
+This is the most legible scheme for deeply hierarchical domains — the URL _is_ the subtree address, and mutating verbs on non-leaf URLs upgrade naturally to [cascade operations](Recipe：-Cascade-subtree-operations). It is also the most design work: the toolkit doesn't ship it as a pack. Build it from plain framework routes over the Adapter + [rest-core](REST-core) parts — the [Plain Express routes](Plain-Express-routes) page shows the approach; `getListUnder`, `buildKey`, `deleteAllUnder`, and `parsePaging`/`buildEnvelope` do the heavy lifting per route.
 
 Rules that keep it sound:
 
@@ -86,11 +86,11 @@ Use it when: the hierarchy is the product (admin consoles, file-system-like doma
 
 ## Choosing
 
-| Situation | Scheme |
-| --- | --- |
-| One collection per adapter, uniform clients | 1 — shipped pack, zero design work |
-| Composite keys, standard wire contract | 2 — pack + `keyFromPath` delimiter |
-| Deep hierarchy, subtree operations are the product | 3 — hierarchical paths + markers |
+| Situation                                          | Scheme                             |
+| -------------------------------------------------- | ---------------------------------- |
+| One collection per adapter, uniform clients        | 1 — shipped pack, zero design work |
+| Composite keys, standard wire contract             | 2 — pack + `keyFromPath` delimiter |
+| Deep hierarchy, subtree operations are the product | 3 — hierarchical paths + markers   |
 
 They compose: a hierarchical admin API (scheme 3) can mount the shipped pack (scheme 1) one level down for each leaf collection, and the enumerated-set routes (`/-by-keys`) are worth keeping in any scheme — they answer a question path shapes can't.
 

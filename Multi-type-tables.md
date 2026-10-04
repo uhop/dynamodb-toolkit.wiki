@@ -6,7 +6,7 @@ Why put types together at all: records that transact together should share a par
 
 ## Signal 1 — key presence (depth)
 
-With composite `keyFields`, the number of contiguous-from-start key components a record carries *is* its type. No extra attribute, nothing to maintain, impossible to get out of sync:
+With composite `keyFields`, the number of contiguous-from-start key components a record carries _is_ its type. No extra attribute, nothing to maintain, impossible to get out of sync:
 
 ```js
 import {Adapter} from 'dynamodb-toolkit';
@@ -27,7 +27,7 @@ adapter.typeOf({state: 'TX', facility: 'Dallas Rental', vehicle: 'V1'}); // 'veh
 
 Without `typeLabels`, `typeOf` returns the raw depth (`1`, `2`, `3`) — the labels are naming, not mechanism. One constraint is enforced at construction: no label may be a prefix of another (needed so `buildKey`'s `{self: true}` ranges stay unambiguous).
 
-**Where depth stops working:** two types at the same depth. A facility that rents cars *and* boats has two leaf types, both at depth 3 — depth alone can't tell them apart.
+**Where depth stops working:** two types at the same depth. A facility that rents cars _and_ boats has two leaf types, both at depth 3 — depth alone can't tell them apart.
 
 ## Signal 2 — the discriminator field
 
@@ -47,7 +47,7 @@ This is the classic single-table `type`/`entity` column — except you only need
 
 ## Signal 3 — `typeField` (auto-stamping on write)
 
-The write-side companion: declare `typeField` and the built-in `prepare` step stamps `typeOf(item)` into that attribute on every full write — *unless the item already carries a value* (so explicit `kind: 'boat'` survives):
+The write-side companion: declare `typeField` and the built-in `prepare` step stamps `typeOf(item)` into that attribute on every full write — _unless the item already carries a value_ (so explicit `kind: 'boat'` survives):
 
 ```js
 typeField: 'kind',
@@ -91,9 +91,9 @@ The same dispatch works in REST `exampleFromContext` (scope a route to one type)
 
 ## One Adapter or several?
 
-One **Adapter** per *table + key schema*, not per type. The Adapter's declaration (keyFields, structural key, indices, hooks) describes the keyspace; types within it are data. Splitting car/boat into two Adapters against the same table buys nothing — they'd share every declaration — and costs you the unified hierarchy operations (`getListUnder`, cascades) that see both.
+One **Adapter** per _table + key schema_, not per type. The Adapter's declaration (keyFields, structural key, indices, hooks) describes the keyspace; types within it are data. Splitting car/boat into two Adapters against the same table buys nothing — they'd share every declaration — and costs you the unified hierarchy operations (`getListUnder`, cascades) that see both.
 
-Reach for a second Adapter only when the *key schema* genuinely differs — e.g. a metadata singleton keyed flat next to a hierarchy — and then treat it as what it is: a second logical entity that happens to co-locate. Cross-Adapter writes still compose transactionally via the batch builders (`makePut`/`makeDelete` from either Adapter into one [`applyTransaction`](Batch-and-transactions)).
+Reach for a second Adapter only when the _key schema_ genuinely differs — e.g. a metadata singleton keyed flat next to a hierarchy — and then treat it as what it is: a second logical entity that happens to co-locate. Cross-Adapter writes still compose transactionally via the batch builders (`makePut`/`makeDelete` from either Adapter into one [`applyTransaction`](Batch-and-transactions)).
 
 ## When multi-type doesn't fit
 

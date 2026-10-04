@@ -8,19 +8,19 @@
 
 Every base-table write replicates to every GSI. With `projection: 'all'`, every attribute on every base row lands on every GSI — twice the bytes for one GSI, three times for two, and so on. For the listing-view use case the math gets steep:
 
-| Base item | `projection: 'all'` GSI storage | `keys-only` GSI storage |
-| --- | --- | --- |
-| 5 KB (typical blog post) | +5 KB per item | +~100 B per item |
-| 20 KB (item with embedded attachments / receipts / PDFs as base64) | +20 KB per item | +~100 B per item |
-| 50 KB (edge case — dense products with every attribute inline) | +50 KB per item | +~100 B per item |
+| Base item                                                          | `projection: 'all'` GSI storage | `keys-only` GSI storage |
+| ------------------------------------------------------------------ | ------------------------------- | ----------------------- |
+| 5 KB (typical blog post)                                           | +5 KB per item                  | +~100 B per item        |
+| 20 KB (item with embedded attachments / receipts / PDFs as base64) | +20 KB per item                 | +~100 B per item        |
+| 50 KB (edge case — dense products with every attribute inline)     | +50 KB per item                 | +~100 B per item        |
 
 At 10M items:
 
 | Base item | `all` GSI | `keys-only` GSI | Monthly storage delta (us-east-1) |
-| --- | --- | --- | --- |
-| 5 KB | 50 GB | 1 GB | ~$12/mo |
-| 20 KB | 200 GB | 1 GB | ~$50/mo |
-| 50 KB | 500 GB | 1 GB | ~$125/mo |
+| --------- | --------- | --------------- | --------------------------------- |
+| 5 KB      | 50 GB     | 1 GB            | ~$12/mo                           |
+| 20 KB     | 200 GB    | 1 GB            | ~$50/mo                           |
+| 50 KB     | 500 GB    | 1 GB            | ~$125/mo                          |
 
 Per GSI. With 3–4 access-pattern GSIs on the same base table the delta 3–4×. **Write capacity doubles the pressure:** every base write does N+1 WCU-worth of work (base + N GSI replicas), and `projection: 'all'` replicas are priced by the full item size. `keys-only` replicas cost a WCU each regardless.
 
@@ -164,11 +164,11 @@ But the **detail view** can't use this GSI — the full `body` isn't there. Eith
 
 Per base item insert:
 
-| GSI configuration | WCU per write |
-| --- | --- |
-| `projection: 'keys-only'` | 1 WCU (tiny replica row, usually well under 1 KB) |
+| GSI configuration                            | WCU per write                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| `projection: 'keys-only'`                    | 1 WCU (tiny replica row, usually well under 1 KB)                   |
 | `projection: ['title', 'excerpt']` (INCLUDE) | 1 WCU if the INCLUDE'd attrs fit in 1 KB; otherwise billed per 1 KB |
-| `projection: 'all'` | `ceil(item_size / 1024)` WCU — proportional to base item size |
+| `projection: 'all'`                          | `ceil(item_size / 1024)` WCU — proportional to base item size       |
 
 A 10 KB base item with 3 `projection: 'all'` GSIs: 1 (base) + 3×10 = 31 WCU per write. The same with keys-only+indirect: 1 + 3 = 4 WCU. **~8x write-capacity difference**.
 
@@ -176,11 +176,11 @@ A 10 KB base item with 3 `projection: 'all'` GSIs: 1 (base) + 3×10 = 31 WCU per
 
 Per listing query returning N items:
 
-| GSI configuration | RCU |
-| --- | --- |
-| `projection: 'all'` | 1 Query, `ceil(N × item_size / 4096)` RCU |
-| `projection: 'keys-only'` + `indirect: true` | 1 Query (~0.25 RCU for N ≤ 40) + `ceil(item_size / 4096)` RCU **per item** via BatchGetItem |
-| `projection: ['title', 'excerpt']` (INCLUDE, 1-hop) | 1 Query, proportional to the INCLUDE'd-attribute size, not the full item |
+| GSI configuration                                   | RCU                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `projection: 'all'`                                 | 1 Query, `ceil(N × item_size / 4096)` RCU                                                   |
+| `projection: 'keys-only'` + `indirect: true`        | 1 Query (~0.25 RCU for N ≤ 40) + `ceil(item_size / 4096)` RCU **per item** via BatchGetItem |
+| `projection: ['title', 'excerpt']` (INCLUDE, 1-hop) | 1 Query, proportional to the INCLUDE'd-attribute size, not the full item                    |
 
 For 20 items at 5 KB each:
 
@@ -194,10 +194,10 @@ For 20 items at 5 KB each:
 
 Steady-state storage per GSI, 10M items:
 
-| GSI configuration | GB |
-| --- | --- |
-| `projection: 'all'`, 5 KB base | ~50 GB |
-| `projection: 'keys-only'` | ~1 GB |
+| GSI configuration                                   | GB     |
+| --------------------------------------------------- | ------ |
+| `projection: 'all'`, 5 KB base                      | ~50 GB |
+| `projection: 'keys-only'`                           | ~1 GB  |
 | `projection: ['title', 'excerpt']` (INCLUDE, ~1 KB) | ~10 GB |
 
 At $0.25/GB/mo in us-east-1, the keys-only GSI is ~$12/month vs $125/month for `all` — per GSI. Multiply by the number of GSIs you're carrying.

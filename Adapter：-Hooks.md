@@ -22,15 +22,15 @@ User overrides merge over the defaults. The merged result lives at `adapter.hook
 
 ## Defaults
 
-| Hook | Default behavior |
-| --- | --- |
-| `prepare` | identity |
-| `prepareKey` | identity, then restricted to `keyFields` |
-| `prepareListInput` | `() => ({})` |
-| `updateInput` | identity |
-| `revive` | `subsetObject(rawItem, fields)` if `fields` is set, else identity |
-| `validateItem` | `async () => {}` |
-| `checkConsistency` | `async () => null` |
+| Hook               | Default behavior                                                  |
+| ------------------ | ----------------------------------------------------------------- |
+| `prepare`          | identity                                                          |
+| `prepareKey`       | identity, then restricted to `keyFields`                          |
+| `prepareListInput` | `() => ({})`                                                      |
+| `updateInput`      | identity                                                          |
+| `revive`           | `subsetObject(rawItem, fields)` if `fields` is set, else identity |
+| `validateItem`     | `async () => {}`                                                  |
+| `checkConsistency` | `async () => null`                                                |
 
 ## Built-in steps (composed with your hooks)
 
@@ -50,13 +50,13 @@ Declaring `searchable: {name: 1}` means you no longer write the `-search-name` m
 
 Gated on what's declared. If none of the triggers are set, the built-in is a no-op and behaviour is byte-identical to pre-3.2.0 Adapters.
 
-| Trigger | Behaviour |
-| --- | --- |
-| `technicalPrefix` | Rejects every incoming user field that starts with the prefix, except `versionField` and `createdAtField` (round-tripped through reads). Throws `Error` with the offending field name. |
+| Trigger                                 | Behaviour                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `technicalPrefix`                       | Rejects every incoming user field that starts with the prefix, except `versionField` and `createdAtField` (round-tripped through reads). Throws `Error` with the offending field name.                                                                                             |
 | `structuralKey` (composite `keyFields`) | On full writes only: joins contiguous-from-start `keyFields` values via `separator` (default `\|`), zero-pads `{type: 'number'}` components per their `width`, stores in `structuralKey.name`. Patches skip — DynamoDB rejects primary-key mutation via `UpdateExpression` anyway. |
-| `searchable: {field: 1}` | Writes `searchablePrefix + field = lowercase(value)` on every write whose body carries `field` (full writes and patches). |
-| `typeField: 'kind'` | On full writes only, when the item doesn't already carry the field: stamps `typeOf(item)`. Patches skip (the value persists from the original put). User-written values win. |
-| `versionField: '-v'` | On `post`: initialises to `1`. On `put` / `patch` / `edit`: read + condition + increment logic lives in the CRUD methods themselves, not the built-in prepare. |
+| `searchable: {field: 1}`                | Writes `searchablePrefix + field = lowercase(value)` on every write whose body carries `field` (full writes and patches).                                                                                                                                                          |
+| `typeField: 'kind'`                     | On full writes only, when the item doesn't already carry the field: stamps `typeOf(item)`. Patches skip (the value persists from the original put). User-written values win.                                                                                                       |
+| `versionField: '-v'`                    | On `post`: initialises to `1`. On `put` / `patch` / `edit`: read + condition + increment logic lives in the CRUD methods themselves, not the built-in prepare.                                                                                                                     |
 
 ### What the built-in revive does
 
@@ -135,12 +135,12 @@ The `KeyConditionExpression` is hand-written here. For adapters with `structural
 
 Last-chance hook to mutate a Command's input before the toolkit hands it to the SDK. Called on every write:
 
-| `op.name` | Called from | Typical use |
-| --- | --- | --- |
-| `'post'` | `post` / `makePost` | Add cross-cutting `ConditionExpression`s (e.g., tenant isolation). |
-| `'put'` | `put` / `makePut` | Same; `op.force` tells you whether the existence check is on. |
-| `'patch'` | `patch` / `makePatch` | Post-`buildUpdate` adjustments — e.g. add an audit `UpdateExpression` SET. |
-| `'delete'` | `delete` / `makeDelete` | Add a final guard condition, emit telemetry. |
+| `op.name`  | Called from             | Typical use                                                                |
+| ---------- | ----------------------- | -------------------------------------------------------------------------- |
+| `'post'`   | `post` / `makePost`     | Add cross-cutting `ConditionExpression`s (e.g., tenant isolation).         |
+| `'put'`    | `put` / `makePut`       | Same; `op.force` tells you whether the existence check is on.              |
+| `'patch'`  | `patch` / `makePatch`   | Post-`buildUpdate` adjustments — e.g. add an audit `UpdateExpression` SET. |
+| `'delete'` | `delete` / `makeDelete` | Add a final guard condition, emit telemetry.                               |
 
 The hook receives `input` — the fully-built `params` object about to be sent — and **must return an input object** (typically the same `input`, mutated in place, or a rebuilt copy).
 
