@@ -163,4 +163,4 @@ Pre-`technicalPrefix` code (and adapters that don't declare it) has to wire the 
 - [Adapter: Hooks — Canned prepare builders](Adapter：-Hooks#canned-prepare-builders) — `stampCreatedAtISO`, `stampCreatedAtEpoch`.
 - [Adapter: Indirect indices](Adapter：-Indirect-indices) — keys-only GSI + second-hop read pattern.
 - [Recipe: Reservation with auto-release](Recipe：-Reservation-with-auto-release) — `versionField` + `createdAtField` + cleanup sweep in one flow.
-- [Recipe: List records of a tier](Recipe：-List-records-of-a-tier) / [Per-tier GSI markers](Recipe：-Per-tier-sparse-GSI-markers) / [within a partition](Recipe：-List-records-of-a-tier-within-a-partition) — sparse-index patterns for type-based listing.
+- [Recipe: List records of a tier](Recipe：-List-records-of-a-tier) / [Per-tier GSI markers](Recipe：-Per-tier-sparse-GSI-markers) / [within a partition](Recipe：-List-records-of-a-tier-within-a-partition) / [by a tier-only attribute](Recipe：-List-a-tier-by-an-attribute-only-it-carries) — sparse-index patterns for type-based listing.

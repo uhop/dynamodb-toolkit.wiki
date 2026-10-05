@@ -125,6 +125,7 @@ When you're approaching those, shard the pk — `kind = 'car#A'`, `kind = 'car#B
 - Leaf-tier record counts push past the per-partition throughput ceiling → shard or go per-tier.
 - You only need tier listings _within_ a partition (e.g. "all facilities in TX" but never "all facilities globally") → [an LSI is cheaper](Recipe：-List-records-of-a-tier-within-a-partition) (shares the base partition, no extra GSI cost).
 - You need fine-grained tier scoping ("only cars whose status is 'available'") and tier + status have the same cardinality profile → consider a compound pk (`kind#status`) or a [per-tier marker GSI](Recipe：-Per-tier-sparse-GSI-markers).
+- You list one tier only, other tiers are write-heavy, and that tier already carries an attribute the others lack → [key a GSI on that attribute](Recipe：-List-a-tier-by-an-attribute-only-it-carries), so the other tiers' writes never touch the index.
 
 ## Related
 

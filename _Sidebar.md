@@ -66,6 +66,7 @@
 - [Recipes index](Recipes)
 - [List records of a tier](Recipe：-List-records-of-a-tier)
 - [Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers)
+- [Tier by a tier-only attribute](Recipe：-List-a-tier-by-an-attribute-only-it-carries)
 - [Tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition)
 - [Reservation with auto-release](Recipe：-Reservation-with-auto-release)
 - [Keys-only GSI, runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection)

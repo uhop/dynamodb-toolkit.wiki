@@ -258,11 +258,11 @@ See [Mass operations](Mass-operations) for the full primitive catalogue.
 
 ### Descriptor record — `descriptorKey`
 
-Opt-in reserved-row key (e.g., `descriptorKey: '__adapter__'`) that the [provisioning](Adapter：-Provisioning) helpers use to store a JSON snapshot of the Adapter's declaration. The snapshot captures what `DescribeTable` can't see — `searchable`, `searchablePrefix`, `filterable`, `versionField`, `createdAtField`, `typeField`, `typeDiscriminator`, `typeLabels`. `verifyTable` diffs the snapshot against the current declaration to detect drift beyond the raw table schema.
+Opt-in reserved-row key (e.g., `descriptorKey: '__adapter__'`) that the [provisioning](Recipe：-Provisioning-workflow) helpers use to store a JSON snapshot of the Adapter's declaration. The snapshot captures what `DescribeTable` can't see — `searchable`, `searchablePrefix`, `filterable`, `versionField`, `createdAtField`, `typeField`, `typeDiscriminator`, `typeLabels`. `verifyTable` diffs the snapshot against the current declaration to detect drift beyond the raw table schema.
 
 When declared, the Adapter also auto-filters this row out of every `getList` / `getListByParams` result (injects `<pk> <> :descriptorKey` into the `FilterExpression`). Pass `{includeDescriptor: true}` on an individual call to include it — typically only useful for tooling that inspects the descriptor itself.
 
-Absent by default — IaC-managed tables (Terraform / CDK / CloudFormation) that own their schema ignore the descriptor entirely. See [Adapter: Provisioning](Adapter：-Provisioning).
+Absent by default — IaC-managed tables (Terraform / CDK / CloudFormation) that own their schema ignore the descriptor entirely. See [Recipe: Provisioning workflow](Recipe：-Provisioning-workflow).
 
 ### Marshalling pairs — `Marshaller<TRuntime, TStored>`
 
@@ -277,7 +277,7 @@ interface Marshaller<TRuntime, TStored> {
 
 Predefined pairs: `dateISO` (`Date` ⇔ ISO string), `dateEpoch` (`Date` ⇔ epoch ms), `url` (`URL` ⇔ string). Loose helpers for `Map` ⇔ plain object via `marshallMap` / `unmarshallMap`.
 
-Typical use: call the `marshall` direction in `prepare`, `unmarshall` in `revive`. Packaging both directions in one object nudges callers to keep them in sync — changing the wire format is one object literal, not two scattered call sites. Every pair passes `undefined` / `null` through untouched. See [Adapter: Marshalling](Adapter：-Marshalling).
+Typical use: call the `marshall` direction in `prepare`, `unmarshall` in `revive`. Packaging both directions in one object nudges callers to keep them in sync — changing the wire format is one object literal, not two scattered call sites. Every pair passes `undefined` / `null` through untouched. See [Adapter: Hooks](Adapter：-Hooks) for pairs used in `prepare` and `revive`.
 
 ### `checkConsistency` — invariants enforced at the database, no round-trip
 
@@ -326,7 +326,7 @@ The primary key gives you exactly one way to look items up — the partition key
 - **A different ordering.** Primary key orders by partition then sort. Want chronological? Need a GSI with `created_at` as sort key. Want alphabetical by name? Need a GSI with the name as sort key. The base table can have only one ordering; each GSI / LSI adds another.
 - **A different access predicate.** Look items up by email, by tenant, by status, by tag — anything that isn't the partition key. Each of these is a GSI whose partition key is the field you want to query by.
 - **Compound / structured sort keys** that support `BEGINS_WITH(...)` and range queries. Concatenate multiple attribute values (often with a separator like `#` or `|`) into a single sort-key string; query for `begins_with(sortKey, 'active#2026-04-')` to get "all active items from April 2026". This is the workhorse single-table-design pattern — one GSI can serve many access patterns if the sort key is designed around the prefixes you want to query. See [Structural key](#structural-key) for the toolkit's declarative take.
-- **Sparse indexes — include / exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field _conditionally_ in your `prepare` hook, and declare the index `sparse: true` so the built-in `prepare` drops the field when it is `undefined` or `null` (DynamoDB rejects a NULL index key); items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter：-Indirect-indices) pattern when the index projection is `KEYS_ONLY`.
+- **Sparse indexes — include / exclude items by criteria.** A secondary index only contains items that have a value for the index's key fields. Items where those fields are missing (`undefined` / not-set) are silently omitted from the index. This gives you "only items in state X" as a cheap read: populate the index key field _conditionally_ in your `prepare` hook, and declare the index `sparse: true` so the built-in `prepare` drops the field when it is `undefined` or `null` (DynamoDB rejects a NULL index key); items that don't qualify never enter the index, so a full scan of the GSI returns exactly the qualifying subset. Pairs well with the toolkit's [indirect-indices](Adapter：-Indirect-indices) pattern when the index projection is `KEYS_ONLY`. When one tier already carries an attribute the others lack, the index needs no conditional field at all: [Recipe: List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries).
 
 Worked examples of each pattern:
 

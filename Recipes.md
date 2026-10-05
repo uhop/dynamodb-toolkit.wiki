@@ -8,28 +8,30 @@ Recipes answer "how do I do X". For the design-level layer — how to shape keys
 
 ## Which recipe?
 
-| If you want to…                                                                                            | Start here                                                                                      |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| List every record of a "type" across every partition (`SELECT * WHERE kind = 'state'`)                     | [List records of a tier](Recipe：-List-records-of-a-tier)                                       |
-| List every record of a type **within one partition** (`SELECT * WHERE state = 'TX' AND kind = 'facility'`) | [List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition) |
-| Finer per-tier control — different projections, sharding at scale                                          | [Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers)                             |
-| Short-lived holds with auto-expiry (car reservation, meeting-room booking, flash sale)                     | [Reservation with auto-release](Recipe：-Reservation-with-auto-release)                         |
-| Reduce GSI storage + write costs on wide base items                                                        | [Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection)         |
-| Delete / clone / move a subtree (`DELETE CASCADE`)                                                         | [Cascade subtree operations](Recipe：-Cascade-subtree-operations)                               |
-| Query a hierarchical subtree (children / self+children / prefix-narrow)                                    | [Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey)                   |
-| Type-safe REST filters from URL query strings (`?eq-status=A&btw-year=-2020-2024`)                         | [Filter URL grammar](Recipe：-Filter-URL-grammar)                                               |
-| Free-form text search over a small dataset (`?search=term`)                                                | [Text search](Recipe：-Text-search)                                                             |
-| Bulk backfill / sweep / migration that resumes across Lambda invocations                                   | [Resumable mass operations](Recipe：-Resumable-mass-operations)                                 |
-| Create / extend / verify a DynamoDB table from the same declaration the app uses                           | [Provisioning workflow](Recipe：-Provisioning-workflow)                                         |
+| If you want to…                                                                                                               | Start here                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| List every record of a "type" across every partition (`SELECT * WHERE kind = 'state'`)                                        | [List records of a tier](Recipe：-List-records-of-a-tier)                                           |
+| List every record of a type **within one partition** (`SELECT * WHERE state = 'TX' AND kind = 'facility'`)                    | [List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition)     |
+| Finer per-tier control — different projections, sharding at scale                                                             | [Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers)                                 |
+| List one tier by an attribute only it carries, with no marker or backfill (`SELECT * WHERE status = 'active'`, accounts only) | [List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries) |
+| Short-lived holds with auto-expiry (car reservation, meeting-room booking, flash sale)                                        | [Reservation with auto-release](Recipe：-Reservation-with-auto-release)                             |
+| Reduce GSI storage + write costs on wide base items                                                                           | [Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection)             |
+| Delete / clone / move a subtree (`DELETE CASCADE`)                                                                            | [Cascade subtree operations](Recipe：-Cascade-subtree-operations)                                   |
+| Query a hierarchical subtree (children / self+children / prefix-narrow)                                                       | [Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey)                       |
+| Type-safe REST filters from URL query strings (`?eq-status=A&btw-year=-2020-2024`)                                            | [Filter URL grammar](Recipe：-Filter-URL-grammar)                                                   |
+| Free-form text search over a small dataset (`?search=term`)                                                                   | [Text search](Recipe：-Text-search)                                                                 |
+| Bulk backfill / sweep / migration that resumes across Lambda invocations                                                      | [Resumable mass operations](Recipe：-Resumable-mass-operations)                                     |
+| Create / extend / verify a DynamoDB table from the same declaration the app uses                                              | [Provisioning workflow](Recipe：-Provisioning-workflow)                                             |
 
 ## Recipes by domain
 
 ### Hierarchical data + type dispatch
 
-The SQL "one table per entity type" gets packed into a single DynamoDB table via composite `keyFields` + a `structuralKey`. These recipes cover the three canonical "list everything of type X" access patterns.
+The SQL "one table per entity type" gets packed into a single DynamoDB table via composite `keyFields` + a `structuralKey`. These recipes cover the four canonical "list everything of type X" access patterns.
 
 - [**List records of a tier**](Recipe：-List-records-of-a-tier) — sparse GSI keyed on the auto-populated `typeField`. Simplest cross-partition tier listing; one GSI covers every tier. _"All states globally" / "all vehicles globally" / "all facilities globally."_
 - [**Per-tier sparse GSI markers**](Recipe：-Per-tier-sparse-GSI-markers) — one GSI per tier with a per-tier marker attribute. Finer control over projection + write cost; sharded-marker variant handles hot-partition risk at the leaf tier.
+- [**List a tier by an attribute only it carries**](Recipe：-List-a-tier-by-an-attribute-only-it-carries) — a GSI keyed on an attribute one tier alone carries (`status` on accounts). No marker, no hook, no backfill, and no index writes from the other tiers; test that no other tier picks the attribute up.
 - [**List records of a tier within a partition**](Recipe：-List-records-of-a-tier-within-a-partition) — sparse LSI sharing the base pk. Cheapest option when the listing is always scoped to a partition you already know (_"all facilities under TX"_, never _"all facilities globally"_).
 
 ### Concurrency and time-bounded state

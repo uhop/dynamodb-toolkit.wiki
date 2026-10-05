@@ -158,6 +158,7 @@ Scatter-gather: fan out N Queries, merge results. Trades round-trip count for pe
 - Tier listings are always within a partition — use [Pattern 3 (LSI within-partition)](Recipe：-List-records-of-a-tier-within-a-partition) for strictly cheaper storage.
 - Tiers have comparable cardinality + write rates → Pattern 1 is simpler and one GSI is enough.
 - You haven't hit scale yet → Pattern 1 is the no-overthinking default. Premature per-tier optimisation costs developer time + index storage without a real scale problem.
+- The tier already carries an attribute no other tier has → key the GSI on it and skip the marker: [List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries).
 
 ## Related
 

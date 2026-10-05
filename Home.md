@@ -95,6 +95,7 @@ Pattern-first pages for common DynamoDB problems that feel trivial in SQL but ne
 
 - [Recipe: List records of a tier](Recipe：-List-records-of-a-tier) — "all states globally" via a single sparse GSI on the auto-populated `typeField`. Simplest cross-partition tier listing.
 - [Recipe: Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers) — one GSI per tier with per-tier marker attributes. Finer control over projection + writes; sharded-marker variant for leaf-tier scale.
+- [Recipe: List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries) — a GSI keyed on an attribute one tier alone carries. No marker, no hook, no backfill.
 - [Recipe: List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition) — sparse LSI. Cheaper than a GSI when the listing is always within a known partition.
 - [Recipe: Reservation with auto-release](Recipe：-Reservation-with-auto-release) — short-lived holds (rental car, meeting room, flash-sale item) that release automatically if the caller goes silent. Composes `versionField` (optimistic concurrency) + `createdAtField` + `asOf` (scope-freeze) + `deleteListByParams` (resumable sweep).
 - [Recipe: Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) — declare a GSI with `projection: 'keys-only'` + `indirect: true`; reads Query the GSI for keys, then `BatchGetItem` the base table with the caller's per-call `fields`. Cheap GSI storage, rich runtime projections.

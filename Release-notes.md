@@ -112,7 +112,7 @@ Bug fixes surfaced by the post-implementation ergonomics review against a realis
 
 ### Additions
 
-- **`examples/car-rental/`** — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, `buildKey`, `f-` filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, `typeOf` dispatch for multi-type-same-tier, `ensureTable` / `verifyTable`, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the [Ergonomics review note](Ergonomics-review-3.6.0).
+- **`examples/car-rental/`** — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, `buildKey`, `f-` filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, `typeOf` dispatch for multi-type-same-tier, `ensureTable` / `verifyTable`, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the [Ergonomics review note](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/ergonomics-review-3.6.0.md).
 
 ### Tests
 
