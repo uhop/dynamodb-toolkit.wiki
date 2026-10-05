@@ -246,7 +246,7 @@ What it does **not** carry:
 - `hooks` (functions are not serializable).
 - `projectionFieldMap` (intentional — this is a client-side read-path concern, not table shape).
 
-Sparse predicates (`sparse: {onlyWhen: fn}`) serialize as `{onlyWhen: '<function>'}` — the descriptor records that a predicate exists but not its body. Drift in the predicate is caught by testing, not by `verifyTable`.
+An index's `sparse` serializes as a boolean.
 
 ## Deployment patterns
 

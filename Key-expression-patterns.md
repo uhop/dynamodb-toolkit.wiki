@@ -29,7 +29,7 @@ await adapter.patch({docId}, {reviewFlag: 'pending'});
 await adapter.patch({docId}, {}, {delete: ['reviewFlag']});
 ```
 
-Querying `reviewFlag = 'pending'` reads only queue members — the other 99% of the table costs nothing on this index. `sparse: true` (or `{onlyWhen}` for per-type predicates) makes the toolkit's built-in `prepare` maintain the marker; the declaration doc is [Adapter: Constructor options](Adapter：-Constructor-options).
+Querying `reviewFlag = 'pending'` reads only queue members — the other 99% of the table costs nothing on this index. Your code writes and removes the marker, as above. `sparse: true` covers full writes: the built-in `prepare` drops `reviewFlag` when it is `undefined` or `null`, so a `put` of a document outside the queue leaves it out of the index instead of failing on a NULL key ([Adapter: Hooks](Adapter：-Hooks) § What the built-in prepare does). Patches go through as written.
 
 **Fails when** the subset stops being small: a marker shared by half the table is a hot GSI partition, not a queue. See the sharded-marker variant in [Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers).
 

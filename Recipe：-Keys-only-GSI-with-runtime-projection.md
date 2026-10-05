@@ -218,7 +218,7 @@ At $0.25/GB/mo in us-east-1, the keys-only GSI is ~$12/month vs $125/month for `
 
 ## Combining with other patterns
 
-- **Sparse keys-only GSI.** `projection: 'keys-only'` + `sparse: true` (or `{sparse: {onlyWhen: item => item.flagged}}`) for "list flagged items." GSI is both cheap and only holds the subset. Pair with `indirect: true` for "show me every flagged post's title + excerpt" via 2-hop.
+- **Sparse keys-only GSI.** `projection: 'keys-only'` + `sparse: true` on an index keyed on an attribute only flagged items carry (set it in a `prepare` hook) for "list flagged items." GSI is both cheap and only holds the subset. Pair with `indirect: true` for "show me every flagged post's title + excerpt" via 2-hop.
 - **Indirect + typeField dispatch.** GSI keyed on `typeField` (the [tier-listing pattern](Recipe：-List-records-of-a-tier)) → the GSI holds every record of a tier. With `indirect: true`, the listing fetches just what's needed. Great when the heterogeneous tiers have different shape sizes.
 - **Indirect + async cursoring.** `getList` results carry the base-table keys after indirection; the cursor survives the second hop, so resumable pagination works the same way as direct-read GSIs. See [Mass operations](Mass-operations).
 
