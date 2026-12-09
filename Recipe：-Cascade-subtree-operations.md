@@ -187,7 +187,7 @@ What the `MassOpResult` surfaces:
 - **`processed`** — items the cascade successfully wrote.
 - **`skipped`** — items intentionally or harmlessly bypassed: `mapFn` returned falsy; dst-already-exists on a conditional put; self row was absent at delete time.
 - **`failed[]`** — items that threw. Each entry carries `{key, reason, details?, sdkError?}` where `reason` is one of `'ConditionalCheckFailed'`, `'ValidationException'`, `'ProvisionedThroughputExceeded'`, `'Unknown'`. The `sdkError` preserves the original AWS error for logging.
-- **`conflicts[]`** — separate bucket for `VersionConflict` failures (when `versionField` is declared). Lets callers distinguish "someone else's optimistic-concurrency retry" from other CCF.
+- **`conflicts[]`** — separate bucket for `VersionConflict` failures (when `versionField` is declared). Lets callers distinguish "someone else's optimistic-concurrency retry" from other CCF. On `moveAllUnder[By]`, a source row that changed after the move read it stays in place, its copy is removed, and its key lands here; re-run the move.
 
 Typical handling:
 

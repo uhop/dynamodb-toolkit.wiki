@@ -260,15 +260,16 @@ All three (`filter`, `search`, `asOf`) AND-compose into the FilterExpression. `a
 
 The page handler catches per-item errors and routes them to `failed` / `conflicts` / `skipped`:
 
-| Scenario                                                                          | Bucket                            | Re-run safety                                                                      |
-| --------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
-| `ValidationException` / `ProvisionedThroughputExceededException` on a single item | `failed`                          | Retryable after throughput calms / input fixed.                                    |
-| `ConditionalCheckFailedException` on `ifNotExists` / `ifExists` clone             | `skipped`                         | By design — item already existed / already absent.                                 |
-| `ConditionalCheckFailedException` on `editListByParams` with `versionField`       | `conflicts`                       | Re-read the row and retry the edit.                                                |
-| `ConditionalCheckFailedException` on `editListByParams` without `versionField`    | `skipped`                         | Rare (item was deleted mid-edit).                                                  |
-| `editListByParams` mapFn returned the same shape as input                         | `skipped`                         | No-op; no WCU.                                                                     |
-| `editListByParams` mapFn touched a keyField without `{allowKeyChange: true}`      | `failed` with `reason: 'Unknown'` | Fix the mapFn or pass `allowKeyChange: true` to auto-promote the edit to a `move`. |
-| Network / auth / non-per-item SDK error                                           | **thrown** (page aborts)          | Intentional — the failure isn't item-scoped and the caller should see it.          |
+| Scenario                                                                                           | Bucket                            | Re-run safety                                                                      |
+| -------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| `ValidationException` / `ProvisionedThroughputExceededException` on a single item                  | `failed`                          | Retryable after throughput calms / input fixed.                                    |
+| `ConditionalCheckFailedException` on `ifNotExists` / `ifExists` clone                              | `skipped`                         | By design — item already existed / already absent.                                 |
+| `ConditionalCheckFailedException` on `editListByParams` with `versionField`                        | `conflicts`                       | Re-read the row and retry the edit.                                                |
+| `ConditionalCheckFailedException` on a `rename` / `moveAllUnder` source delete with `versionField` | `conflicts`                       | The copy is removed; re-run the move.                                              |
+| `ConditionalCheckFailedException` on `editListByParams` without `versionField`                     | `skipped`                         | Rare (item was deleted mid-edit).                                                  |
+| `editListByParams` mapFn returned the same shape as input                                          | `skipped`                         | No-op; no WCU.                                                                     |
+| `editListByParams` mapFn touched a keyField without `{allowKeyChange: true}`                       | `failed` with `reason: 'Unknown'` | Fix the mapFn or pass `allowKeyChange: true` to auto-promote the edit to a `move`. |
+| Network / auth / non-per-item SDK error                                                            | **thrown** (page aborts)          | Intentional — the failure isn't item-scoped and the caller should see it.          |
 
 Any page-level throw aborts the whole run; the caller sees a bare exception. Running with a cursor on the retry resumes at the last successful page boundary.
 

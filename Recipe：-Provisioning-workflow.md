@@ -286,17 +286,19 @@ Right for local dev, integration-test setup, or any environment where a deploy p
 
 `dynamodb-toolkit/provisioning` also exports the building blocks. Use these when you need behaviour the three top-level entry points don't cover (partial apply, custom plan transformations, descriptor maintenance without a full ensure):
 
-| Export                                                              | Purpose                                                                              |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `extractDeclaration(adapterOrDeclaration)`                          | Pull the plain-object declaration out of an Adapter instance (or pass one directly). |
-| `buildCreateTableInput(decl)`                                       | The `CreateTableCommand` input for the declaration. Send yourself.                   |
-| `buildAddGsiInput(decl, name, idx)`                                 | The `UpdateTableCommand` input for one GSI addition.                                 |
-| `planAddOnly(decl, describeOutput)`                                 | The diff/plan core. Pass a null `describeOutput` for "create from scratch."          |
-| `describeTable(client, tableName)`                                  | `DescribeTable` wrapper returning `null` on `ResourceNotFoundException`.             |
-| `executePlan(client, plan)`                                         | Run the plan. No descriptor write; call `writeDescriptor` after.                     |
-| `diffTable(decl, live)`                                             | The verify core. Returns the diff array without the descriptor comparison.           |
-| `buildDescriptorSnapshot(decl)` / `compareDescriptor(stored, decl)` | Snapshot / diff the descriptor JSON.                                                 |
-| `readDescriptor(decl)` / `writeDescriptor(decl)`                    | Read / write the reserved row directly.                                              |
+| Export                                                              | Purpose                                                                                                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `extractDeclaration(adapterOrDeclaration)`                          | Pull the plain-object declaration out of an Adapter instance (or pass one directly).                                                             |
+| `buildCreateTableInput(decl)`                                       | The `CreateTableCommand` input for the declaration. Send yourself.                                                                               |
+| `buildAddGsiInput(decl, name, idx)`                                 | The `UpdateTableCommand` input for one GSI addition.                                                                                             |
+| `planAddOnly(decl, describeOutput)`                                 | The diff/plan core. Pass a null `describeOutput` for "create from scratch."                                                                      |
+| `describeTable(client, tableName)`                                  | `DescribeTable` wrapper returning `null` on `ResourceNotFoundException`.                                                                         |
+| `executePlan(client, plan)`                                         | Run the plan. No descriptor write; call `writeDescriptor` after.                                                                                 |
+| `diffTable(decl, live)`                                             | The verify core. Returns the diff array without the descriptor comparison.                                                                       |
+| `buildDescriptorSnapshot(decl)` / `compareDescriptor(stored, decl)` | Snapshot / diff the descriptor JSON.                                                                                                             |
+| `readDescriptor(decl)` / `writeDescriptor(decl)`                    | Read / write the reserved row directly.                                                                                                          |
+| `descriptorRecordKey(decl)`                                         | The reserved row's DB key: `descriptorKey` in the first keyField, and in the structural key when declared. Throws when `descriptorKey` is unset. |
+| `DESCRIPTOR_VERSION`                                                | The snapshot schema version `writeDescriptor` stamps (currently `1`).                                                                            |
 
 Example — write the descriptor without running a plan (e.g., app already up, need to backfill the descriptor for an existing IaC-managed table):
 
