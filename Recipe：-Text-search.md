@@ -159,16 +159,17 @@ The built-in step always runs first, so you overwrite rather than compose. Downs
 
 ## Updating and patching mirrors
 
-The built-in prepare step writes mirrors for any searchable field **present in the item** on every write, including patches:
+The built-in prepare step writes mirrors for any searchable field **present in the item** with a value other than `undefined` or `null`, on every write, including patches:
 
 - `put(item)` / `post(item)` — all mirrors for all present searchable fields are refreshed.
 - `patch(key, {name: 'New'}, …)` — `-search-name` is refreshed from the patch. Other mirrors are untouched because the other fields aren't in the patch payload.
-- `patch(key, {description: null}, …)` — the toolkit writes `-search-description: 'null'` (because `String(null) === 'null'`). If you mean "delete description," use `{delete: ['description']}` instead; the mirror is not auto-removed. Manage mirror cleanup in a user `prepare` hook or via the `arrayOps` / `delete` surface when you remove the canonical field.
+- `patch(key, {description: null}, …)` — sets `description` to `null` and leaves `-search-description` as it was, so the old text still matches a search. Removing the field with the `delete` option, `patch(key, {}, {delete: ['description']})`, leaves the mirror too.
 
-The "mirror isn't auto-removed on field delete" is the one sharp edge. Practical rules:
+The toolkit never clears or removes a mirror for you. That is the one sharp edge. Practical rules:
 
 - If your schema never deletes searchable fields (most don't), the default behaviour is correct.
-- If you delete a canonical field with `patch({}, {delete: ['description']})`, also delete the mirror: `patch({}, {delete: ['description', '-search-description']})`.
+- If you delete a canonical field, delete its mirror in the same patch: `patch(key, {}, {delete: ['description', '-search-description']})`.
+- If you set a canonical field to `null`, delete only its mirror: `patch(key, {description: null}, {delete: ['-search-description']})`.
 - If you rename a canonical field (`description` → `summary`), also rewrite the mirror field set and run a one-time backfill via `editListByParams`.
 
 ## Cost model

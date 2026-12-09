@@ -2,7 +2,7 @@
 
 > **The SQL-equivalent question this answers:** hierarchical lookups against a tree of rows. `SELECT * FROM rentals WHERE state = 'TX'` (every descendant of TX). `SELECT * FROM rentals WHERE state = 'TX' AND facility = 'Dallas'` (the Dallas row and its vehicles — self + children). `SELECT * FROM rentals WHERE state = 'TX' AND facility LIKE 'Dal%'` (facilities starting with "Dal"). In SQL you use materialized-path columns plus `LIKE` (or a recursive CTE); in DynamoDB it's the structural-key sort-attribute plus `begins_with` in the `KeyConditionExpression`.
 >
-> **Pattern:** declare composite `keyFields` + a `structuralKey`. Call `adapter.buildKey(values, options?)` to emit the right `KeyConditionExpression` for the three natural subtree shapes — **children-only** (default), **self + descendants** (`{self: true}`), and **narrow-prefix** (`{partial: 'Dal'}`). Pipe the resulting params into `getListByParams` / cascade / any mass-op.
+> **Pattern:** declare composite `keyFields` + a `structuralKey`. Call `adapter.buildKey(values, options?)` to emit the right `KeyConditionExpression` for the three natural subtree shapes — **children** (default: every descendant, the row at `values` excluded), **self + descendants** (`{self: true}`), and **narrow-prefix** (`{partial: 'Dal'}`). Pipe the resulting params into `getListByParams` / cascade / any mass-op.
 
 ## Why DynamoDB makes you compose this by hand
 
@@ -14,7 +14,7 @@ Building the right prefix by hand is mechanical but error-prone:
 
 - Zero-pad `{type: 'number'}` components per their `width` so lexicographic order matches numeric order.
 - Get the separator right, consistently (`|` on writes, `|` on reads, same character).
-- Distinguish "children of X" (trailing separator in the prefix) from "self + children" (no trailing separator) correctly.
+- Distinguish "descendants of X" (trailing separator in the prefix) from "X and its descendants" (no trailing separator) correctly.
 - Emit BOTH the partition-key equality AND the sort-key prefix clause in the same KCE — DynamoDB rejects either alone on a composite key.
 
 `adapter.buildKey(values, options?, params?)` does all of that for you given the Adapter's declared `keyFields` + `structuralKey`. Three options cover the three shapes.
@@ -47,9 +47,9 @@ Items look like:
 
 The built-in `prepare` step composes `_sk` automatically — everything that follows reads from it.
 
-## Shape 1 — children-only (default)
+## Shape 1 — children (default)
 
-"Vehicles under Dallas" — but **not** the Dallas facility row itself, and not anything else:
+"Vehicles under Dallas" — but **not** the Dallas facility row itself, and not anything else. "Children" means every descendant, not only the next tier: `buildKey({state: 'TX'})` returns the facilities **and** their vehicles.
 
 ```js
 const params = rentals.buildKey({state: 'TX', facility: 'Dallas'});
@@ -67,7 +67,7 @@ KeyConditionExpression: #pk = :pk AND begins_with(#sk, :sk)
   :sk = 'TX|Dallas|'        ← trailing separator excludes the facility row itself
 ```
 
-Use this when you have a clean "list the children, not the parent" access pattern — most tier-by-tier drill-down UI fits here.
+Use this to read a subtree without its root. A `begins_with` prefix can't stop at one tier, so for a drill-down view that lists only the next tier (the facilities under TX, without their vehicles), see [List records of a single tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition).
 
 **Sugar: `getListUnder(partialKey, options)`.** Equivalent to `getListByParams(buildKey(partialKey), options)`. Saves one line for the common case:
 
@@ -115,7 +115,7 @@ When the invariant can't be guaranteed: use two Queries (`kind = facility AND st
 
 **Use cases for `{self}`.**
 
-- UI "drill-in" views where the parent header + its children list in the same page.
+- UI "drill-in" views where the parent header and everything under it list in the same page.
 - Cascade operations that need to include the root (the toolkit's `deleteAllUnder` / `moveAllUnder` do this internally on the self-phase — without `{self: true}` in their pagination shape).
 - Data exports where every row under a scope counts, including the scope row itself.
 
@@ -195,7 +195,7 @@ params.TableName = rentals.table;
 // Read a page:
 const page = await rentals.getListByParams(params, {limit: 20});
 
-// Delete everything under Dallas (non-cascade — just the children):
+// Delete everything under Dallas (non-cascade — the descendants, not the Dallas row):
 const deleted = await rentals.deleteListByParams(params, {maxItems: 5000});
 
 // Clone everything under Dallas to Austin:
@@ -225,12 +225,12 @@ This matches DynamoDB's sort-key semantics: the structural-key prefix is compose
 
 Every `buildKey`-composed Query hits the **base-table primary index** (or — once declarative GSI lands — a GSI). No `FilterExpression`, no post-fetch filtering — DynamoDB plans against the sorted sort-key space directly, reads exactly the key range you asked for.
 
-| Shape                                    | Partition key | Sort-key condition         | Typical RCU                                     |
-| ---------------------------------------- | ------------- | -------------------------- | ----------------------------------------------- |
-| `buildKey({pk})` (default, single-field) | `= :pk`       | — (none)                   | 1 Query; 1 RCU per 4 KB scanned                 |
-| `buildKey({pk, ...})` (children)         | `= :pk`       | `begins_with('X\|Y\|')`    | 1 Query; scanned bytes = only matching children |
-| `buildKey({pk, ...}, {self: true})`      | `= :pk`       | `begins_with('X\|Y')`      | same — includes the self row                    |
-| `buildKey({pk}, {partial})`              | `= :pk`       | `begins_with('X\|Prefix')` | same — bounded by the prefix                    |
+| Shape                                    | Partition key | Sort-key condition         | Typical RCU                                        |
+| ---------------------------------------- | ------------- | -------------------------- | -------------------------------------------------- |
+| `buildKey({pk})` (default, single-field) | `= :pk`       | — (none)                   | 1 Query; 1 RCU per 4 KB scanned                    |
+| `buildKey({pk, ...})` (children)         | `= :pk`       | `begins_with('X\|Y\|')`    | 1 Query; scanned bytes = only matching descendants |
+| `buildKey({pk, ...}, {self: true})`      | `= :pk`       | `begins_with('X\|Y')`      | same — includes the self row                       |
+| `buildKey({pk}, {partial})`              | `= :pk`       | `begins_with('X\|Prefix')` | same — bounded by the prefix                       |
 
 DynamoDB bills per scanned byte, not per matched byte — so `begins_with` on a sort key is cheaper than Scanning the whole partition or using a base-table FilterExpression. That's the whole point of encoding hierarchy in the key.
 

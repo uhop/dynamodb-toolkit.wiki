@@ -93,7 +93,7 @@ Single records use the full logical key:
 const car = await adapter.getByKey({state: 'TX', facility: 'Dallas Rental', vehicle: '1FTEW1E53PKE00001'});
 ```
 
-Subtrees use `getListUnder` (children of a partial key) or `buildKey` for the other shapes:
+Subtrees use `getListUnder` (every descendant of a partial key) or `buildKey` for the other shapes:
 
 ```js
 // All facilities + vehicles in Texas (children of the state):

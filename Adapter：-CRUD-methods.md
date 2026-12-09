@@ -79,7 +79,7 @@ Returns `{data: TItem[], offset, limit, total?}`. With `{needTotal: false}`, `to
 getListUnder(partialKey: Partial<TItem>, options?: ListOptions): Promise<PaginatedResult<TItem>>;
 ```
 
-Shorthand for `getListByParams(buildKey(partialKey), options)` — the common "list descendants under a key" pattern. Equivalent to the children-default of `buildKey`. For `{self: true}` / `{partial}` shapes, compose `buildKey` + `getListByParams` directly.
+Shorthand for `getListByParams(buildKey(partialKey), options)` — the common "list descendants under a key" pattern. Equivalent to `buildKey`'s default: every descendant, the row at `partialKey` excluded. For `{self: true}` / `{partial}` shapes, compose `buildKey` + `getListByParams` directly.
 
 ```js
 const txVehicles = await adapter.getListUnder({state: 'TX'}, {limit: 50});
@@ -113,7 +113,7 @@ buildKey(
 
 Composes the `KeyConditionExpression` / `ExpressionAttributeNames` / `ExpressionAttributeValues` for a Query against the base table using the adapter's declared `keyFields` + `structuralKey`. Always list-oriented — defaults to descendants.
 
-- **Default** — `begins_with(structuralKey, "TX|Dallas|")` (children only; the trailing separator excludes the parent row).
+- **Default** — `begins_with(structuralKey, "TX|Dallas|")` (every descendant, not only the next tier; the trailing separator excludes the row at the supplied key).
 - **`{partial: 'Bui'}`** — `begins_with(structuralKey, "TX|Dallas|Bui")`; narrows to items whose next-tier value starts with `Bui`.
 - **`{self: true}`** — `begins_with(structuralKey, "TX|Dallas")` (no trailing separator); includes the row at the supplied key plus descendants. Requires that sibling values at the last supplied tier not be prefixes of each other (true by construction for zero-padded numeric keyFields; caller's responsibility for string values).
 - `{partial}` takes precedence over `{self}` when both are set.
