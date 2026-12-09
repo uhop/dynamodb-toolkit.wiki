@@ -141,7 +141,7 @@ Per-item flow:
 1. **Put destination** with `attribute_not_exists` condition. If dst already exists, the toolkit reads it: a row equal to the copy (a resumed op re-trying an item it already migrated) goes on to step 2; any other row (manual split-brain) lands in `failed` with reason `ConditionalCheckFailed`, and the source stays.
 2. **Delete source.** If delete fails after a successful put, the item is bucketed as `failed` — the caller sees the duplicate and can clean up.
 
-Order across items: **leaf-first.** Descendants migrate before the self row. Shares the `_subtreeRename` machinery with the `rename` macro — same constructive-before-destructive guarantee.
+Order across items: **leaf-first.** Descendants migrate before the self row, and the self row moves only after every descendant did: a descendant in `failed` or `conflicts` holds it in place, as the anchor a re-run starts from. Shares the `_subtreeRename` machinery with the `rename` macro — same constructive-before-destructive guarantee.
 
 ### MapFn-driven — `moveAllUnderBy(srcKey, mapFn)`
 
