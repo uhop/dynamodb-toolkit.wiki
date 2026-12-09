@@ -168,6 +168,45 @@ interface TransactionCancellationExplanation {
 
 Non-cancellation errors (null, plain `Error`, `ValidationException`, etc.) return `null` — the idiom is `if (!report) throw err` to re-raise anything the explainer can't interpret. Pair with `returnFailedItem` on the failing descriptor (see [Adapter: CRUD methods § returnFailedItem](Adapter：-CRUD-methods#returnfaileditem--introspect-the-item-that-lost-the-check)) to surface the item that lost the check on `failures[i].item`.
 
+## Retrying transaction conflicts
+
+DynamoDB serializes writes to an item that a transaction is working on, and the loser of a collision gets an error your code sees:
+
+- A transaction that collides on one of its items fails with `TransactionCanceledException`, and that item's `CancellationReasons` entry says `TransactionConflict`. [AWS's transactions guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) says the SDKs don't retry it.
+- A single `PutItem`, `UpdateItem`, or `DeleteItem` that hits an item inside a running transaction fails with `TransactionConflictException`. The AWS SDK v3 doesn't treat it as retryable either; it retries `TransactionInProgressException` and throttling, and nothing else of the kind.
+
+The toolkit doesn't retry conflicts for you. A conflict says nothing about your data, so sending the same request again is the right move, and it usually succeeds. A `ConditionalCheckFailed` is different: the data changed, so re-read and rebuild the request instead of re-sending it.
+
+```js
+import {applyTransaction, explainTransactionCancellation, backoff} from 'dynamodb-toolkit/batch';
+import {sleep} from 'dynamodb-toolkit';
+
+const onlyConflicts = (err, descriptors) => {
+  if (err?.name === 'TransactionConflictException') return true;
+  const report = explainTransactionCancellation(err, descriptors);
+  return Boolean(report?.failures.length) && report.failures.every(f => f.code === 'TransactionConflict');
+};
+
+const applyWithRetry = async (client, descriptors) => {
+  const token = crypto.randomUUID(); // one token for every attempt of this request
+  let lastError;
+  for (const ms of backoff(50, 2000, true)) {
+    try {
+      return await applyTransaction(client, descriptors, {options: {clientRequestToken: token}});
+    } catch (err) {
+      if (!onlyConflicts(err, descriptors)) throw err;
+      lastError = err;
+    }
+    await sleep(ms);
+  }
+  throw lastError;
+};
+```
+
+The token covers the other failure a retry can hit: an attempt that succeeded but whose response was lost returns success again without writing twice. Keep it only while the request stays the same. A token is valid for 10 minutes, and DynamoDB answers a reused token with changed parameters with `IdempotentParameterMismatch`, so a request rebuilt after a failed condition needs a new one.
+
+The same loop wraps a single Adapter write (`adapter.put(item)` and friends): replace the `applyTransaction` call and drop the token, which only `TransactWriteItems` takes. `onlyConflicts(err)` needs no descriptors, so it catches the `TransactionConflictException` of a plain write as well as the cancellation of one that `checkConsistency` upgraded to a transaction.
+
 ## `getBatch(client, ...descriptors)`
 
 Chunked `BatchGetItem` (per-call limit 100) with `UnprocessedKeys` retry. Returns `Array<{table, item}>`.
@@ -214,7 +253,7 @@ interface RetryOptions {
 }
 ```
 
-A finite `backoff` iterable that runs dry with work still pending throws — silent partial completion is never an outcome. Transactions are excluded: the SDK's adaptive retry handles those.
+A finite `backoff` iterable that runs dry with work still pending throws — silent partial completion is never an outcome. Transactions are excluded: a transaction is one all-or-nothing request with nothing partial to retry, and conflicts are the caller's to retry (see [Retrying transaction conflicts](#retrying-transaction-conflicts)).
 
 ## `TRANSACTION_LIMIT`
 

@@ -30,6 +30,9 @@ The trade: `keys-only` saves the replication and storage at the cost of a second
 
 ```js
 import {Adapter} from 'dynamodb-toolkit';
+import {buildKeyCondition} from 'dynamodb-toolkit/expressions';
+
+const indexKeys = {'posts-by-author': 'authorId', 'posts-by-tag': 'tag'};
 
 const posts = new Adapter({
   client: docClient,
@@ -46,11 +49,17 @@ const posts = new Adapter({
     },
     // Other GSIs with the same pattern — each cheap, each 2-hop.
     'posts-by-tag': {type: 'gsi', pk: 'tag', sk: {name: 'createdAt', type: 'number'}, projection: 'keys-only', indirect: true}
+  },
+
+  hooks: {
+    // getList's example becomes the index's KeyConditionExpression.
+    prepareListInput: (example, index) =>
+      indexKeys[index] ? buildKeyCondition({name: indexKeys[index], value: example[indexKeys[index]], kind: 'exact'}) : {}
   }
 });
 ```
 
-Two declarations do the work: `projection: 'keys-only'` on the GSI tells DynamoDB to store minimally; `indirect: true` tells the toolkit to re-fetch from the base table.
+Two declarations do the work: `projection: 'keys-only'` on the GSI tells DynamoDB to store minimally; `indirect: true` tells the toolkit to re-fetch from the base table. The `prepareListInput` hook is what lets `getList(options, example, index)` below query the index: the default hook returns `{}`, and without a `KeyConditionExpression` the read becomes a `Scan` of the whole index.
 
 **Legacy alternative:** `indirectIndices: {'posts-by-author': 1}` at the adapter level still works — it's synthesised into `indices` as `{type: 'gsi', indirect: true, projection: 'keys-only'}` at construction. The declarative `indices` form is preferred because it also describes the pk/sk schema, which `planTable` / `verifyTable` need for ADD-only provisioning.
 
