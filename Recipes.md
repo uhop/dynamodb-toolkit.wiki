@@ -15,6 +15,7 @@ Recipes answer "how do I do X". For the design-level layer — how to shape keys
 | Finer per-tier control — different projections, sharding at scale                                                             | [Per-tier sparse GSI markers](Recipe：-Per-tier-sparse-GSI-markers)                                 |
 | List one tier by an attribute only it carries, with no marker or backfill (`SELECT * WHERE status = 'active'`, accounts only) | [List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries) |
 | Short-lived holds with auto-expiry (car reservation, meeting-room booking, flash sale)                                        | [Reservation with auto-release](Recipe：-Reservation-with-auto-release)                             |
+| Find a row by a unique field other than its key (`SELECT * WHERE email = …`, `email UNIQUE`)                                  | [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key)                           |
 | Reduce GSI storage + write costs on wide base items                                                                           | [Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection)             |
 | Delete / clone / move a subtree (`DELETE CASCADE`)                                                                            | [Cascade subtree operations](Recipe：-Cascade-subtree-operations)                                   |
 | Query a hierarchical subtree (descendants / self + descendants / prefix-narrow)                                               | [Querying subtrees with `buildKey`](Recipe：-Querying-subtrees-with-buildKey)                       |
@@ -44,6 +45,7 @@ Optimistic concurrency + scope-freeze + resumable cleanup sweeps, composed.
 
 Shape the GSI for the read traffic you actually have. The toolkit composes the hand-rolled patterns as declarative options.
 
+- [**Find a row by an alternate key**](Recipe：-Find-a-row-by-an-alternate-key) — a user by email on a table keyed by `id`: `getByIndex` over a GSI (uniqueness not enforced, eventually consistent), or a uniqueness record claimed in the same transaction through `checkConsistency`.
 - [**Keys-only GSI with runtime projection**](Recipe：-Keys-only-GSI-with-runtime-projection) — declare a GSI with `projection: 'keys-only'` + `indirect: true`. Reads Query the GSI for keys, then `BatchGetItem` the base table with the caller's per-call `fields`. Cheap GSI storage + writes; rich runtime projections. Cost tables compare `all` / `keys-only` / `INCLUDE` tradeoffs at real item sizes.
 
 See also [Key and field design](Key-and-field-design) for the design framework this recipe applies.

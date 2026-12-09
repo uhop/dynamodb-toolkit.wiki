@@ -78,28 +78,33 @@ Cost per list call: 1 Query + 1 BatchGetItem = 1 RCU for ~3 kB of GSI scan + 1 R
 ### Single-item read via the index
 
 ```js
-// "Get the first post of author X" — point read by GSI
-const post = await posts.getByKey(
-  {authorId: 'alice', createdAt: 0},           // GSI key
-  ['title', 'body', 'excerpt'],                // caller's fields for the detail view
-  {params: {IndexName: 'posts-by-author'}}
+// "The post author X published at T" — a point lookup by the GSI key
+const post = await posts.getByIndex(
+  'posts-by-author',
+  {authorId: 'alice', createdAt: 1764547200},  // GSI pk + sk
+  ['title', 'body', 'excerpt']                 // caller's fields for the detail view
 );
 ```
 
-Same 2-hop. First hop GetItem against GSI (1 RCU), second GetItem against base table (1 RCU per 4 KB).
+Same 2-hop: a `Query` on the GSI with `Limit: 2` (1 RCU), then a `GetItem` against the base table (1 RCU per 4 KB). DynamoDB doesn't keep a GSI key unique, so two posts under the same key throw `IndexKeyNotUnique`.
 
-### Multi-key batch read
+### Several index keys
+
+DynamoDB has no batch `Query`, so each index key is its own read. For the posts of several authors, run one list read per author:
 
 ```js
-const postsByAuthor = await posts.getByKeys(
-  [{authorId: 'alice'}, {authorId: 'bob'}],    // GSI keys
-  ['title', 'excerpt'],
-  {params: {IndexName: 'posts-by-author'}}
-);
-// Two Queries (one per author) → one BatchGetItem with all matched postIds.
-```
+import {buildKeyCondition} from 'dynamodb-toolkit/expressions';
 
-Length-preserving — `postsByAuthor[i]` is the result for `keys[i]` or `undefined` if that GSI key had no hit.
+const postsByAuthor = await Promise.all(
+  ['alice', 'bob'].map(authorId =>
+    posts.getListByParams(
+      {...buildKeyCondition({name: 'authorId', value: authorId, kind: 'exact'}), TableName: posts.table, IndexName: 'posts-by-author'},
+      {fields: ['title', 'excerpt']}
+    )
+  )
+);
+// Two Queries → two BatchGetItems; postsByAuthor[i].data holds author i's posts.
+```
 
 ## Skipping indirection when you just want keys
 
@@ -114,10 +119,10 @@ const ids = await posts.getList(
 // ids.data: [{postId: '...'}, {postId: '...'}, ...] — GSI alone; no base-table touch
 
 // Or on a per-call basis:
-const withoutHop = await posts.getByKeys(
-  keys,
-  undefined,
-  {params: {IndexName: 'posts-by-author'}, ignoreIndirection: true}
+const withoutHop = await posts.getList(
+  {limit: 20, ignoreIndirection: true},
+  {authorId: 'alice'},
+  'posts-by-author'
 );
 ```
 

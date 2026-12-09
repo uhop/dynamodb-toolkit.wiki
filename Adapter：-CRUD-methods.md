@@ -12,11 +12,11 @@ All methods are async. Single-write paths can auto-upgrade to `TransactWriteItem
 getByKey(
   key: TKey | Raw<TKey>,
   fields?: string | string[] | null,
-  options?: {consistent?: boolean; reviveItems?: boolean; ignoreIndirection?: boolean; params?: object}
+  options?: {consistent?: boolean; reviveItems?: boolean; params?: object}
 ): Promise<TItem | undefined>;
 ```
 
-Returns `undefined` on miss. With `{reviveItems: false}` returns a `Raw<TItem>` (see [Adapter: Raw marker](Adapter：-Raw-marker)). With an indirect index in `params.IndexName`, automatically does a second-hop `BatchGet` against the base table — see [Adapter: Indirect indices](Adapter：-Indirect-indices).
+Returns `undefined` on miss. With `{reviveItems: false}` returns a `Raw<TItem>` (see [Adapter: Raw marker](Adapter：-Raw-marker)). Primary key only: DynamoDB's `GetItem` can't read an index. To find a row by an index key, use [`getByIndex`](#getbyindexindexname-key-fields-options).
 
 ```js
 const item = await adapter.getByKey({name: 'Hoth'}, ['name', 'climate']);
@@ -25,10 +25,34 @@ const item = await adapter.getByKey({name: 'Hoth'}, ['name', 'climate']);
 ### `getByKeys(keys, fields?, options?)`
 
 ```ts
-getByKeys(keys: (TKey | Raw<TKey>)[], fields?, options?): Promise<TItem[]>;
+getByKeys(keys: (TKey | Raw<TKey>)[], fields?, options?): Promise<(TItem | undefined)[]>;
 ```
 
-Uses `BatchGetItem` with `UnprocessedKeys` retry. Missing keys are silently dropped; order is not preserved.
+Uses `BatchGetItem` with `UnprocessedKeys` retry. The result follows `keys`: `result[i]` is the item for `keys[i]`, or `undefined` when that key had none. Primary keys only.
+
+### `getByIndex(indexName, key, fields?, options?)`
+
+```ts
+getByIndex(
+  indexName: string,
+  key: Record<string, unknown>,
+  fields?: string | string[] | null,
+  options?: {consistent?: boolean; reviveItems?: boolean; ignoreIndirection?: boolean; params?: object}
+): Promise<TItem | undefined>;
+```
+
+Finds the one row whose index key matches, the `findOne` of an index: a `Query` on the index with `Limit: 2`, keyed on the index's partition key (and its sort key when `key` carries it), then, for an [indirect index](Adapter：-Indirect-indices), a `GetItem` on the base table with `fields`. Returns `undefined` when no row matches. `options.params` merges into the `Query`.
+
+Two DynamoDB facts show through, and the toolkit doesn't hide them:
+
+- **An index key isn't unique.** Two rows can share an email in a `by-email` GSI. Two matches throw `IndexKeyNotUnique` (`err.indexName`, `err.key`); read them all with `getListByParams`. To enforce uniqueness, see [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key).
+- **A GSI read is eventually consistent.** A row written a moment ago can be missing from the index. `consistent` applies to the read that returns the row: the base-table `GetItem` of an indirect index, or an LSI's `Query`; on a fully projected GSI it throws `ConsistentReadOnGSIRejected`.
+
+```js
+const user = await users.getByIndex('by-email', {email: 'ann@example.com'});
+```
+
+The index needs its key declared in `options.indices`; an entry of the legacy `indirectIndices` map has none, and `getByIndex` throws a `TypeError`.
 
 ### `getList(options?, example?, index?)`
 

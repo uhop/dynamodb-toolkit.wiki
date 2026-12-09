@@ -15,25 +15,25 @@ All four take the same two arguments: the `Adapter` instance doing the DynamoDB 
 
 Routes are rooted at the adapter's mount point. All requests and responses use JSON; the envelope keys, status codes, and the `-` method-prefix are configurable via `options.policy` (see [REST core](REST-core)).
 
-| Method | Path              | Adapter call                           | Response                                     |
-| ------ | ----------------- | -------------------------------------- | -------------------------------------------- |
-| GET    | `/`               | `getList(opts, example, index)`        | `200` &mdash; list envelope                  |
-| GET    | `/?cursor`        | `getPage(opts, example, index)`        | `200 {data, limit, cursor?}` — cursor paging |
-| POST   | `/`               | `post(body)`                           | `204` &mdash; no body                        |
-| DELETE | `/`               | `deleteListByParams(params, massOpts)` | `200 {processed, skipped?, failed?, …}`      |
-| GET    | `/-by-keys`       | `getByKeys(keys, fields, opts)`        | `200` &mdash; array of items                 |
-| DELETE | `/-by-keys`       | `deleteByKeys(keys)`                   | `200 {processed: N}`                         |
-| PUT    | `/-load`          | `putItems(items)`                      | `200 {processed: N}`                         |
-| PUT    | `/-clone`         | `cloneListByParams(params, mapFn, mo)` | `200 {processed, skipped?, failed?, …}`      |
-| PUT    | `/-move`          | `moveListByParams(params, mapFn, mo)`  | `200 {processed, skipped?, failed?, …}`      |
-| PUT    | `/-clone-by-keys` | `cloneByKeys(keys, mapFn)`             | `200 {processed: N}`                         |
-| PUT    | `/-move-by-keys`  | `moveByKeys(keys, mapFn)`              | `200 {processed: N}`                         |
-| GET    | `/:key`           | `getByKey(key, fields, opts)`          | `200` item, or `404` on miss                 |
-| PUT    | `/:key`           | `put({...body, ...key}, {force})`      | `204` &mdash; no body                        |
-| PATCH  | `/:key`           | `patch(key, patch, patchOptions)`      | `204` &mdash; no body                        |
-| DELETE | `/:key`           | `delete(key)`                          | `204` &mdash; no body                        |
-| PUT    | `/:key/-clone`    | `clone(key, mapFn, {force})`           | `204` / `404`                                |
-| PUT    | `/:key/-move`     | `move(key, mapFn, {force})`            | `204` / `404`                                |
+| Method | Path              | Adapter call                           | Response                                                                            |
+| ------ | ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------- |
+| GET    | `/`               | `getList(opts, example, index)`        | `200` &mdash; list envelope                                                         |
+| GET    | `/?cursor`        | `getPage(opts, example, index)`        | `200 {data, limit, cursor?}` — cursor paging                                        |
+| POST   | `/`               | `post(body)`                           | `204` &mdash; no body                                                               |
+| DELETE | `/`               | `deleteListByParams(params, massOpts)` | `200 {processed, skipped?, failed?, …}`                                             |
+| GET    | `/-by-keys`       | `getByKeys(keys, fields, opts)`        | `200` &mdash; array of items                                                        |
+| DELETE | `/-by-keys`       | `deleteByKeys(keys)`                   | `200 {processed: N}`                                                                |
+| PUT    | `/-load`          | `putItems(items)`                      | `200 {processed: N}`                                                                |
+| PUT    | `/-clone`         | `cloneListByParams(params, mapFn, mo)` | `200 {processed, skipped?, failed?, …}`                                             |
+| PUT    | `/-move`          | `moveListByParams(params, mapFn, mo)`  | `200 {processed, skipped?, failed?, …}`                                             |
+| PUT    | `/-clone-by-keys` | `cloneByKeys(keys, mapFn)`             | `200 {processed: N}`                                                                |
+| PUT    | `/-move-by-keys`  | `moveByKeys(keys, mapFn)`              | `200 {processed: N}` (with `versionField`: `skipped?`, `failed?`, `conflicts?` too) |
+| GET    | `/:key`           | `getByKey(key, fields, opts)`          | `200` item, or `404` on miss                                                        |
+| PUT    | `/:key`           | `put({...body, ...key}, {force})`      | `204` &mdash; no body                                                               |
+| PATCH  | `/:key`           | `patch(key, patch, patchOptions)`      | `204` &mdash; no body                                                               |
+| DELETE | `/:key`           | `delete(key)`                          | `204` &mdash; no body                                                               |
+| PUT    | `/:key/-clone`    | `clone(key, mapFn, {force})`           | `204` / `404`                                                                       |
+| PUT    | `/:key/-move`     | `move(key, mapFn, {force})`            | `204` / `404`                                                                       |
 
 Notes shared by all four adapters:
 

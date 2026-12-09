@@ -70,6 +70,7 @@
 - [Tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition)
 - [Reservation with auto-release](Recipe：-Reservation-with-auto-release)
 - [Keys-only GSI, runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection)
+- [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key)
 - [Cascade subtree operations](Recipe：-Cascade-subtree-operations)
 - [Querying subtrees with buildKey](Recipe：-Querying-subtrees-with-buildKey)
 - [Filter URL grammar](Recipe：-Filter-URL-grammar)

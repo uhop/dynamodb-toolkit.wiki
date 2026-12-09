@@ -4,15 +4,15 @@ Bulk operations over many items. All return `{processed: number}`.
 
 > **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [BatchGetItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html). Vocabulary: [Concepts](Concepts).
 
-| Method                                        | Strategy                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `putItems(items, options?)`                   | `'native'` (default) → `BatchWriteItem`. `'sequential'` → individual `Put` per item. |
-| `deleteByKeys(keys, options?)`                | Same dual strategy.                                                                  |
-| `deleteListByParams(params, options?)`        | Read keys via scan/query, delete in batches.                                         |
-| `cloneByKeys(keys, mapFn?, options?)`         | `BatchGet` + `BatchWrite`.                                                           |
-| `cloneListByParams(params, mapFn?, options?)` | Read items via scan/query, write transformed copies.                                 |
-| `moveByKeys(keys, mapFn?, options?)`          | `BatchGet` + paired put/delete chunks (12 puts + 12 deletes per `BatchWrite`).       |
-| `moveListByParams(params, mapFn?, options?)`  | Read via scan/query, paired put/delete chunks.                                       |
+| Method                                        | Strategy                                                                                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `putItems(items, options?)`                   | `'native'` (default) → `BatchWriteItem`. `'sequential'` → individual `Put` per item.                                                                                       |
+| `deleteByKeys(keys, options?)`                | Same dual strategy.                                                                                                                                                        |
+| `deleteListByParams(params, options?)`        | Read keys via scan/query, delete in batches.                                                                                                                               |
+| `cloneByKeys(keys, mapFn?, options?)`         | `BatchGet` + `BatchWrite`.                                                                                                                                                 |
+| `cloneListByParams(params, mapFn?, options?)` | Read items via scan/query, write transformed copies.                                                                                                                       |
+| `moveByKeys(keys, mapFn?, options?)`          | `BatchGet` + paired put/delete chunks (12 puts + 12 deletes per `BatchWrite`). With `versionField`, item by item with `rename`'s checks (`BatchWrite` takes no condition). |
+| `moveListByParams(params, mapFn?, options?)`  | Read via scan/query, paired put/delete chunks. With `versionField`, item by item with `rename`'s checks.                                                                   |
 
 ```ts
 interface MassOptions {

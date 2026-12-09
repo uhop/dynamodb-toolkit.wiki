@@ -27,7 +27,7 @@ When a read method receives `params.IndexName` matching an entry in `indirectInd
 4. Reorders results to match the GSI order via `readOrderedListByKeys`.
 5. Reapplies projection + revive on the full records.
 
-For `getByKey`, this is two `GetItem` calls. For `getByKeys` / `getListByParams` / `getList`, this is a `Query` / `Scan` followed by a chunked `BatchGetItem`.
+For `getList` / `getListByParams` / `getPage[ByParams]`, this is a `Query` / `Scan` followed by a chunked `BatchGetItem`. To find one row by an index key, use [`getByIndex`](Adapter：-CRUD-methods#getbyindexindexname-key-fields-options): a `Query` with `Limit: 2`, then a `GetItem` on the base table. `getByKey` / `getByKeys` read primary keys only, since DynamoDB's `GetItem` and `BatchGetItem` can't read an index.
 
 ## Why use it
 
@@ -50,17 +50,21 @@ For sparse access patterns (e.g., "find all planets where `climate = 'frozen'`")
 Pass `{ignoreIndirection: true}` to read the GSI projection **as-is**, skipping the second hop:
 
 ```js
-const partial = await adapter.getByKey(
-  {climate: 'frozen'},
-  undefined,
-  {params: {IndexName: 'climate-index'}, ignoreIndirection: true}
+const partial = await adapter.getListByParams(
+  {
+    IndexName: 'climate-index',
+    KeyConditionExpression: '#c = :c',
+    ExpressionAttributeNames: {'#c': 'climate'},
+    ExpressionAttributeValues: {':c': 'frozen'}
+  },
+  {ignoreIndirection: true}
 );
-// → {name: 'Hoth'} (just the base-table key that the GSI stored)
+// → {data: [{name: 'Hoth', climate: 'frozen'}, ...]} (just the keys the GSI stored)
 ```
 
 This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, "give me the keys so I can delete them", cardinality counts where you'd also pass `{needTotal: false, fields: keyFields}`.
 
-The `ignoreIndirection` option is available on every read method that honors `indirectIndices`: `getByKey`, `getByKeys`, `getList`, `getListByParams`, and the clone/move variants that take options.
+The `ignoreIndirection` option is available on every read method that honors indirect indices: `getList`, `getListByParams`, `getPage`, `getPageByParams`, and `getByIndex`.
 
 ## Example
 
@@ -95,4 +99,4 @@ Note that the wiki convention of naming the index `'climate-index'` (or elsewher
 
 - **Two round-trips per read.** For dense access patterns where the GSI would be hit constantly, projecting `ALL` (no indirection) is usually faster overall.
 - **`BatchGetItem` per-call limit is 100 items.** The toolkit chunks automatically and retries `UnprocessedKeys` with exponential backoff — see [Batch and transactions](Batch-and-transactions).
-- **Order preservation** across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored for `getList` / `getListByParams`. `getByKeys` does not reorder (DynamoDB doesn't promise caller-order for `BatchGetItem`).
+- **Order preservation** across the second hop relies on `readOrderedListByKeys` — the GSI ordering (sort key direction) is honored for `getList` / `getListByParams`.
