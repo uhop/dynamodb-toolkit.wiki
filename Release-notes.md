@@ -2,6 +2,39 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.9.0 — 2026-12-08
+
+A correctness round driven by the toolkit's first production consumer, plus one new read, `getByIndex`. Several fixes change behavior that existing code may rely on: each is marked **Breaking**, and none needs code changes beyond what the bullet names.
+
+### New
+
+- **`adapter.getByIndex(indexName, key, fields?, options?)`** — the `findOne` of an index: a `Query` with `Limit: 2` on a declared index (its pk, and its sk when `key` carries it), then, for an indirect index, a `GetItem` on the base table. Returns the row or `undefined`; two matches throw the new **`IndexKeyNotUnique`** (`indexName`, `key`), since DynamoDB keeps no uniqueness on an index key. `consistent` applies to the read that returns the row and is rejected on a fully projected GSI. Options type **`GetByIndexOptions`** (`ignoreIndirection` lives here now). See [Adapter: CRUD methods](Adapter：-CRUD-methods) and the new recipe [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key).
+
+### Fixes
+
+- **`consistent` is honored everywhere it is documented.** `getByKey`, `getByKeys`, `getListByParams`, `getPageByParams`, `getListUnder`, and the `?consistent=` item and by-keys routes used to read eventually consistent without a word. **Breaking:** strong reads cost twice the read capacity, and `*ByParams` with `consistent: true` on a declared GSI now throws `ConsistentReadOnGSIRejected`, as `getList` / `getPage` already did.
+- **`sparse: true` works.** The built-in `prepare` drops an `undefined` or `null` key attribute of a sparse index on full writes, so the item stays out of the index instead of failing the write; `adapter.sparseKeyAttrs` lists those attributes. The `{onlyWhen}` predicate form, never evaluated, is retracted: a truthy `sparse` means `true`, and a per-item rule belongs in your `prepare` hook.
+- **Moves check the version they read** (with `versionField` declared): `rename`, `moveAllUnder[By]`, `move()`, `moveByKeys`, `moveListByParams`, and the REST `PUT /-move` / `PUT /-move-by-keys` routes delete a source row only at the version they copied. A source changed mid-move stays, its copy is removed, and the key lands in `conflicts` (`move()` throws, its transaction cancelled). **Breaking (with `versionField`):** `moveByKeys` / `moveListByParams` move item by item (`BatchWriteItem` takes no condition), so a destination holding a different row lands in `failed` instead of being overwritten, `processed` counts items moved, and `moveByKeys` returns `skipped` / `failed` / `conflicts` too.
+- **Resumed moves finish.** When a move's put is refused because the destination exists, the move reads it: a row equal to the copy (a resumed run's own) goes on to the source delete; **Breaking:** any other row lands in `failed` with `ConditionalCheckFailed`, where it used to be a silent `skipped`.
+- **A subtree move keeps its root until every child moved.** `moveAllUnder[By]` used to move the root once the descendants' pagination ended, even when some had failed, orphaning them; now a descendant in `failed` or `conflicts` holds the root in place as the anchor a re-run starts from.
+
+### Removed
+
+- **`getByKey` / `getByKeys` read primary keys only.** The `params.IndexName` path never worked against DynamoDB (`GetItem` and `BatchGetItem` cannot read an index); use `getByIndex`, or `getListByParams` for many rows. `ignoreIndirection` is gone from `GetOptions` and `CloneOptions`; list reads keep it. **Breaking for typings.**
+- **`kind` on `rename` / `cloneWithOverwrite`.** The option was typed and documented but never read. **Breaking for typings.**
+
+### Documentation
+
+- **`buildKey`'s default** is now described as what it always was: every descendant, the row at the key excluded, not only the next tier; drill-down views point at [List records of a tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition).
+- **New recipes and sections:** [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key) (a GSI with `getByIndex`, or a uniqueness record claimed in the same transaction), [Retrying transaction conflicts](Batch-and-transactions#retrying-transaction-conflicts) (the SDKs don't retry them; the claim that their adaptive retry does is corrected), [List a tier by an attribute only it carries](Recipe：-List-a-tier-by-an-attribute-only-it-carries), and the leaf-first copy window of a subtree move.
+- **Corrections:** a `null` patch leaves a search mirror in place (it doesn't write `'null'`); the keys-only GSI recipe declares the `prepareListInput` hook its `getList` examples need; `getByKeys` is length-preserving; the README and `llms.txt` export lists match the real exports; `runPaged` is internal; `llms-full.txt` documents the lower-level provisioning helpers.
+- **`SECURITY.md`** scores the HTTP layer `AV:N`.
+
+### Internal
+
+- The per-item move loop is one method, `_moveItems`, shared by `rename`, the subtree moves, and the versioned batch moves.
+- CI brought to the fleet standard: three operating systems × Node 22 / 24 / 26, `ts-test` in CI, a pull-request check workflow. Dev dependencies updated.
+
 ## 3.8.0 — 2026-07-17
 
 The framework-adapter consolidation plus a broad additive round: cursor pagination end to end, configurable batch retry, and the REST wire gains resumable mass ops, richer results, and a delete-all guard. Additive except one deliberate default flip on the wire (the unscoped-`DELETE /` guard, below).

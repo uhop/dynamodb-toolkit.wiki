@@ -1,6 +1,6 @@
 # Adapter: Mass methods
 
-Bulk operations over many items. All return `{processed: number}`.
+Bulk operations over many items. The `*ByKeys` methods and `putItems` return `{processed: number}` (`moveByKeys` with `versionField` adds `skipped`, `failed`, and `conflicts`); the `*ListByParams` methods return a `MassOpResult` (see [Mass-operation semantics](Mass-operation-semantics)).
 
 > **See also (AWS JS SDK v3):** [`BatchWriteCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchWriteCommand/) · [`BatchGetCommand`](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-lib-dynamodb/Class/BatchGetCommand/) · [BatchWriteItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchWriteItem.html) · [BatchGetItem API](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_BatchGetItem.html). Vocabulary: [Concepts](Concepts).
 

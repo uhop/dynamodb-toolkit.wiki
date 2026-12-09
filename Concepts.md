@@ -332,7 +332,7 @@ The primary key gives you exactly one way to look items up — the partition key
 Worked examples of each pattern:
 
 - **Chronological GSI** — `created_at` as GSI partition key means you can `Query` the whole table by time buckets (usually with a coarse partition like date-or-month) and get sorted results. Without it, listing "latest N items" requires a `Scan` with in-memory sort.
-- **Email lookup GSI** — base table keyed by `user_id`; GSI with `email` as partition key. Login flow: `getByKey({email: 'x@y'}, …, {params: {IndexName: 'email-index'}})` → one point read on the GSI returns the matching user.
+- **Email lookup GSI** — base table keyed by `user_id`; GSI with `email` as partition key. Login flow: `getByIndex('email-index', {email: 'x@y'})` → a `Query` on the GSI returns the matching user (DynamoDB doesn't keep the email unique; see [Find a row by an alternate key](Recipe：-Find-a-row-by-an-alternate-key)).
 - **Compound sort key GSI** — store `'tenant#status#name'` as the GSI sort key (populated by `prepare` or `structuralKey`). One GSI serves: "all items for tenant T" (`begins_with('T#')`), "active items for tenant T" (`begins_with('T#active#')`), "active items alphabetically" (range query on the `active#` prefix).
 - **Sparse tombstone GSI** — `indices: {'by-active': {type: 'gsi', pk: 'status', sparse: true}}` holds only rows whose `status` is set. A full scan of the index is the "list all live" query, no filter needed.
 
