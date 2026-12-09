@@ -253,7 +253,7 @@ interface MassOpResult {
 - `failed[]` carries a closed reason enum (`'ConditionalCheckFailed'`, `'ValidationException'`, `'ProvisionedThroughputExceeded'`, `'Unknown'`); `sdkError` preserves the underlying AWS error for inspection.
 - `conflicts[]` is separated from the general `failed` bucket specifically so optimistic-concurrency retries are distinguishable.
 
-Re-running a mass op with the same `params` + `resumeToken` is safe: deletes are idempotent (DynamoDB Delete succeeds on missing items); clones / moves with `{ifNotExists}` bucket put-collisions into `skipped`; vanished items during edit bucket into `skipped` via the CCF on the existence guard.
+Re-running a mass op with the same `params` + `resumeToken` is safe: deletes are idempotent (DynamoDB Delete succeeds on missing items); clones / moves with `{ifNotExists}` bucket put-collisions into `skipped`; `rename` / `moveAllUnder[By]` finish an item whose copy already landed and report any other destination in `failed`; vanished items during edit bucket into `skipped` via the CCF on the existence guard.
 
 See [Mass operations](Mass-operations) for the full primitive catalogue.
 

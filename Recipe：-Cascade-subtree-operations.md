@@ -138,7 +138,7 @@ const result = await rentals.moveAllUnder(
 
 Per-item flow:
 
-1. **Put destination** with `attribute_not_exists` condition. If dst already exists (manual split-brain, or a resumed op re-trying an item we already migrated), `skipped`.
+1. **Put destination** with `attribute_not_exists` condition. If dst already exists, the toolkit reads it: a row equal to the copy (a resumed op re-trying an item it already migrated) goes on to step 2; any other row (manual split-brain) lands in `failed` with reason `ConditionalCheckFailed`, and the source stays.
 2. **Delete source.** If delete fails after a successful put, the item is bucketed as `failed` — the caller sees the duplicate and can clean up.
 
 Order across items: **leaf-first.** Descendants migrate before the self row. Shares the `_subtreeRename` machinery with the `rename` macro — same constructive-before-destructive guarantee.
@@ -185,7 +185,7 @@ The cascade primitives are **not transactional.** DynamoDB `TransactWriteItems` 
 What the `MassOpResult` surfaces:
 
 - **`processed`** — items the cascade successfully wrote.
-- **`skipped`** — items intentionally or harmlessly bypassed: `mapFn` returned falsy; dst-already-exists on a conditional put; self row was absent at delete time.
+- **`skipped`** — items intentionally or harmlessly bypassed: `mapFn` returned falsy; dst-already-exists on a conditional clone put; self row was absent at delete time.
 - **`failed[]`** — items that threw. Each entry carries `{key, reason, details?, sdkError?}` where `reason` is one of `'ConditionalCheckFailed'`, `'ValidationException'`, `'ProvisionedThroughputExceeded'`, `'Unknown'`. The `sdkError` preserves the original AWS error for logging.
 - **`conflicts[]`** — separate bucket for `VersionConflict` failures (when `versionField` is declared). Lets callers distinguish "someone else's optimistic-concurrency retry" from other CCF. On `moveAllUnder[By]`, a source row that changed after the move read it stays in place, its copy is removed, and its key lands here; re-run the move.
 
