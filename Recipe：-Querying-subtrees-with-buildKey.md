@@ -78,7 +78,9 @@ const vehicles = await rentals.getListUnder(
 );
 ```
 
-For the `{self}` / `{partial}` shapes below, compose `buildKey` + `getListByParams` directly — `getListUnder` is only the default.
+To read the whole subtree instead of one page, loop over `iterateListUnder(partialKey, options)`. See [every item](Pagination#every-item--iteratelist--iteratelistunder--iteratelistbyparams).
+
+For the `{self}` / `{partial}` shapes below, compose `buildKey` with `getListByParams` or `iterateListByParams` directly: the `Under` methods are only the default.
 
 ## Shape 2 — self + descendants (`{self: true}`)
 

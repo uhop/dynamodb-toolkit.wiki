@@ -44,6 +44,14 @@ while (page.cursor) {
 
 Same list pipeline as `getList` — filter grammar, `search`, `asOf`, descriptor hiding, indirect-index second hop, revive all apply.
 
+## Every item — `iterateList` / `iterateListUnder` / `iterateListByParams`
+
+```js
+for await (const item of adapter.iterateListUnder({state: 'TX'})) process(item);
+```
+
+When code needs the whole list, don't write the cursor loop: these async generators read each page as the loop consumes it, and stop when you leave the loop. Use `getPage` when the position has to outlive the process, such as a token that goes to a client.
+
 ## On the wire
 
 The [HTTP handler](HTTP-handler) and every [framework adapter](Framework-adapters) expose both modes on `GET /`:

@@ -293,7 +293,7 @@ Note that the inner adapter already has its own try/catch &mdash; errors caught 
 
 ### Unrecognized routes
 
-Paths that don't match any route shape (e.g. three-segment paths) **pass through to the next middleware** via `next()`. The adapter never fabricates a 404 for unknown shapes; Express's default handler (or your own) gets the final say. This keeps the adapter composable. When the route shape is recognized but the method isn't supported, the adapter responds itself with `405 Method Not Allowed`.
+Paths that don't match any route shape (e.g. three-segment paths) **pass through to the next middleware** via `next()`. The adapter never fabricates a 404 for unknown shapes; Express's default handler (or your own) gets the final say. This keeps the adapter composable. When the route shape is recognized but the method isn't supported, the adapter responds itself with `405 Method Not Allowed` and the route's methods in the `Allow` header. `OPTIONS` gets `204` with the same header.
 
 ## Options
 

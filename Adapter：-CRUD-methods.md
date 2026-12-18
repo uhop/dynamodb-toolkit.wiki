@@ -125,6 +125,24 @@ while (page.cursor) {
 }
 ```
 
+### `iterateList(options?, example?, index?)` / `iterateListUnder(partialKey, options?)` / `iterateListByParams(params, options?)`
+
+```ts
+iterateList(options?: IterateOptions, example?: Partial<TItem>, index?: string): AsyncGenerator<TItem>;
+iterateListUnder(partialKey: Partial<TItem>, options?: IterateOptions): AsyncGenerator<TItem>;
+iterateListByParams(params: object, options?: IterateOptions): AsyncGenerator<TItem>;
+```
+
+Async generators of every item of a list, one at a time. They match `getList`, `getListUnder`, and `getListByParams`, and run the same pipeline, revive included. DynamoDB's pages are read as the loop consumes them, so memory holds one page, and leaving the loop early stops the reads.
+
+```js
+for await (const vehicle of adapter.iterateListUnder({state: 'TX'})) {
+  if (await isDone(vehicle)) break;
+}
+```
+
+`IterateOptions` is `ListOptions` without `offset`, `limit`, `cursor`, and `needTotal`. To make DynamoDB's pages smaller, set `params.Limit`: it sizes each page and doesn't cap the items. Rows behind an [indirect index](Adapter：-Indirect-indices) are read 100 at a time. An error in the options is thrown by the first read, not by the call.
+
 ### `buildKey(values, options?, params?)` — compose a KeyConditionExpression
 
 ```ts
@@ -289,6 +307,22 @@ editListByParams(
 ```
 
 Resumable batch edit across every item matching `params` (Query or Scan). Same per-item semantics as `edit`. Honors `options.asOf` / `options.filter` / `options.maxItems` / `options.resumeToken` for scope-freeze and incremental runs. See [Adapter: Mass methods](Adapter：-Mass-methods) for the mass-op envelope.
+
+### `patchListByParams(params, patch, options?)`
+
+```ts
+patchListByParams(
+  params: object,
+  patch: Partial<TItem> | Raw<Partial<TItem>>,
+  options?: MassListOptions & {delete?: string[]; separator?: string; arrayOps?: ArrayOp[]}
+): Promise<MassOpResult>;
+```
+
+Resumable `patch` of every item matching `params`. Each item gets the same `UpdateItem`, so `arrayOps` stay atomic. Use `editListByParams` when the change depends on the item.
+
+- A patch that `patch` would refuse throws before anything is read.
+- An item deleted after the read counts as `skipped`. With `versionField` declared, an item changed or deleted after the read lands in `conflicts`.
+- `append`, `prepend`, and `add` aren't idempotent. If a run stops with a `cursor`, continue from it instead of starting again.
 
 ## Type tag methods
 

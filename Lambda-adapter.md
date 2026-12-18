@@ -295,7 +295,7 @@ Lambda bodies arrive as strings. Binary bodies (and sometimes text bodies, depen
 ### What the adapter does **not** do
 
 - **Custom authorizers / IAM.** The trigger handles auth before the Lambda fires. Claims arrive on `event.requestContext.authorizer.*` and are available to `exampleFromContext` for tenant scoping &mdash; see [`exampleFromContext`](#examplefromcontext) below and [Framework adapters](Framework-adapters).
-- **CORS preflights.** API Gateway HTTP API has native CORS config; add it there. On ALB / REST, attach a wrapper that handles `OPTIONS /*` before delegating to the adapter.
+- **CORS preflights.** API Gateway HTTP API has native CORS config; add it there. On ALB / REST, attach a wrapper that handles `OPTIONS /*` before delegating to the adapter. The adapter's own answer to `OPTIONS` is `204` with `Allow` and no CORS headers.
 - **Cold-start warmup.** The factory runs on import. Everything expensive (DynamoDB client, policy merge, keyFromPath) is captured in the closure and reused across warm invocations.
 - **Binary response bodies.** The adapter only emits JSON responses &mdash; bodies are already UTF-8 strings. If you layer a handler that emits binary output, set `isBase64Encoded: true` and encode yourself; the adapter doesn't know about binary responses.
 

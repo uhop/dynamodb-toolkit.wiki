@@ -368,7 +368,7 @@ Note that the inner adapter already has its own try/catch &mdash; errors caught 
 
 ### Unrecognized routes
 
-When the route shape is recognized but the method isn't supported (e.g. `POST /:key`), the adapter responds with `405` and `{code: 'MethodNotAllowed'}`. Paths that don't match any shape in `matchRoute` (e.g. three-segment paths) **pass through to the next middleware** via `await next()`. The adapter never fabricates a 404 for unknown shapes; Koa's default handler (or your own) gets the final say. This keeps the adapter composable.
+When the route shape is recognized but the method isn't supported (e.g. `POST /:key`), the adapter responds with `405`, `{code: 'MethodNotAllowed'}`, and the route's methods in the `Allow` header. `OPTIONS` gets `204` with the same header. Paths that don't match any shape in `matchRoute` (e.g. three-segment paths) **pass through to the next middleware** via `await next()`. The adapter never fabricates a 404 for unknown shapes; Koa's default handler (or your own) gets the final say. This keeps the adapter composable.
 
 ## Options
 

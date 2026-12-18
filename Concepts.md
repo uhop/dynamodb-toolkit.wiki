@@ -203,6 +203,7 @@ Declaring `versionField: '-v'` turns on opt-in **optimistic concurrency**: the t
 - `edit(key, mapFn)` and `editListByParams(params, mapFn)` handle OC automatically via read-then-write. Version conflicts in mass ops bucket into `MassOpResult.conflicts: [{key, reason: 'VersionConflict'}]`.
 - `rename`, `moveAllUnder[By]`, and `move` delete the source only at the version they read. On a mismatch the source stays, the copy is removed, and the item lands in `conflicts` (`move` throws instead); re-running moves the current version. With `versionField` declared, `moveByKeys` / `moveListByParams` move item by item, since `BatchWriteItem` takes no condition: the same checks, so a destination holding a different row lands in `failed` instead of being overwritten.
 - `revive` **preserves** `versionField` (unlike other `technicalPrefix` fields) so callers round-trip version counters through read-modify-write cycles without explicit handling.
+- Over HTTP, the version is the item's `ETag`, and `If-Match` guards a write. See [Conditional requests](HTTP-handler#conditional-requests).
 
 `versionField` must start with `technicalPrefix` when declared. See [Adapter: Constructor options — Concurrency and scope-freeze](Adapter：-Constructor-options#concurrency-and-scope-freeze-opt-in-require-technicalprefix).
 
@@ -235,7 +236,7 @@ Each primitive honours `options.maxItems` + `options.resumeToken` on the descend
 
 ### Mass-op envelope — resumable cursors, partial failure, version conflict
 
-Every list-op variant (`deleteListByParams`, `cloneListByParams`, `moveListByParams`, `editListByParams`, the cascade primitives, the `rename` / `cloneWithOverwrite` macros) returns a **`MassOpResult`** with uniform shape:
+Every list-op variant (`deleteListByParams`, `cloneListByParams`, `moveListByParams`, `editListByParams`, `patchListByParams`, the cascade primitives, the `rename` / `cloneWithOverwrite` macros) returns a **`MassOpResult`** with uniform shape:
 
 ```ts
 interface MassOpResult {

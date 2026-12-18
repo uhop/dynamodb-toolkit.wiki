@@ -19,6 +19,7 @@ GET    /                     list (offset or ?cursor paging; ?format=jsonl)
 POST   /                     create
 GET    /:key                 read        PUT /:key    replace     PATCH /:key   partial
 DELETE /:key                 delete one
+PATCH  /?eq-status=stale     patch the filtered set (guarded when unscoped)
 DELETE /?eq-status=stale     delete the filtered set (guarded when unscoped)
 GET    /-by-keys?keys=A,B    enumerated bulk read
 PUT    /-load                bulk insert (array body)

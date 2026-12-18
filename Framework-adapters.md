@@ -20,6 +20,7 @@ Routes are rooted at the adapter's mount point. All requests and responses use J
 | GET    | `/`               | `getList(opts, example, index)`        | `200` &mdash; list envelope                                                         |
 | GET    | `/?cursor`        | `getPage(opts, example, index)`        | `200 {data, limit, cursor?}` — cursor paging                                        |
 | POST   | `/`               | `post(body)`                           | `204` &mdash; no body                                                               |
+| PATCH  | `/`               | `patchListByParams(params, patch, mo)` | `200 {processed, skipped?, failed?, …}`                                             |
 | DELETE | `/`               | `deleteListByParams(params, massOpts)` | `200 {processed, skipped?, failed?, …}`                                             |
 | GET    | `/-by-keys`       | `getByKeys(keys, fields, opts)`        | `200` &mdash; array of items                                                        |
 | DELETE | `/-by-keys`       | `deleteByKeys(keys)`                   | `200 {processed: N}`                                                                |
@@ -38,11 +39,13 @@ Routes are rooted at the adapter's mount point. All requests and responses use J
 Notes shared by all four adapters:
 
 - `HEAD /:key` auto-promotes to `GET /:key` via `matchRoute`.
-- A known route shape with an unsupported method returns `405 Method Not Allowed` with a JSON error body.
+- A known route shape with an unsupported method returns `405 Method Not Allowed` with a JSON error body, and names the route's methods in `Allow`. `OPTIONS` returns `204` with the same header, and no CORS headers.
+- An item route with no item under the key returns `404` with `{code: 'NotFound', message}`.
+- With `versionField` declared, an item's version is its `ETag`, and `If-Match` and `If-None-Match` work on the item routes. See [Conditional requests](HTTP-handler#conditional-requests).
 - **Miss handling differs by adapter**: Express and Koa hand unknown route shapes back to the middleware chain (`next()`); the Fetch adapter answers an empty `404` or runs its `onMiss` hook; the Lambda adapter answers an empty `404`.
 - The `-by-names` route spellings and the `names` query param remain as legacy aliases of `-by-keys` / `keys`.
 - `DELETE /-by-keys`, `PUT /-clone-by-keys`, and `PUT /-move-by-keys` accept the key list either as `?keys=a,b,c` or as a JSON array body when the query is absent. The `-clone` / `-move` variants also accept an object body as an **overlay** merged into every processed item; sending both requires `?keys=…` in the query plus the overlay object in the body.
-- **Unscoped-delete guard**: `DELETE /` with no filter / search / example scope is `400 UnscopedMassDelete` unless `?confirm=true` (disable via `policy.confirmMassDelete: false`).
+- **Unscoped-delete guard**: `DELETE /` with no filter / search / example scope is `400 UnscopedMassDelete` unless `?confirm=true` (disable via `policy.confirmMassDelete: false`). An unscoped `PATCH /` is `400 UnscopedMassPatch` under the same condition, with no way to disable it.
 - The mass routes accept `?max-items=N` / `?resume=<token>` and answer with the full mass-result body — optional keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty.
 - `GET /` also accepts `?cursor[=token]` (cursor paging — no offset/total/links; keep paging while `cursor` is present) and `?format=jsonl` (NDJSON, one item per line; the next-page token rides the `x-cursor` header in cursor mode).
 - Write routes (`POST /`, `PUT /:key`, `PATCH /:key`) reject non-object bodies with `400 BadBody`; malformed JSON is `400 BadJsonBody`; over-cap bodies are `413 PayloadTooLarge`. For the other codes, see [Error mapping](HTTP-handler#error-mapping).
@@ -55,7 +58,7 @@ Every factory accepts `(adapter, options?)` with these options (each adapter's `
 - **`policy`** &mdash; partial overrides for the REST policy (envelope keys, status codes, limits, `metaPrefix`, `methodPrefix`), merged with the default. Reference: [REST core](REST-core).
 - **`sortableIndices`** &mdash; map from public sort-field name to the index that provides that ordering; `?sort=name` resolves to `{index: sortableIndices.name, descending: false}` and is passed to the Adapter's list call. By default, a client can sort by the sort key of every index declared in `indices`, and when several sort by the field, the request takes the one whose partition key an `eq` filter fixes. To choose the fields, set the map; `{}` allows none. The request must fix the partition key of the index, with an `eq` filter or in `prepareListInput`, because DynamoDB orders the rows of one partition. Otherwise the answer is `422 SortWithoutPartitionKey`.
 - **`keyFromPath(rawKey, adapter)`** &mdash; convert the URL `:key` segment into a key object. Runs on every keyed route. Default: `(raw, adp) => ({[adp.keyFields[0].name]: raw})`. See [Composite keys from the URL](#composite-keys-from-the-url) below.
-- **`exampleFromContext(context)`** &mdash; build the `example` object passed to `Adapter.prepareListInput`. Runs on `GET /`, `DELETE /`, `PUT /-clone`, and `PUT /-move`. The context is an options bag `{query, body, adapter, framework, ...}` where `framework` is the discriminator (`'express' | 'koa' | 'fetch' | 'lambda'`) and the remaining fields are framework-specific (`req` on Express, `ctx` on Koa, `request` on Fetch, `event` + `context` on Lambda) &mdash; one tenant-scoping callback can serve all four adapters by branching on `framework`. See [Per-tenant filtering](#per-tenant-filtering) below.
+- **`exampleFromContext(context)`** &mdash; build the `example` object passed to `Adapter.prepareListInput`. Runs on `GET /`, `PATCH /`, `DELETE /`, `PUT /-clone`, and `PUT /-move`. The context is an options bag `{query, body, adapter, framework, ...}` where `framework` is the discriminator (`'express' | 'koa' | 'fetch' | 'lambda'`) and the remaining fields are framework-specific (`req` on Express, `ctx` on Koa, `request` on Fetch, `event` + `context` on Lambda) &mdash; one tenant-scoping callback can serve all four adapters by branching on `framework`. See [Per-tenant filtering](#per-tenant-filtering) below.
 - **`maxBodyBytes`** &mdash; byte cap for request bodies, default `1048576` (1&nbsp;MiB). Enforcement details differ per adapter (pre-parsed bodies on Express/Koa bypass it; Fetch enforces pre-stream and mid-stream; Lambda enforces on decoded bytes) &mdash; see the per-adapter pages.
 
 Adapter-specific options: `mountPath` (Fetch, Lambda) strips a path prefix before route matching; `onMiss` (Fetch only) composes the adapter into a parent router. Documented on [Fetch adapter](Fetch-adapter) and [Lambda adapter](Lambda-adapter).
@@ -137,7 +140,7 @@ const exampleFromContext = ctx => {
 };
 ```
 
-`body` is the parsed request body on `PUT /-clone` / `PUT /-move` and `null` on `GET /` / `DELETE /`. Use `exampleFromContext` for **key-condition scoping** (which GSI, which partition); post-query field predicates belong to the filter grammar parsed by [REST core](REST-core) &mdash; the two compose.
+`body` is the parsed request body on `PATCH /` / `PUT /-clone` / `PUT /-move` and `null` on `GET /` / `DELETE /`. Use `exampleFromContext` for **key-condition scoping** (which GSI, which partition); post-query field predicates belong to the filter grammar parsed by [REST core](REST-core) &mdash; the two compose.
 
 # See also
 

@@ -13,6 +13,8 @@ Bulk operations over many items. The `*ByKeys` methods and `putItems` return `{p
 | `cloneListByParams(params, mapFn?, options?)` | Read items via scan/query, write transformed copies.                                                                                                                       |
 | `moveByKeys(keys, mapFn?, options?)`          | `BatchGet` + paired put/delete chunks (12 puts + 12 deletes per `BatchWrite`). With `versionField`, item by item with `rename`'s checks (`BatchWrite` takes no condition). |
 | `moveListByParams(params, mapFn?, options?)`  | Read via scan/query, paired put/delete chunks. With `versionField`, item by item with `rename`'s checks.                                                                   |
+| `editListByParams(params, mapFn, options?)`   | Read items via scan/query, one `UpdateItem` per item with what `mapFn` changed.                                                                                            |
+| `patchListByParams(params, patch, options?)`  | Read items via scan/query, the same `UpdateItem` for each.                                                                                                                 |
 
 ```ts
 interface MassOptions {
@@ -23,7 +25,7 @@ interface MassOptions {
 
 The `*ListByParams` methods also take `filter`, `search`, `fields`, and `caseSensitive`, which limit the operation to the items that `getListByParams` lists with the same options. Here `fields` only narrows `search` to those fields. A `search` that covers no searchable field throws an error with `status: 400` and `code: 'BadSearch'`, because the operation would otherwise run on every item.
 
-Through an index that holds only part of each item, the clone, move, and edit methods read the whole items from the base table. For more information, see [Mass writes through an index](Adapter：-Indirect-indices#mass-writes-through-an-index).
+Through an index that holds only part of each item, the clone, move, edit, and patch methods read the whole items from the base table. For more information, see [Mass writes through an index](Adapter：-Indirect-indices#mass-writes-through-an-index).
 
 ### `mapFn` defaults to identity
 
@@ -45,6 +47,13 @@ await adapter.deleteListByParams({
   FilterExpression: 'climate = :c',
   ExpressionAttributeValues: {':c': 'frozen'}
 });
+
+// Patch every match: the counter is added to on the server
+await adapter.patchListByParams(
+  {TableName: 'planets'},
+  {surveyed: true},
+  {filter: [{field: 'climate', op: 'eq', value: 'frozen'}], arrayOps: [{op: 'add', path: 'visits', value: 1}]}
+);
 
 // Clone with overlay — mapFn rewrites the key + transforms an attribute
 await adapter.cloneByKeys(

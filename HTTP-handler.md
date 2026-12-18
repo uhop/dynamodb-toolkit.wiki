@@ -24,6 +24,7 @@ createServer(handler).listen(3000);
 | `GET`    | `/?cursor[=token]`                                 | `getPage` + envelope                                      | 200 with `{data, limit, cursor?}` — cursor paging; bare `?cursor` = first page                              |
 | `GET`    | `/?format=jsonl`                                   | `getList` / `getPage`                                     | 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the `x-cursor` header |
 | `POST`   | `/`                                                | `post`                                                    | 204; 409 if key exists                                                                                      |
+| `PATCH`  | `/?<op>-<field>=…` / `/?search=…`                  | `patchListByParams` (body as for `PATCH /:key`)           | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}`                                              |
 | `DELETE` | `/?<op>-<field>=…` / `/?search=…`                  | `deleteListByParams`                                      | 200 with `{processed, skipped?, failed?, conflicts?, cursor?}`                                              |
 | `GET`    | `/-by-keys?keys=…&fields=…`                        | `getByKeys`                                               | 200 with plain array (missing dropped)                                                                      |
 | `DELETE` | `/-by-keys?keys=…`                                 | `deleteByKeys`                                            | 200 with `{processed}`                                                                                      |
@@ -36,13 +37,52 @@ createServer(handler).listen(3000);
 | `DELETE` | `/:key`                                            | `delete`                                                  | 204 (idempotent)                                                                                            |
 | `PUT`    | `/:key/-clone` / `/:key/-move`                     | single-item `clone` / `move`                              | 204; 404 on miss                                                                                            |
 
+When no item has the key, the 404 carries the [error envelope](REST-core) with `code: 'NotFound'`, so a client can tell it from a 404 that a proxy or a missing deployment sends. If you set `policy.statusCodes.miss` to a status under 400, the response has no body.
+
+`OPTIONS` on a route answers 204 and names the route's methods in the `Allow` header. An unsupported method answers 405 with the same header. The handler sends no CORS headers: add them in your app.
+
 `/:key` URL-decodes the segment. The default `keyFromPath` maps it to `{[adapter.keyFields[0]]: rawKey}` — pass a custom `keyFromPath` for composite keys. The `-by-names` route spellings and the `names` query param remain as legacy aliases of `-by-keys` / `keys`.
 
-**Unscoped-delete guard.** `DELETE /` with no scoping — no filter, no search, and an empty `exampleFromContext` — is rejected with `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Disable via `policy.confirmMassDelete: false`.
+**Unscoped-delete guard.** `DELETE /` with no scoping — no filter, no search, and an empty `exampleFromContext` — is rejected with `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Disable via `policy.confirmMassDelete: false`. An unscoped `PATCH /` is refused the same way, with `400 UnscopedMassPatch`, and no policy turns that off.
 
-**Scope of the mass routes.** A filter or a search on `DELETE /`, `PUT /-clone`, or `PUT /-move` limits the operation to the rows that `GET /` lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside `filterable` with `BadFilterField` or `BadFilterOp`, and a search that is blank or covers no searchable field with `400 BadSearch`.
+**Bulk patch.** `PATCH /` sends each matching row the update that `PATCH /:key` sends, `_delete` and `_arrayOps` included, so a counter stays atomic. A body that `PATCH /:key` refuses is refused before anything is read. `append`, `prepend`, and `add` aren't idempotent: if a run stops with a `cursor`, resume from it instead of starting again.
 
-**Resumable mass ops on the wire.** The mass routes (`DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`.
+**Scope of the mass routes.** A filter or a search on `PATCH /`, `DELETE /`, `PUT /-clone`, or `PUT /-move` limits the operation to the rows that `GET /` lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside `filterable` with `BadFilterField` or `BadFilterOp`, and a search that is blank or covers no searchable field with `400 BadSearch`.
+
+**Resumable mass ops on the wire.** The mass routes (`PATCH /`, `DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`.
+
+## Conditional requests
+
+With [`versionField`](Concepts#optimistic-concurrency--versionfield) declared, the version of an item is its `ETag`, and clients get optimistic concurrency from standard headers:
+
+| Request                                                          | Holds when                             | Otherwise                      |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------ |
+| `GET /:key` with `If-None-Match: "3"`                            | the item is at another version         | 304, with no body              |
+| `PUT`, `PATCH`, or `DELETE /:key` with `If-Match: "3"`           | the item exists and is at version 3    | 412, with `PreconditionFailed` |
+| `PUT`, `PATCH`, or `DELETE /:key` with `If-Match: *`             | the item exists                        | 412, with `PreconditionFailed` |
+| `PUT /:key` with `If-None-Match: *`, also with no `versionField` | no item has the key: the write creates | 412, with `PreconditionFailed` |
+
+```js
+const res = await fetch('/planets/Hoth');
+const planet = await res.json();
+
+const saved = await fetch('/planets/Hoth', {
+  method: 'PATCH',
+  headers: {'content-type': 'application/json', 'if-match': res.headers.get('etag')},
+  body: JSON.stringify({climate: 'frozen'})
+});
+if (saved.status === 412) {
+  // Someone changed or deleted the planet: read it again, reapply, and retry.
+}
+```
+
+- The tag is the version in quotes, so a client that has an item from a list can build the tag from its `versionField`.
+- A projection such as `?fields=climate` has the same tag as the whole item.
+- `If-Match` overrides the version in a `PUT` body, and it overrides `?force=true`. With `If-Match: *`, a `PUT` body still needs the current version.
+- `If-Match` takes one tag. A list, a weak tag (`W/"3"`), or a tag that this API didn't send gets a 412. A proxy that compresses responses can weaken the tag: if yours does, turn that off for these routes.
+- A successful write sends no new tag. Read the item again before the next conditional write.
+- A browser hides `ETag` from a cross-origin script unless your CORS setup lists it in `Access-Control-Expose-Headers`.
+- Without `versionField`, the handler ignores `If-Match`. A version conflict in a request with no precondition is still a 409.
 
 ## Query parameters
 
@@ -55,7 +95,7 @@ createServer(handler).listen(3000);
 - `?format=jsonl` — NDJSON list output on `GET /` (`json` is the default; anything else → `400 BadFormat`)
 - `?keys=A,B,C` — for the `/-by-keys` routes (`names` is the legacy alias)
 - `?max-items=N` / `?resume=<token>` — resumable mass ops on the mass routes
-- `?confirm=yes|true|1|on` — explicit opt-in for an unscoped `DELETE /`
+- `?confirm=yes|true|1|on` — explicit opt-in for an unscoped `PATCH /` or `DELETE /`
 - `?consistent=yes|true|1|on` — strong consistency
 - `?force=yes|true|1|on` — overwrite without existence check on `put` / `clone` / `move`
 
@@ -107,6 +147,7 @@ A request that the client got wrong is answered with a 4xx status and one of the
 | `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                             |
 | `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.                |
 | `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                                       |
+| `UnscopedMassPatch`           | 400    | `PATCH /` has no scope and no `?confirm=true`.                                        |
 | `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                          |
 | `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                                   |
 | `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                     |
@@ -116,6 +157,8 @@ A request that the client got wrong is answered with a 4xx status and one of the
 | `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.            |
 | `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`. |
 | `BadVersion`                  | 422    | The body's `versionField` isn't a number.                                             |
+
+Four more codes have statuses of their own: `NotFound` (404), `MethodNotAllowed` (405), `PreconditionFailed` (412), and `PayloadTooLarge` (413).
 
 To change the 422 statuses, set `policy.statusCodes.validation`.
 
