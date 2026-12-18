@@ -63,6 +63,8 @@ parsePatch({name: 'X', _delete: ['old'], _separator: '/'}, {metaPrefix: '_'});
 
 `metaPrefix` defaults to `'_'`. Recognized meta keys (after the prefix): `delete`, `separator`, `arrayOps`. Unknown meta keys are silently dropped.
 
+An entry of `delete` must be a non-empty string, and an entry of `arrayOps` must have the fields that its `op` needs. Otherwise `parsePatch` throws an error with `status: 400` and `code: 'BadPatch'`.
+
 ## Builders
 
 ### `buildEnvelope(result, options?)`
@@ -156,14 +158,14 @@ The shipped `defaultPolicy` (exported from `rest-core`) has every field populate
 
 ### `mapErrorStatus(err, statusCodes?)`
 
-Map an SDK error to an HTTP status. `statusCodes` is the mapping table — shape: `Record<string, number>` with one entry per error category the toolkit recognises. When omitted, the function uses `defaultPolicy.statusCodes`.
+Map an error to an HTTP status. `statusCodes` is the mapping table — shape: `Record<string, number>` with one entry per error category the toolkit recognises. When omitted, the function uses `defaultPolicy.statusCodes`.
 
 **Accepted `statusCodes` keys + the error names that route to each:**
 
-| Key           | Default | SDK / DynamoDB error names routed to this bucket                                                                                                          |
+| Key           | Default | Error names routed to this bucket                                                                                                                         |
 | ------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `consistency` | 409     | `ConditionalCheckFailedException`, `TransactionCanceledException`, `TransactionConflictException`                                                         |
-| `validation`  | 422     | `ValidationException`, `ValidationError`                                                                                                                  |
+| `validation`  | 422     | `ValidationException`, `ValidationError`, `BadFilterField`, `BadFilterOp`, `NoIndexForSortField`, `ConsistentReadOnGSIRejected`                           |
 | `throttle`    | 429     | `ProvisionedThroughputExceededException`, `RequestLimitExceeded`, `ItemCollectionSizeLimitExceededException`, `LimitExceededException`                    |
 | `transient`   | 503     | `InternalServerError`, `ServiceUnavailable`, **plus** any unknown error with `$metadata.httpStatusCode >= 500` (network hiccups, load balancer 5xx, etc.) |
 | `internal`    | 500     | Everything else — unknown non-5xx errors fall through here                                                                                                |

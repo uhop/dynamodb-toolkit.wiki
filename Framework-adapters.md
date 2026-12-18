@@ -45,7 +45,7 @@ Notes shared by all four adapters:
 - **Unscoped-delete guard**: `DELETE /` with no filter / search / example scope is `400 UnscopedMassDelete` unless `?confirm=true` (disable via `policy.confirmMassDelete: false`).
 - The mass routes accept `?max-items=N` / `?resume=<token>` and answer with the full mass-result body — optional keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty.
 - `GET /` also accepts `?cursor[=token]` (cursor paging — no offset/total/links; keep paging while `cursor` is present) and `?format=jsonl` (NDJSON, one item per line; the next-page token rides the `x-cursor` header in cursor mode).
-- Write routes (`POST /`, `PUT /:key`, `PATCH /:key`) reject non-object bodies with `400 BadBody`; malformed JSON is `400 BadJsonBody`; over-cap bodies are `413 PayloadTooLarge`.
+- Write routes (`POST /`, `PUT /:key`, `PATCH /:key`) reject non-object bodies with `400 BadBody`; malformed JSON is `400 BadJsonBody`; over-cap bodies are `413 PayloadTooLarge`. For the other codes, see [Error mapping](HTTP-handler#error-mapping).
 - Query parameters for list routes (paging, projection, filtering, sorting) are parsed by [REST core](REST-core) &mdash; see that page for the accepted grammar and DoS caps.
 
 # Shared options

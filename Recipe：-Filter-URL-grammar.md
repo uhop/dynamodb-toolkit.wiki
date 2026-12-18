@@ -108,7 +108,7 @@ Any `<op>-<field>` keys in the query string become clauses. Routes that accept f
 | `DELETE /?<op>-<field>=…`                                  | Filters the resumable delete. Maps to `deleteListByParams`.             |
 | `PUT /-clone?<op>-<field>=…` / `PUT /-move?<op>-<field>=…` | Filters the source selection for the resumable copy/rename.             |
 
-Unlisted fields throw `BadFilterField` → mapped to 422 by `policy.mapErrorStatus`. Unallowed ops on a listed field throw `BadFilterOp` → 422.
+Unlisted fields throw `BadFilterField` → mapped to 422 by `policy.mapErrorStatus`. Unallowed ops on a listed field throw `BadFilterOp` → 422. A value that doesn't fit the op or the field's type is `BadFilterValue` → 422.
 
 ## The auto-promotion rules
 

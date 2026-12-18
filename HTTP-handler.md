@@ -84,14 +84,37 @@ interface HandlerOptions {
 ```
 
 - `policy` — overrides the [REST core](REST-core) defaults (envelope keys, status codes, prefixes, paging defaults). See [REST core](REST-core) for the full shape.
-- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. Without an entry, `?sort=...` is ignored. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
+- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. A sort field with no entry is refused with `422 NoIndexForSortField`. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
 - `keyFromPath(rawKey, adapter)` — convert the URL `:key` segment into a key object. `rawKey` is the URL-decoded segment string; `adapter` gives access to `adapter.keyFields` so composite-key implementations know which fields to populate. Return a full key object — every entry in `adapter.keyFields` must be a property. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g. split `"tenant:user"` on `:`), or to coerce types (numeric partition keys, UUID validation).
 - `exampleFromContext(query, body)` — build the `example` argument passed to the Adapter's `prepareListInput(example, index)` hook. `query` is the parsed URL query object (`Record<string, string>`), `body` is the parsed request body (`unknown` — typically a JSON object). Return a partial item that the hook will use to seed a `KeyConditionExpression` (e.g. `{tenant: query.tenant}` for a per-tenant list). Default returns `{}` — useful when `prepareListInput` derives everything from `index` alone.
 - `maxBodyBytes` — maximum request-body size in bytes. Bodies exceeding this are rejected with HTTP **413 `PayloadTooLarge`**. Defaults to **1 MB** (`1048576`). Defends against memory-exhaustion DoS from unbounded streaming bodies. Raise for consumers that legitimately send larger payloads (bulk `/-load` routes are a common reason); lower for tighter REST endpoints.
 
 ## Error mapping
 
-Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Default response shape: `{code, message}`. See [REST core](REST-core) for the SDK error → HTTP status table.
+Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Default response shape: `{code, message}`. See [REST core](REST-core) for the error name → HTTP status table.
+
+A request that the client got wrong is answered with a 4xx status and one of these codes:
+
+| Code                          | Status | Cause                                                                         |
+| ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `BadBody`                     | 400    | The body of `POST /`, `PUT /:key`, or `PATCH /:key` isn't a JSON object.      |
+| `BadJsonBody`                 | 400    | The body isn't valid JSON.                                                    |
+| `BadLoadBody`                 | 400    | The body of `PUT /-load` isn't an array.                                      |
+| `BadPatch`                    | 400    | An entry of `_delete` isn't a path, or an entry of `_arrayOps` is incomplete. |
+| `BadKey`                      | 400    | The key in the path has a malformed percent-encoding.                         |
+| `BadFields`                   | 400    | `?fields=` has a wildcard other than `*keys`.                                 |
+| `BadCursor`                   | 400    | `?cursor=` or `?resume=` isn't a token from this API.                         |
+| `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                     |
+| `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.        |
+| `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                               |
+| `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                  |
+| `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                           |
+| `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.             |
+| `NoIndexForSortField`         | 422    | No index sorts by the field.                                                  |
+| `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.    |
+| `ReservedField`               | 422    | The body has a field that starts with `technicalPrefix`.                      |
+
+To change the 422 statuses, set `policy.statusCodes.validation`.
 
 If a handler throws an `Error` with a numeric `.status` between 400 and 599, that status is honored verbatim instead of being mapped (useful for the body parser's `400 BadJsonBody`, the `405 MethodNotAllowed` for unsupported routes, etc.).
 
