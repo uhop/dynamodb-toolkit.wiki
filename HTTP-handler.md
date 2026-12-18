@@ -49,7 +49,7 @@ createServer(handler).listen(3000);
 - `?fields=name,climate` — projection (passed to `addProjection`)
 - `?<op>-<field>=<value>` — structured filter clause. Op prefixes: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in`, `btw`, `beg`, `ct`, `ex`, `nx`. Multiple clauses AND together. Field + op must be in the adapter's `filterable` allowlist; unlisted rejections produce `BadFilterField` / `BadFilterOp`. Multi-value ops (`in`, `btw`) use first-character delimiter with `,` fallback: `?in-status=available,rented` or `?btw-year=|2020|2024`.
 - `?search=tooine` — free-form substring search over `searchable` mirror columns (case-insensitive).
-- `?sort=name` / `?sort=-name` — ascending / descending; resolved to a GSI via `sortableIndices`
+- `?sort=name` / `?sort=-name` — ascending / descending; resolved to an index by `sortableIndices`. The request must fix the partition key of the index, with an `eq` filter or in `prepareListInput`, because DynamoDB orders the rows of one partition.
 - `?offset=N&limit=N` — offset pagination
 - `?cursor[=token]` — cursor pagination on `GET /`: constant cost per page, no `total`, no links; keep paging while the response carries `cursor`. Malformed tokens → `400 BadCursor`
 - `?format=jsonl` — NDJSON list output on `GET /` (`json` is the default; anything else → `400 BadFormat`)
@@ -84,7 +84,7 @@ interface HandlerOptions {
 ```
 
 - `policy` — overrides the [REST core](REST-core) defaults (envelope keys, status codes, prefixes, paging defaults). See [REST core](REST-core) for the full shape.
-- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. By default, the map has the sort key of every index declared in `indices`. A sort field with no entry is refused with `422 NoIndexForSortField`. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
+- `sortableIndices` — `{<sort field name>: <GSI index name>}`. Resolves `?sort=name` to `{index: '-t-name-index', descending: false}`. By default, a client can sort by the sort key of every index declared in `indices`, and when several sort by the field, the request takes the one whose partition key an `eq` filter fixes. A sort field with no entry is refused with `422 NoIndexForSortField`. (`'-t-name-index'` here is author convention for the indexed GSI name; the toolkit only uses the name as a literal.)
 - `keyFromPath(rawKey, adapter)` — convert the URL `:key` segment into a key object. `rawKey` is the URL-decoded segment string; `adapter` gives access to `adapter.keyFields` so composite-key implementations know which fields to populate. Return a full key object — every entry in `adapter.keyFields` must be a property. Default: `(raw, adapter) => ({[adapter.keyFields[0]]: raw})`. Override for composite keys (e.g. split `"tenant:user"` on `:`), or to coerce types (numeric partition keys, UUID validation).
 - `exampleFromContext(query, body)` — build the `example` argument passed to the Adapter's `prepareListInput(example, index)` hook. `query` is the parsed URL query object (`Record<string, string>`), `body` is the parsed request body (`unknown` — typically a JSON object). Return a partial item that the hook will use to seed a `KeyConditionExpression` (e.g. `{tenant: query.tenant}` for a per-tenant list). Default returns `{}` — useful when `prepareListInput` derives everything from `index` alone.
 - `maxBodyBytes` — maximum request-body size in bytes. Bodies exceeding this are rejected with HTTP **413 `PayloadTooLarge`**. Defaults to **1 MB** (`1048576`). Defends against memory-exhaustion DoS from unbounded streaming bodies. Raise for consumers that legitimately send larger payloads (bulk `/-load` routes are a common reason); lower for tighter REST endpoints.
@@ -112,6 +112,7 @@ A request that the client got wrong is answered with a 4xx status and one of the
 | `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                     |
 | `BadFilterCombination`        | 422    | A Query can't take the filters on a key attribute, such as `gt` with `lt`.            |
 | `NoIndexForSortField`         | 422    | No index sorts by the field.                                                          |
+| `SortWithoutPartitionKey`     | 422    | `?sort=` is used, and nothing fixes the partition key of its index.                   |
 | `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.            |
 | `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`. |
 | `BadVersion`                  | 422    | The body's `versionField` isn't a number.                                             |

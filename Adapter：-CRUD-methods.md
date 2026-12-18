@@ -76,7 +76,7 @@ interface ListOptions {
   limit?: number;
   cursor?: string;                        // getPage* only — opaque token from the prior page
   descending?: boolean;
-  sort?: string;                          // signed field → auto-picked index
+  sort?: string;                          // field → auto-picked index; needs its partition key fixed
   consistent?: boolean;
   fields?: string | string[];
   search?: string;                        // free-form text search over `searchable` mirrors
