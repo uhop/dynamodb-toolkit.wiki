@@ -165,13 +165,16 @@ The built-in prepare step writes mirrors for any searchable field **present in t
 
 - `put(item)` / `post(item)` — all mirrors for all present searchable fields are refreshed.
 - `patch(key, {name: 'New'}, …)` — `-search-name` is refreshed from the patch. Other mirrors are untouched because the other fields aren't in the patch payload.
-- `patch(key, {description: null}, …)` — sets `description` to `null` and leaves `-search-description` as it was, so the old text still matches a search. Removing the field with the `delete` option, `patch(key, {}, {delete: ['description']})`, leaves the mirror too.
+- `patch(key, {description: null}, …)` — sets `description` to `null` and removes `-search-description`.
+- `patch(key, {}, {delete: ['description']})` — removes `description` and `-search-description`.
 
-The toolkit never clears or removes a mirror for you. That is the one sharp edge. Practical rules:
+You can still name the mirror beside its field, as in `delete: ['description', '-search-description']`. With `technicalPrefix` declared, a patch that names a mirror without removing its field is refused with `code: 'ReservedField'`.
 
-- If your schema never deletes searchable fields (most don't), the default behaviour is correct.
-- If you delete a canonical field, delete its mirror in the same patch: `patch(key, {}, {delete: ['description', '-search-description']})`.
-- If you set a canonical field to `null`, delete only its mirror: `patch(key, {description: null}, {delete: ['-search-description']})`.
+The toolkit leaves the mirror to you in these cases:
+
+- A `patch` with `arrayOps` on a searchable field changes the field and keeps the old mirror, because the new value isn't known without a read. To refresh the mirror, use `edit`.
+- A `raw()` patch writes and removes only what you name.
+- A patch that touches a searchable field can't use a `separator` that occurs in `searchablePrefix`, such as `'-'` with the default prefix.
 - If you rename a canonical field (`description` → `summary`), also rewrite the mirror field set and run a one-time backfill via `editListByParams`.
 
 ## Cost model
