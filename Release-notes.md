@@ -100,7 +100,7 @@ Performance fix on the filter compiler plus a substantial documentation refresh.
 
 ## 3.7.0 — 2026-04-23
 
-Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) for the full decision log.
+Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs/car-rental-feedback.md) for the full decision log.
 
 ### Breaking changes
 
@@ -122,7 +122,7 @@ Design round driven by the post-3.6.1 ergonomics review on the car-rental exampl
 - **`filterable` accepts `{ops, type?}` shape.** E.g. `filterable: {year: {ops: ['eq', 'ge', 'le'], type: 'number'}}`. Lets non-keyField fields declare their coercion type explicitly; the old `[ops]` array shape still works.
 - **`stampCreatedAtISO()` / `stampCreatedAtEpoch()`** — canned `prepare` hook builders exported from the root. Replace the 4-line boilerplate every `asOf`-using adapter was copying. Generic in `TItem`, so they flow through typed Adapter hooks.
 - **Shorthand for declaration knobs.** String forms for `structuralKey: '_sk'`, `typeDiscriminator: 'kind'`, and index `pk` / `sk` (`pk: 'status'` ≡ `pk: {name: 'status', type: 'string'}`). Matches the `keyFields` string shorthand. Full descriptor form still accepted.
-- **Additive-presence API principles** pinned across the round — see [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/car-rental-feedback.md) §Design principles. "Split methods when complex interactions are unavoidable" is the corollary behind the `planTable` / `ensureTable` split.
+- **Additive-presence API principles** pinned across the round — see [`dev-docs/car-rental-feedback.md`](https://github.com/uhop/dynamodb-toolkit/blob/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs/car-rental-feedback.md) §Design principles. "Split methods when complex interactions are unavoidable" is the corollary behind the `planTable` / `ensureTable` split.
 
 ### Example refresh
 
@@ -145,7 +145,7 @@ Bug fixes surfaced by the post-implementation ergonomics review against a realis
 
 ### Additions
 
-- **`examples/car-rental/`** — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, `buildKey`, `f-` filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, `typeOf` dispatch for multi-type-same-tier, `ensureTable` / `verifyTable`, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the [Ergonomics review note](https://github.com/uhop/dynamodb-toolkit/blob/master/dev-docs/ergonomics-review-3.6.0.md).
+- **`examples/car-rental/`** — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, `buildKey`, `f-` filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, `typeOf` dispatch for multi-type-same-tier, `ensureTable` / `verifyTable`, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the [Ergonomics review note](https://github.com/uhop/dynamodb-toolkit/blob/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs/ergonomics-review-3.6.0.md).
 
 ### Tests
 

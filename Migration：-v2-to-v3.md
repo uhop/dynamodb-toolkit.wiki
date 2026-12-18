@@ -154,4 +154,4 @@ v3 ships hand-written `.d.ts` sidecars for every module (no TypeScript build ste
 
 - [SDK v2 to v3 cheat sheet](SDK-v2-to-v3-cheat-sheet) for AWS-level changes.
 - [Adapter: Constructor options](Adapter：-Constructor-options) for the v3 constructor surface.
-- `dev-docs/v3-design.md` in the repo for the full rationale.
+- [The v3 design document](https://github.com/uhop/dynamodb-toolkit/blob/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs/v3-design.md) for the full rationale.

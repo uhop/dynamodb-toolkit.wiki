@@ -3308,7 +3308,7 @@
       "title": "Migration: v2 → v3",
       "heading": "Where to read more",
       "anchor": "where-to-read-more",
-      "text": "SDK v2 to v3 cheat sheet for AWS-level changes. Adapter: Constructor options for the v3 constructor surface. dev-docs/v3-design.md in the repo for the full rationale."
+      "text": "SDK v2 to v3 cheat sheet for AWS-level changes. Adapter: Constructor options for the v3 constructor surface. The v3 design document for the full rationale."
     },
     {
       "id": 413,
@@ -4612,7 +4612,7 @@
       "title": "Recipe: Provisioning workflow",
       "heading": "Related",
       "anchor": "related",
-      "text": "Adapter: Constructor options — declaration fields the provisioner consumes (keyFields, structuralKey, indices, billingMode, descriptorKey, provisionedThroughput, streamSpecification). Concepts → Descriptor record — concept-level overview of the reserved row. Recipe: Keys-only GSI with runtime projection — index-design patterns the provisioner declares. dev-docs/car-rental-feedback.md in-repo — the feature-level design notes for planTable / ensureTable / verifyTable."
+      "text": "Adapter: Constructor options — declaration fields the provisioner consumes (keyFields, structuralKey, indices, billingMode, descriptorKey, provisionedThroughput, streamSpecification). Concepts → Descriptor record — concept-level overview of the reserved row. Recipe: Keys-only GSI with runtime projection — index-design patterns the provisioner declares. The 3.7.0 design round — the feature-level design notes for planTable / ensureTable / verifyTable."
     },
     {
       "id": 576,

@@ -332,4 +332,4 @@ await writeDescriptor(adapter);   // overwrites the row; idempotent
 - [Adapter: Constructor options](Adapter：-Constructor-options) — declaration fields the provisioner consumes (`keyFields`, `structuralKey`, `indices`, `billingMode`, `descriptorKey`, `provisionedThroughput`, `streamSpecification`).
 - [Concepts → Descriptor record](Concepts#descriptor-record--descriptorkey) — concept-level overview of the reserved row.
 - [Recipe: Keys-only GSI with runtime projection](Recipe：-Keys-only-GSI-with-runtime-projection) — index-design patterns the provisioner declares.
-- `dev-docs/car-rental-feedback.md` in-repo — the feature-level design notes for `planTable` / `ensureTable` / `verifyTable`.
+- [The 3.7.0 design round](https://github.com/uhop/dynamodb-toolkit/blob/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs/car-rental-feedback.md) — the feature-level design notes for `planTable` / `ensureTable` / `verifyTable`.
