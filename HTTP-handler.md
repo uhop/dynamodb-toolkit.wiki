@@ -40,6 +40,8 @@ createServer(handler).listen(3000);
 
 **Unscoped-delete guard.** `DELETE /` with no scoping — no filter, no search, and an empty `exampleFromContext` — is rejected with `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Disable via `policy.confirmMassDelete: false`.
 
+**Scope of the mass routes.** A filter or a search on `DELETE /`, `PUT /-clone`, or `PUT /-move` limits the operation to the rows that `GET /` lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside `filterable` with `BadFilterField` or `BadFilterOp`, and a search that is blank or covers no searchable field with `400 BadSearch`.
+
 **Resumable mass ops on the wire.** The mass routes (`DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`.
 
 ## Query parameters

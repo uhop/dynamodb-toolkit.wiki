@@ -21,6 +21,8 @@ interface MassOptions {
 }
 ```
 
+The `*ListByParams` methods also take `filter`, `search`, `fields`, and `caseSensitive`, which limit the operation to the items that `getListByParams` lists with the same options. Here `fields` only narrows `search` to those fields. A `search` that covers no searchable field throws an error with `status: 400` and `code: 'BadSearch'`, because the operation would otherwise run on every item.
+
 ### `mapFn` defaults to identity
 
 `cloneByKeys`, `cloneListByParams`, `moveByKeys`, `moveListByParams` all accept an optional `mapFn`. **When omitted, the item is copied/moved as-is** (the default is the identity function, `x => x`). Without a `mapFn`, clone-to-same-key throws `ConditionalCheckFailedException` (the Adapter's default write path adds an existence condition); the common case is to supply a `mapFn` that rewrites the key or some attribute so the destination is distinct. See [Adapter: CRUD methods](Adapter：-CRUD-methods) `clone` / `move` for the single-item version of the same pattern.

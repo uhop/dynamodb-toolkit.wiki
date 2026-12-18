@@ -95,6 +95,8 @@ await planets.deleteListByParams(
 );
 ```
 
+A mass operation refuses a search that covers no searchable field (`code: 'BadSearch'`), because it would otherwise run on every item.
+
 The `options.fields` projection is honored — the returned items contain only the projected fields, stripped of mirrors. The mirror is never user-visible.
 
 ## Restricting which mirrors are searched
