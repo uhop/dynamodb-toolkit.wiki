@@ -174,6 +174,8 @@ patch(
 
 Builds an `UpdateExpression`. Key fields are stripped from `patch` automatically. `options.delete` lists paths to `REMOVE`. `options.arrayOps` adds atomic array operations — see [Expressions: Update builder](Expressions：-Update-builder).
 
+With `technicalPrefix` declared, a path in `options.delete` or `options.arrayOps` that starts with the prefix throws an error with `code: 'ReservedField'`, because the Adapter manages that field. To change such a field yourself, pass the patch as [`raw()`](Adapter：-Raw-marker).
+
 ```js
 await adapter.patch(
   {name: 'Hoth'},

@@ -95,24 +95,25 @@ Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Def
 
 A request that the client got wrong is answered with a 4xx status and one of these codes:
 
-| Code                          | Status | Cause                                                                         |
-| ----------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `BadBody`                     | 400    | The body of `POST /`, `PUT /:key`, or `PATCH /:key` isn't a JSON object.      |
-| `BadJsonBody`                 | 400    | The body isn't valid JSON.                                                    |
-| `BadLoadBody`                 | 400    | The body of `PUT /-load` isn't an array.                                      |
-| `BadPatch`                    | 400    | An entry of `_delete` isn't a path, or an entry of `_arrayOps` is incomplete. |
-| `BadKey`                      | 400    | The key in the path has a malformed percent-encoding.                         |
-| `BadFields`                   | 400    | `?fields=` has a wildcard other than `*keys`.                                 |
-| `BadCursor`                   | 400    | `?cursor=` or `?resume=` isn't a token from this API.                         |
-| `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                     |
-| `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.        |
-| `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                               |
-| `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                  |
-| `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                           |
-| `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.             |
-| `NoIndexForSortField`         | 422    | No index sorts by the field.                                                  |
-| `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.    |
-| `ReservedField`               | 422    | The body has a field that starts with `technicalPrefix`.                      |
+| Code                          | Status | Cause                                                                                 |
+| ----------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `BadBody`                     | 400    | The body of `POST /`, `PUT /:key`, or `PATCH /:key` isn't a JSON object.              |
+| `BadJsonBody`                 | 400    | The body isn't valid JSON.                                                            |
+| `BadLoadBody`                 | 400    | The body of `PUT /-load` isn't an array.                                              |
+| `BadPatch`                    | 400    | An entry of `_delete` isn't a path, or an entry of `_arrayOps` is incomplete.         |
+| `BadKey`                      | 400    | The key in the path has a malformed percent-encoding.                                 |
+| `BadFields`                   | 400    | `?fields=` has a wildcard other than `*keys`.                                         |
+| `BadCursor`                   | 400    | `?cursor=` or `?resume=` isn't a token from this API.                                 |
+| `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                             |
+| `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.                |
+| `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                                       |
+| `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                          |
+| `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                                   |
+| `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                     |
+| `NoIndexForSortField`         | 422    | No index sorts by the field.                                                          |
+| `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.            |
+| `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`. |
+| `BadVersion`                  | 422    | The body's `versionField` isn't a number.                                             |
 
 To change the 422 statuses, set `policy.statusCodes.validation`.
 
