@@ -110,6 +110,7 @@ A request that the client got wrong is answered with a 4xx status and one of the
 | `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                          |
 | `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                                   |
 | `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                     |
+| `BadFilterCombination`        | 422    | A Query can't take the filters on a key attribute, such as `gt` with `lt`.            |
 | `NoIndexForSortField`         | 422    | No index sorts by the field.                                                          |
 | `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.            |
 | `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`. |

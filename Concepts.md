@@ -159,7 +159,7 @@ new Adapter({
 });
 ```
 
-Ops: `eq ne lt le gt ge in btw beg ct ex nx` (the last two take no value). Multi-value ops (`in`, `btw`) use **first-character delimiter** on the value: `?in-status=,active,pending` splits on the leading `,`; `?btw-year=-2020-2024` splits on `-`. Clauses that match a declared pk / sk auto-promote to `KeyConditionExpression`; the rest land in `FilterExpression`. Unlisted fields throw `BadFilterField`; unallowed ops throw `BadFilterOp`.
+Ops: `eq ne lt le gt ge in btw beg ct ex nx` (the last two take no value). Multi-value ops (`in`, `btw`) use **first-character delimiter** on the value: `?in-status=,active,pending` splits on the leading `,`; `?btw-year=-2020-2024` splits on `-`. With an `eq` on the partition key, the clauses on a declared pk / sk auto-promote to `KeyConditionExpression`; the rest land in `FilterExpression`. Unlisted fields throw `BadFilterField`; unallowed ops throw `BadFilterOp`.
 
 Types: inferred from `keyFields` / `indices` when the field is a key, overridden by the `{ops, type}` shape for plain data fields. Value coercion happens before the expression is built.
 

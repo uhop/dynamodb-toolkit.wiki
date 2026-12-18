@@ -313,6 +313,6 @@ With `typeField` also declared, the built-in `prepare` step stamps this label on
 applyFilter(params: object, clauses: FilterClause[]): object;
 ```
 
-Compiles parsed `?<op>-<field>=<value>` clauses (from the REST layer's `parseFilter`) into FilterExpression / KeyConditionExpression on `params`. Validates against the adapter's `filterable` allowlist; coerces values to the declared type; auto-promotes index-compatible clauses into KeyConditionExpression when the target (base table or `params.IndexName`) has matching pk/sk.
+Compiles parsed `?<op>-<field>=<value>` clauses (from the REST layer's `parseFilter`) into FilterExpression / KeyConditionExpression on `params`. Validates against the adapter's `filterable` allowlist; coerces values to the declared type; auto-promotes the clauses on the pk/sk of the target (base table or `params.IndexName`) into KeyConditionExpression when the request is a Query. For the rules, see [The auto-promotion rules](Recipe：-Filter-URL-grammar#the-auto-promotion-rules).
 
-Throws `BadFilterField` / `BadFilterOp` when a clause names an unlisted field or uses an unallowed op. Typically called internally by `getListByParams` (via `options.filter`); call it directly only when building custom list paths outside the adapter's standard list flow.
+Throws `BadFilterField` / `BadFilterOp` when a clause names an unlisted field or uses an unallowed op, and an error with `code: 'BadFilterCombination'` when a Query can't take the clauses on a key attribute. Typically called internally by `getListByParams` (via `options.filter`); call it directly only when building custom list paths outside the adapter's standard list flow.

@@ -198,7 +198,7 @@ Rule of thumb: every KB of searchable mirror is a KB that Scans read from disk. 
 
 For prefix match on a specific field, `?beg-name=Tat` (from the [filter URL grammar](Recipe：-Filter-URL-grammar)) is cheaper than `?search=Tat`:
 
-- `?beg-name=Tat` generates `begins_with(#f, :v)` in the FilterExpression (one clause, not OR'd). If `name` is an indexed sort key, it auto-promotes to `KeyConditionExpression` — billed by matched bytes, not scanned bytes.
+- `?beg-name=Tat` generates `begins_with(#f, :v)` in the FilterExpression (one clause, not OR'd). If `name` is an indexed sort key and an `eq` filter fixes the partition key, it auto-promotes to `KeyConditionExpression` — billed by matched bytes, not scanned bytes.
 - `?search=tat` generates `contains` across every declared searchable mirror, always FE.
 
 Use `?search=` when the caller genuinely doesn't know which field contains the term. Use `?beg-` / `?ct-` when they do.

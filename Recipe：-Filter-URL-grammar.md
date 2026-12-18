@@ -112,14 +112,16 @@ Unlisted fields throw `BadFilterField` → mapped to 422 by `policy.mapErrorStat
 
 ## The auto-promotion rules
 
-`applyFilter` walks each clause in URL order and decides "KCE or FE" per rule:
+`applyFilter` first decides whether the request is a Query or a Scan, and then places each clause:
 
-1. **Target index.** If `params.IndexName` is set (via `?sort=<field>` resolved against a declared index, or explicit Query-shape params), the target is that index's pk/sk. Otherwise: base table → `keyFields[0].name` is pk, `structuralKey.name` is sk.
-2. **PK match.** A clause `{field: <pk>, op: 'eq'}` promotes to the KCE. First such clause wins; a second `eq-pk=…` falls through to FE (DDB only accepts one pk equality).
-3. **SK match.** A clause `{field: <sk>, op: <eq|beg|btw|lt|le|gt|ge>}` promotes. First such clause wins; a second falls through to FE.
-4. **Everything else** — non-eq ops on the pk, `ne` / `ct` / `in` / `ex` / `nx` on anything, comparators on non-key attributes — lands in FE.
+1. **Target index.** If `params.IndexName` is set (by `?sort=<field>` resolved against a declared index, or by explicit Query-shape params), the target is that index's pk/sk. Otherwise, it is the base table: `keyFields[0].name` is pk, and `structuralKey.name` is sk.
+2. **Query or Scan.** The request is a Query when a clause is an `eq` on the pk, or when `params` already has a `KeyConditionExpression`. Otherwise it is a Scan, and every clause goes to the FE, key attributes included.
+3. **Key attributes in a Query.** DynamoDB takes one condition on each key attribute, and no filter on it. The `eq` on the pk goes to the KCE, with one `eq`, `beg`, `btw`, `lt`, `le`, `gt`, or `ge` on the sk. A `ge` and a `le` on the sk become one `BETWEEN`. Any other combination, such as `gt` with `lt`, or an `ne` on the sk, is refused with `422 BadFilterCombination`.
+4. **Everything else** goes to the FE.
 
-The promotion is **silent**. You can't tell from the wire whether a filter hit the KCE fast path or the FE slow path — only the billed RCUs do. This is a known rough edge (surfacing "KCE slot occupied, fell through to FE" as a result hint is a queued follow-up); for now, if your access pattern cares about the cost, verify with a tool like `returnConsumedCapacity`.
+Declare the index in `indices`. The toolkit doesn't know the key of an undeclared index, so a filter on a key attribute goes to the FE, and DynamoDB refuses the Query.
+
+The promotion is **silent** on the wire: only the billed RCUs tell whether a filter hit the KCE fast path or the FE slow path. In code, `params.filterFallbacks` lists the sort-key clauses that filter a Scan because nothing fixes the pk. To see the cost, set `ReturnConsumedCapacity`.
 
 ## Worked examples
 
@@ -240,6 +242,7 @@ The practical rule: **if your filter has an equality on the pk (or the first pk 
 - **Filter returns zero rows when you expect hits:** check `filterable[field].type`. If you stored `N: 2024` and filtered with default `string` coercion, the bytes don't match.
 - **`BadFilterField` in 422:** field not in `filterable`. Add it or check for a typo.
 - **`BadFilterOp` in 422:** op not allowlisted for that field. Extend `filterable[field]` or pick a different op.
+- **`BadFilterCombination` in 422:** a Query can't take these clauses on a key attribute. For a range on the sk, use `ge` with `le`, or `btw`.
 - **Filter seems slow:** print `returnConsumedCapacity: 'INDEXES'` on the Query params. If scanned bytes >> matched bytes, you're on the FE slow path — verify the KCE auto-promotion assumption for your index.
 - **`in-` / `btw-` value parses weird:** remember the first-character delimiter rule. `?in-tag=a,b,c` parses as one value `'a,b,c'` if you forget the leading delimiter.
 
