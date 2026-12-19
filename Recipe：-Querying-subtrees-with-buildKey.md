@@ -69,7 +69,7 @@ KeyConditionExpression: #pk = :pk AND begins_with(#sk, :sk)
 
 Use this to read a subtree without its root. A `begins_with` prefix can't stop at one tier, so for a drill-down view that lists only the next tier (the facilities under TX, without their vehicles), see [List records of a single tier within a partition](Recipe：-List-records-of-a-tier-within-a-partition).
 
-**Sugar: `getListUnder(partialKey, options)`.** Equivalent to `getListByParams(buildKey(partialKey), options)`. Saves one line for the common case:
+**Sugar: `getListUnder(partialKey, options)`.** Equivalent to `getListByParams(buildKey(partialKey), options)`. Saves one line for the common case, and takes the same options, such as `descending: true`:
 
 ```js
 const vehicles = await rentals.getListUnder(

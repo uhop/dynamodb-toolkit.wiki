@@ -65,18 +65,20 @@ Delegates list-input construction to the `prepareListInput(example, index)` hook
 ### `getListByParams(params, options?)`
 
 ```ts
-getListByParams(params: object, options?: ListOptions): Promise<PaginatedResult<TItem>>;
+getListByParams(params: object, options?: ListByParamsOptions): Promise<PaginatedResult<TItem>>;
 ```
 
-`params` is the prepared input (`KeyConditionExpression`, `IndexName`, etc.). `options` drives offset/limit/fields/filter/search/asOf/needTotal/reviveItems/ignoreIndirection/includeDescriptor.
+`params` is the prepared input (`KeyConditionExpression`, `IndexName`, etc.). `ListByParamsOptions` is `ListOptions` without `sort` and `useIndex`. The key condition in `params` names the keys of one index, so the index is chosen there: to read by another one, set `params.IndexName` with a condition on its keys.
 
 ```ts
 interface ListOptions {
   offset?: number;                        // offset paging only — ignored by getPage*
   limit?: number;
   cursor?: string;                        // getPage* only — opaque token from the prior page
-  descending?: boolean;
+  descending?: boolean;                   // last item first; a Scan has no order to reverse
+  keysOnly?: boolean;                     // project the `keyFields` alone; wins over `fields`
   sort?: string;                          // field → auto-picked index; needs its partition key fixed
+  useIndex?: string;                      // the index by name, with no order; both only where the Adapter builds the query
   consistent?: boolean;
   fields?: string | string[];
   search?: string;                        // free-form text search over `searchable` mirrors
@@ -100,7 +102,7 @@ Returns `{data: TItem[], offset, limit, total?}`. With `{needTotal: false}`, `to
 ### `getListUnder(partialKey, options?)`
 
 ```ts
-getListUnder(partialKey: Partial<TItem>, options?: ListOptions): Promise<PaginatedResult<TItem>>;
+getListUnder(partialKey: Partial<TItem>, options?: ListByParamsOptions): Promise<PaginatedResult<TItem>>;
 ```
 
 Shorthand for `getListByParams(buildKey(partialKey), options)` — the common "list descendants under a key" pattern. Equivalent to `buildKey`'s default: every descendant, the row at `partialKey` excluded. For `{self: true}` / `{partial}` shapes, compose `buildKey` + `getListByParams` directly.
@@ -113,7 +115,7 @@ const txVehicles = await adapter.getListUnder({state: 'TX'}, {limit: 50});
 
 ```ts
 getPage(options?: ListOptions, example?: Partial<TItem>, index?: string): Promise<CursorPage<TItem>>;
-getPageByParams(params: object, options?: ListOptions): Promise<CursorPage<TItem>>;
+getPageByParams(params: object, options?: ListByParamsOptions): Promise<CursorPage<TItem>>;
 ```
 
 Cursor-paged siblings of `getList` / `getListByParams` — DynamoDB's native `LastEvaluatedKey` paging. Constant cost per page regardless of depth (offset paging walks COUNT pages toward the offset) and never computes a `total`. Returns `{data, limit, cursor?}`; pass the opaque `cursor` back via `options.cursor` for the next page. With a filter, a page may come back short (even empty) and still carry a cursor — keep paging while `cursor` is present. Shares the whole list pipeline (filter / search / asOf / descriptor hiding / indirect second hop / revive).
@@ -129,8 +131,8 @@ while (page.cursor) {
 
 ```ts
 iterateList(options?: IterateOptions, example?: Partial<TItem>, index?: string): AsyncGenerator<TItem>;
-iterateListUnder(partialKey: Partial<TItem>, options?: IterateOptions): AsyncGenerator<TItem>;
-iterateListByParams(params: object, options?: IterateOptions): AsyncGenerator<TItem>;
+iterateListUnder(partialKey: Partial<TItem>, options?: IterateByParamsOptions): AsyncGenerator<TItem>;
+iterateListByParams(params: object, options?: IterateByParamsOptions): AsyncGenerator<TItem>;
 ```
 
 Async generators of every item of a list, one at a time. They match `getList`, `getListUnder`, and `getListByParams`, and run the same pipeline, revive included. DynamoDB's pages are read as the loop consumes them, so memory holds one page, and leaving the loop early stops the reads.
@@ -141,7 +143,7 @@ for await (const vehicle of adapter.iterateListUnder({state: 'TX'})) {
 }
 ```
 
-`IterateOptions` is `ListOptions` without `offset`, `limit`, `cursor`, and `needTotal`. To make DynamoDB's pages smaller, set `params.Limit`: it sizes each page and doesn't cap the items. Rows behind an [indirect index](Adapter：-Indirect-indices) are read 100 at a time. An error in the options is thrown by the first read, not by the call.
+`IterateOptions` is `ListOptions` without `offset`, `limit`, `cursor`, and `needTotal`, and `IterateByParamsOptions` leaves out `sort` and `useIndex` too. To make DynamoDB's pages smaller, set `params.Limit`: it sizes each page and doesn't cap the items. Rows behind an [indirect index](Adapter：-Indirect-indices) are read 100 at a time. An error in the options is thrown by the first read, not by the call.
 
 ### `buildKey(values, options?, params?)` — compose a KeyConditionExpression
 
@@ -167,7 +169,7 @@ Single-field `keyFields` (no structural key) emits pk equality; `{self}` / `{par
 ### `post(item, options?)` — create-only
 
 ```ts
-post(item: TItem | Raw<TItem>, options?: {returnFailedItem?: boolean}): Promise<unknown>;
+post(item: TItem | Raw<TItem>, options?: {params?: object; returnFailedItem?: boolean}): Promise<unknown>;
 ```
 
 Adds an `attribute_not_exists(<partition_key>)` condition. Throws `ConditionalCheckFailedException` if the key already exists.
@@ -259,7 +261,7 @@ move(key, mapFn?, options?): Promise<TItem | undefined>;
 - Rewrite the key (e.g. `item => ({...item, name: item.name + '-copy'})`).
 - Pass `{force: true}` if you actually want to overwrite the destination.
 
-Returns the cloned/moved item (post-`mapFn`), or `undefined` when the source is missing.
+Returns the cloned/moved item (post-`mapFn`), or `undefined` when the source is missing. In `clone`, `params` merge into the read and the write, and a `ConditionExpression` guards the destination.
 
 ```js
 // Rename + duplicate:
