@@ -324,7 +324,7 @@
       "title": "Adapter: Constructor options",
       "heading": "Concurrency and scope-freeze (opt-in, require technicalPrefix)",
       "anchor": "concurrency-and-scope-freeze-opt-in-require-technicalprefix",
-      "text": "Field Type Notes ---------------- -------- --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- versionField string Numeric optimistic-concurrency attribute. post initialises to 1 with attributenotexists( ); put conditions on attributenotexists( ) OR = :observed, {force: true} bypasses; patch(key, partial, {expectedVersion}) conditions when supplied; mass-op editListByParams, rename, moveAllUnder[By], moveByKeys, and moveListByParams (item by item when declared) route version mismatches to conflicts: [{key, reason: 'VersionConflict'}] when declared (a move removes its copy first); move conditions its transaction's source delete. createdAtField string Scope-freeze field for mass ops. {asOf: Date \\ string \\ number} AND-merges <= :asOf into the FilterExpression; without declaration, asOf throws CreatedAtFieldNotDeclared. No auto-write — user's prepare hook owns the format (see the canned stampCreatedAtISO / stampCreatedAtEpoch builders)."
+      "text": "Field Type Notes ---------------- -------- ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ versionField string Numeric optimistic-concurrency attribute. post initialises to 1 with attributenotexists( ); put conditions on attributenotexists( ) OR = :observed, {force: true} bypasses; patch(key, partial, {expectedVersion}) conditions when supplied; mass-op editListByParams, patchListByParams, rename, moveAllUnder[By], moveByKeys, and moveListByParams (item by item when declared) route version mismatches to conflicts: [{key, reason: 'VersionConflict'}] when declared (a move removes its copy first); move conditions its transaction's source delete. createdAtField string Scope-freeze field for mass ops. {asOf: Date \\ string \\ number} AND-merges <= :asOf into the FilterExpression; without declaration, asOf throws CreatedAtFieldNotDeclared. No auto-write — user's prepare hook owns the format (see the canned stampCreatedAtISO / stampCreatedAtEpoch builders)."
     },
     {
       "id": 40,
@@ -580,7 +580,7 @@
       "title": "Adapter: Indirect indices",
       "heading": "Skipping the indirection",
       "anchor": "skipping-the-indirection",
-      "text": "Pass {ignoreIndirection: true} to read the GSI projection as-is, skipping the second hop: const partial = await adapter.getListByParams( { IndexName: 'climate-index', KeyConditionExpression: '#c = :c', ExpressionAttributeNames: {'#c': 'climate'}, ExpressionAttributeValues: {':c': 'frozen'} }, {ignoreIndirection: true} ); // → {data: [{name: 'Hoth', climate: 'frozen'}, ...]} (just the keys the GSI stored) This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, \"give me the keys so I can delete them\", cardinality counts where you'd also pass {needTotal: false, fields: keyFields}. The ignoreIndirection option is available on every read method that honors indirect indices: getList, getListByParams, getPage, getPageByParams, and getByIndex."
+      "text": "Pass {ignoreIndirection: true} to read the GSI projection as-is, skipping the second hop: const partial = await adapter.getListByParams( { IndexName: 'climate-index', KeyConditionExpression: '#c = :c', ExpressionAttributeNames: {'#c': 'climate'}, ExpressionAttributeValues: {':c': 'frozen'} }, {ignoreIndirection: true} ); // → {data: [{name: 'Hoth', climate: 'frozen'}, ...]} (just the keys the GSI stored) This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, \"give me the keys so I can delete them\", cardinality counts where you'd also pass {needTotal: false, fields: keyFields}. The ignoreIndirection option is available on every read method that honors indirect indices: getList, getListUnder, getListByParams, getPage, getPageByParams, the iterateList generators, and getByIndex."
     },
     {
       "id": 72,
@@ -588,7 +588,7 @@
       "title": "Adapter: Indirect indices",
       "heading": "Mass writes through an index",
       "anchor": "mass-writes-through-an-index",
-      "text": "cloneListByParams, moveListByParams, and editListByParams need whole items. Through a declared index that doesn't project every attribute, they read the keys from the index and the items from the base table, with one BatchGetItem call for each 100 entries. This applies to a 'keys-only' projection and to a list of attributes, with or without indirect: true. An entry whose item is gone from the base table is skipped. deleteListByParams uses only the keys, so it makes no second read. Declare every partial index that you pass to these methods in indices. The Adapter can't tell that an undeclared index is partial, and the copies lose the attributes that the index doesn't hold."
+      "text": "cloneListByParams, moveListByParams, editListByParams, and patchListByParams read whole items. Through a declared index that doesn't project every attribute, they read the keys from the index and the items from the base table, with one BatchGetItem call for each 100 entries. This applies to a 'keys-only' projection and to a list of attributes, with or without indirect: true. An entry whose item is gone from the base table is skipped. deleteListByParams uses only the keys, so it makes no second read. Declare every partial index that you pass to these methods in indices. The Adapter can't tell that an undeclared index is partial, and the copies lose the attributes that the index doesn't hold."
     },
     {
       "id": 73,
@@ -2044,7 +2044,7 @@
       "title": "HTTP handler",
       "heading": "Standard route pack",
       "anchor": "standard-route-pack",
-      "text": "Method URL Adapter call Response -------- -------------------------------------------------- --------------------------------------------------------- ----------------------------------------------------------------------------------------------------------- GET / getList + envelope 200 with {data, offset, limit, total?, links?} GET /?cursor[=token] getPage + envelope 200 with {data, limit, cursor?} — cursor paging; bare ?cursor = first page GET /?format=jsonl getList / getPage 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the x-cursor header POST / post 204; 409 if key exists PATCH /? - =… / /?search=… patchListByParams (body as for PATCH /:key) 200 with {processed, skipped?, failed?, conflicts?, cursor?} DELETE /? - =… / /?search=… deleteListByParams 200 with {processed, skipped?, failed?, conflicts?, cursor?} GET /-by-keys?keys=…&fields=… getByKeys 200 with plain array (missing dropped) DELETE /-by-keys?keys=… deleteByKeys 200 with {processed} PUT /-load putItems (body: array) 200 with {processed} PUT /-clone / /-move cloneListByParams / moveListByParams (body: overlay) 200 with {processed, skipped?, failed?, conflicts?, cursor?} PUT /-clone-by-keys?keys=… / /-move-by-keys?keys=… cloneByKeys / moveByKeys 200 with {processed} (a move with versionField: skipped?, failed?, conflicts? too) GET /:key getByKey 200 with item; 404 on miss PUT /:key?force=true put 204; 409 without force on missing PATCH /:key patch (body: {field, delete, separator, arrayOps}) 204 DELETE /:key delete 204 (idempotent) PUT /:key/-clone / /:key/-move single-item clone / move 204; 404 on miss When no item has the key, the 404 carries the error envelope with code: 'NotFound', so a client can tell it from a 404 that a proxy or a missing deployment sends. If you set policy.statusCodes.miss to a status under 400, the response has no body. OPTIONS on a route answers 204 and names the route's methods in the Allow header. An unsupported method answers 405 with the same header. The handler sends no CORS headers: add them in your app. /:key URL-decodes the segment. The default keyFromPath maps it to {[adapter.keyFields[0]]: rawKey} — pass a custom keyFromPath for composite keys. The -by-names route spellings and the names query param remain as legacy aliases of -by-keys / keys. Unscoped-delete guard. DELETE / with no scoping — no filter, no search, and an empty exampleFromContext — is rejected with 400 UnscopedMassDelete unless the request carries ?confirm=true. Disable via policy.confirmMassDelete: false. An unscoped PATCH / is refused the same way, with 400 UnscopedMassPatch, and no policy turns that off. Bulk patch. PATCH / sends each matching row the update that PATCH /:key sends, delete and arrayOps included, so a counter stays atomic. A body that PATCH /:key refuses is refused before anything is read, and so is one that changes nothing, such as {} or a body with the key fields alone. append, prepend, and add aren't idempotent: if a run stops with a cursor, resume from it instead of starting again. Scope of the mass routes. A filter or a search on PATCH /, DELETE /, PUT /-clone, or PUT /-move limits the operation to the rows that GET / lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside filterable with BadFilterField or BadFilterOp, and a search that is blank or covers no searchable field with 400 BadSearch. Resumable mass ops on the wire. The mass routes (PATCH /, DELETE /, PUT /-clone, PUT /-move) accept ?max-items=N (soft per-request cap, page-boundary enforced) and ?resume= (the cursor from a prior response). The optional mass-result keys (skipped / failed / conflicts / cursor) appear only when non-empty — a clean run still answers {processed: N}. An entry of failed or conflicts has the key, the reason, and any details; the AWS SDK's error stays on the server."
+      "text": "Method URL Adapter call Response -------- -------------------------------------------------- --------------------------------------------------------- ----------------------------------------------------------------------------------------------------------- GET / getList + envelope 200 with {data, offset, limit, total?, links?} GET /?cursor[=token] getPage + envelope 200 with {data, limit, cursor?} — cursor paging; bare ?cursor = first page GET /?format=jsonl getList / getPage 200 NDJSON — one item per line, no envelope; in cursor mode the next-page token rides the x-cursor header POST / post 204; 409 if key exists PATCH /? - =… / /?search=… patchListByParams (body as for PATCH /:key) 200 with {processed, skipped?, failed?, conflicts?, cursor?} DELETE /? - =… / /?search=… deleteListByParams 200 with {processed, skipped?, failed?, conflicts?, cursor?} GET /-by-keys?keys=…&fields=… getByKeys 200 with an array in the order of keys, null for a missing item DELETE /-by-keys?keys=… deleteByKeys 200 with {processed} PUT /-load putItems (body: array) 200 with {processed} PUT /-clone / /-move cloneListByParams / moveListByParams (body: overlay) 200 with {processed, skipped?, failed?, conflicts?, cursor?} PUT /-clone-by-keys?keys=… / /-move-by-keys?keys=… cloneByKeys / moveByKeys 200 with {processed} (a move with versionField: skipped?, failed?, conflicts? too) GET /:key getByKey 200 with item; 404 on miss PUT /:key?force=true put 204; 409 without force on missing PATCH /:key patch (body: {field, delete, separator, arrayOps}) 204 DELETE /:key delete 204 (idempotent) PUT /:key/-clone / /:key/-move single-item clone / move 204; 404 on miss When no item has the key, the 404 carries the error envelope with code: 'NotFound', so a client can tell it from a 404 that a proxy or a missing deployment sends. If you set policy.statusCodes.miss to a status under 400, the response has no body. OPTIONS on a route answers 204 and names the route's methods in the Allow header. An unsupported method answers 405 with the same header. The handler sends no CORS headers: add them in your app. /:key URL-decodes the segment. The default keyFromPath maps it to {[adapter.keyFields[0]]: rawKey} — pass a custom keyFromPath for composite keys. The -by-names route spellings and the names query param remain as legacy aliases of -by-keys / keys. Unscoped-delete guard. DELETE / with no scoping — no filter, no search, and an empty exampleFromContext — is rejected with 400 UnscopedMassDelete unless the request carries ?confirm=true. Disable via policy.confirmMassDelete: false. An unscoped PATCH / is refused the same way, with 400 UnscopedMassPatch, and no policy turns that off. Bulk patch. PATCH / sends each matching row the update that PATCH /:key sends, delete and arrayOps included, so a counter stays atomic. A body that PATCH /:key refuses is refused before anything is read, and so is one that changes nothing, such as {} or a body with the key fields alone. append, prepend, and add aren't idempotent: if a run stops with a cursor, resume from it instead of starting again. Scope of the mass routes. A filter or a search on PATCH /, DELETE /, PUT /-clone, or PUT /-move limits the operation to the rows that GET / lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside filterable with BadFilterField or BadFilterOp, and a search that is blank or covers no searchable field with 400 BadSearch. Resumable mass ops on the wire. The mass routes (PATCH /, DELETE /, PUT /-clone, PUT /-move) accept ?max-items=N (soft per-request cap, page-boundary enforced) and ?resume= (the cursor from a prior response). The optional mass-result keys (skipped / failed / conflicts / cursor) appear only when non-empty — a clean run still answers {processed: N}. An entry of failed or conflicts has the key, the reason, and any details; the AWS SDK's error stays on the server."
     },
     {
       "id": 255,
@@ -4876,7 +4876,7 @@
       "title": "Recipe: Resumable mass operations",
       "heading": "Recipe: Resumable mass operations",
       "anchor": "recipe-resumable-mass-operations",
-      "text": "The SQL-equivalent question this answers: DELETE FROM events WHERE tenant = 'acme' AND createdat Pattern: every paginated mass op (deleteListByParams, cloneListByParams, moveListByParams, editListByParams) accepts MassOpOptions (maxItems, resumeToken, asOf, ifNotExists, ifExists) and returns MassOpResult (processed, skipped, failed, conflicts, cursor?). When cursor is present the op stopped at a page boundary — re-invoke with {resumeToken: cursor} to continue. When cursor is absent the op finished. The primitive loop is \"call, check cursor, loop until absent.\""
+      "text": "The SQL-equivalent question this answers: DELETE FROM events WHERE tenant = 'acme' AND createdat Pattern: every paginated mass op (deleteListByParams, cloneListByParams, moveListByParams, editListByParams, patchListByParams) accepts MassOpOptions (maxItems, resumeToken, asOf, ifNotExists, ifExists) and returns MassOpResult (processed, skipped, failed, conflicts, cursor?). When cursor is present the op stopped at a page boundary — re-invoke with {resumeToken: cursor} to continue. When cursor is absent the op finished. The primitive loop is \"call, check cursor, loop until absent.\""
     },
     {
       "id": 609,
@@ -4956,7 +4956,7 @@
       "title": "Recipe: Resumable mass operations",
       "heading": "Error buckets, not throws",
       "anchor": "error-buckets-not-throws",
-      "text": "The page handler catches per-item errors and routes them to failed / conflicts / skipped: Scenario Bucket Re-run safety -------------------------------------------------------------------------------------------------------------------------------------------- --------------------------------- ---------------------------------------------------------------------------------- ValidationException / ProvisionedThroughputExceededException on a single item failed Retryable after throughput calms / input fixed. ConditionalCheckFailedException on ifNotExists / ifExists clone skipped By design — item already existed / already absent. ConditionalCheckFailedException on editListByParams with versionField conflicts Re-read the row and retry the edit. ConditionalCheckFailedException on a move's source delete with versionField (rename, moveAllUnder, moveByKeys, moveListByParams) conflicts The copy is removed; re-run the move. ConditionalCheckFailedException on editListByParams without versionField skipped Rare (item was deleted mid-edit). editListByParams mapFn returned the same shape as input skipped No-op; no WCU. editListByParams mapFn touched a keyField without {allowKeyChange: true} failed with reason: 'Unknown' Fix the mapFn or pass allowKeyChange: true to auto-promote the edit to a move. Network / auth / non-per-item SDK error thrown (page aborts) Intentional — the failure isn't item-scoped and the caller should see it. Any page-level throw aborts the whole run; the caller sees a bare exception. Running with a cursor on the retry resumes at the last successful page boundary."
+      "text": "The page handler catches per-item errors and routes them to failed / conflicts / skipped: Scenario Bucket Re-run safety -------------------------------------------------------------------------------------------------------------------------------------------- --------------------------------- ---------------------------------------------------------------------------------- ValidationException / ProvisionedThroughputExceededException on a single item failed Retryable after throughput calms / input fixed. ConditionalCheckFailedException on ifNotExists / ifExists clone skipped By design — item already existed / already absent. ConditionalCheckFailedException on editListByParams or patchListByParams with versionField conflicts Re-read the row and retry the edit. ConditionalCheckFailedException on a move's source delete with versionField (rename, moveAllUnder, moveByKeys, moveListByParams) conflicts The copy is removed; re-run the move. ConditionalCheckFailedException on editListByParams or patchListByParams without versionField skipped Rare (item was deleted mid-edit). editListByParams mapFn returned the same shape as input skipped No-op; no WCU. editListByParams mapFn touched a keyField without {allowKeyChange: true} failed with reason: 'Unknown' Fix the mapFn or pass allowKeyChange: true to auto-promote the edit to a move. Network / auth / non-per-item SDK error thrown (page aborts) Intentional — the failure isn't item-scoped and the caller should see it. Any page-level throw aborts the whole run; the caller sees a bare exception. Running with a cursor on the retry resumes at the last successful page boundary."
     },
     {
       "id": 619,
@@ -5154,41 +5154,41 @@
       "id": 643,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "3.9.0 — 2026-12-08",
-      "anchor": "390--2026-12-08",
-      "text": "A correctness round driven by the toolkit's first production consumer, plus one new read, getByIndex. Several fixes change behavior that existing code may rely on: each is marked Breaking, and none needs code changes beyond what the bullet names."
+      "heading": "3.10.0 — 2026-12-18",
+      "anchor": "3100--2026-12-18",
+      "text": "A safety round for mass operations, edit, and the REST layer, followed by HTTP conformance and iterators over whole lists. Upgrade if you serve DELETE /, PUT /-move, or PUT /-clone, or if you call edit or editListByParams with allowKeyChange: earlier versions can delete or truncate the wrong rows. A change that existing code can notice is marked Breaking."
     },
     {
       "id": 644,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "New",
-      "anchor": "new",
-      "text": "adapter.getByIndex(indexName, key, fields?, options?) — the findOne of an index: a Query with Limit: 2 on a declared index (its pk, and its sk when key carries it), then, for an indirect index, a GetItem on the base table. Returns the row or undefined; two matches throw the new IndexKeyNotUnique (indexName, key), since DynamoDB keeps no uniqueness on an index key. consistent applies to the read that returns the row and is rejected on a fully projected GSI. Options type GetByIndexOptions (ignoreIndirection lives here now). See Adapter: CRUD methods and the new recipe Find a row by an alternate key."
+      "heading": "Data-loss fixes",
+      "anchor": "data-loss-fixes",
+      "text": "The mass routes keep to their filters. From 3.6.1 through 3.9.0, DELETE /, PUT /-move, and PUT /-clone ignored the filter and the search in the URL, so DELETE /?eq-status=stale deleted every row. They now touch the rows that GET / lists with the same parameters. A filter that isn't allowed, or a search that covers no searchable field, refuses the request before anything is read. The ListByParams mass methods take filter, search, fields, and caseSensitive (MassListOptions), with the same scope. A search that adds no condition throws with code: 'BadSearch', because the operation would run on every row. Mass writes through an index keep whole rows. Through an index that doesn't project every attribute, cloneListByParams, moveListByParams, and editListByParams wrote back only what the index holds. They now read the rows from the base table. Declare every partial index in indices: the Adapter can't tell that an undeclared one is partial. See Mass writes through an index. An edit that becomes a move takes the right row, whole. With allowKeyChange, from 3.6.0 through 3.9.0, editListByParams on composite keys deleted the parent of the row and left the row in place. edit with readFields dropped the other fields from the copy, and a change made between the two reads was lost. The move now reads the whole row again and runs mapFn on it, so mapFn runs twice. patch and edit don't bring back a deleted item. With versionField, a patch at an expectedVersion, or an edit, created a partial row when the item was gone. Breaking: both now throw ConditionalCheckFailedException. Use put to create the item again. edit works on more rows. With versionField, it failed on an item written before the field was declared, and when readFields left the version out. edit and editListByParams apply their conditions, which were documented and ignored. Breaking: an edit whose conditions fail throws, and a listed row is counted as skipped, or lands in conflicts with versionField. move takes conditions on its source too."
     },
     {
       "id": 645,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "Fixes",
-      "anchor": "fixes",
-      "text": "consistent is honored everywhere it is documented. getByKey, getByKeys, getListByParams, getPageByParams, getListUnder, and the ?consistent= item and by-keys routes used to read eventually consistent without a word. Breaking: strong reads cost twice the read capacity, and ByParams with consistent: true on a declared GSI now throws ConsistentReadOnGSIRejected, as getList / getPage already did. sparse: true works. The built-in prepare drops an undefined or null key attribute of a sparse index on full writes, so the item stays out of the index instead of failing the write; adapter.sparseKeyAttrs lists those attributes. The {onlyWhen} predicate form, never evaluated, is retracted: a truthy sparse means true, and a per-item rule belongs in your prepare hook. Moves check the version they read (with versionField declared): rename, moveAllUnder[By], move(), moveByKeys, moveListByParams, and the REST PUT /-move / PUT /-move-by-keys routes delete a source row only at the version they copied. A source changed mid-move stays, its copy is removed, and the key lands in conflicts (move() throws, its transaction cancelled). Breaking (with versionField): moveByKeys / moveListByParams move item by item (BatchWriteItem takes no condition), so a destination holding a different row lands in failed instead of being overwritten, processed counts items moved, and moveByKeys returns skipped / failed / conflicts too. Resumed moves finish. When a move's put is refused because the destination exists, the move reads it: a row equal to the copy (a resumed run's own) goes on to the source delete; Breaking: any other row lands in failed with ConditionalCheckFailed, where it used to be a silent skipped. A subtree move keeps its root until every child moved. moveAllUnder[By] used to move the root once the descendants' pagination ended, even when some had failed, orphaning them; now a descendant in failed or conflicts holds the root in place as the anchor a re-run starts from."
+      "heading": "New",
+      "anchor": "new",
+      "text": "Iterators over whole lists. adapter.iterateList, iterateListUnder, and iterateListByParams are async generators of revived items. They read each page as the loop consumes it, and leaving the loop stops the reads. See Pagination. Conditional requests. With versionField declared, an item's version is its ETag. If-None-Match on GET /:key answers 304. If-Match on PUT, PATCH, or DELETE /:key answers 412 PreconditionFailed when the item changed or is gone. PUT /:key with If-None-Match: only creates, with or without versionField. See Conditional requests. Bulk patch. adapter.patchListByParams(params, patch, options?) sends the update of patch to each listed row, so arrayOps stay atomic. Over HTTP it is PATCH / with a filter or a search. An unscoped request needs ?confirm=true, and a patch that changes nothing is 400 BadPatch. The route is live in every mounted adapter after the upgrade, so check that your authorization covers it. OPTIONS and Allow. OPTIONS on a route answers 204 with the route's methods in Allow, where it answered 405, and a 405 carries the same header. CORS headers stay with your app. post takes params, and TypeScript accepts asOf on the list methods. The package exports the option types PostOptions, EditOptions, MassListOptions, ListByParamsOptions, IterateOptions, IterateByParamsOptions, CloneAllUnderOptions, and MoveAllUnderOptions."
     },
     {
       "id": 646,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "Removed",
-      "anchor": "removed",
-      "text": "getByKey / getByKeys read primary keys only. The params.IndexName path never worked against DynamoDB (GetItem and BatchGetItem cannot read an index); use getByIndex, or getListByParams for many rows. ignoreIndirection is gone from GetOptions and CloneOptions; list reads keep it. Breaking for typings. kind on rename / cloneWithOverwrite. The option was typed and documented but never read. Breaking for typings."
+      "heading": "HTTP behavior",
+      "anchor": "http-behavior",
+      "text": "Breaking: a malformed request gets a 4xx with a code. Refused filters and sorts, unknown ?fields= wildcards, malformed keys, and reserved fields answered 500. The node:http handler wrote a body of null, an array, or a string, and answered 204. Incomplete arrayOps entries reached DynamoDB, and an index sent as text went into the update expression, where it could remove other attributes. For the codes, see Error mapping. Breaking: delete and arrayOps can't reach managed fields. With technicalPrefix declared, a path that starts with the prefix is 422 ReservedField, in adapter.patch too. A raw() patch can still change them. Breaking: a sort needs one partition. DynamoDB orders the rows of one partition, and a sort with no partition key fixed ran a Scan that ignored the order. It is now 422 SortWithoutPartitionKey, in getList and getPage too. Fix the key with an eq filter or in prepareListInput. When several indexes sort by the field, the one whose partition key is fixed wins. Breaking: a Query refuses a filter on a key attribute that DynamoDB can't take with 422 BadFilterCombination. ge with le on the sort key becomes one BETWEEN. A Scan filters by all of them, and params.filterFallbacks lists the sort-key clauses that it filters by. ?sort= needs no sortableIndices in the Express, Koa, Fetch, and Lambda adapters. The default is the sort key of every declared index, as in the node:http handler. Before, the four adapters refused every sort without the map. To allow none, pass {}. A 404 for a missing item has a body, {code: 'NotFound', message}. A policy.statusCodes.miss under 400 still answers with no body. Breaking: the failed and conflicts entries of a mass response leave out sdkError, which carried request IDs and other internals of the AWS SDK. The Adapter methods still return it."
     },
     {
       "id": 647,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "Documentation",
-      "anchor": "documentation",
-      "text": "buildKey's default is now described as what it always was: every descendant, the row at the key excluded, not only the next tier; drill-down views point at List records of a tier within a partition. New recipes and sections: Find a row by an alternate key (a GSI with getByIndex, or a uniqueness record claimed in the same transaction), Retrying transaction conflicts (the SDKs don't retry them; the claim that their adaptive retry does is corrected), List a tier by an attribute only it carries, and the leaf-first copy window of a subtree move. Corrections: a null patch leaves a search mirror in place (it doesn't write 'null'); the keys-only GSI recipe declares the prepareListInput hook its getList examples need; getByKeys is length-preserving; the README and llms.txt export lists match the real exports; runPaged is internal; llms-full.txt documents the lower-level provisioning helpers. SECURITY.md scores the HTTP layer AV:N."
+      "heading": "Options and search",
+      "anchor": "options-and-search",
+      "text": "descending and keysOnly work in every list method. getListByParams, getListUnder, and getPageByParams ignored them. Breaking if you pass them today: the results change. keysOnly also wins over fields in getList, as documented. params reaches the write in clone without force and in a sequential deleteByKeys. A ConditionExpression in the params of clone, move, or edit goes to the write alone. DynamoDB refused the read that carried it. A search mirror goes with its field. A patch that deletes a searchable field, or sets it to null, removes the mirror, so a search doesn't find the old value. Breaking for typings: options that did nothing are gone from the types. They are prefix of ListOptions, reviveItems of clone and move, and sort and useIndex of the methods that take finished params, where params.IndexName chooses the index."
     },
     {
       "id": 648,
@@ -5196,10 +5196,58 @@
       "title": "Release notes",
       "heading": "Internal",
       "anchor": "internal",
-      "text": "The per-item move loop is one method, moveItems, shared by rename, the subtree moves, and the versioned batch moves. CI brought to the fleet standard: three operating systems × Node 22 / 24 / 26, ts-test in CI, a pull-request check workflow. Dev dependencies updated."
+      "text": "The node:http handler is a port over src/http/engine.js, like the framework adapters, and the routes are in one table. A change to a route lands once and is tested through all five. Every module in src/ has a type sidecar, and a test checks it. Dev dependencies updated. A test run that dies takes its DynamoDB Local container with it. The finished design documents left the repository. They are in the history."
     },
     {
       "id": 649,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "3.9.0 — 2026-12-08",
+      "anchor": "390--2026-12-08",
+      "text": "A correctness round driven by the toolkit's first production consumer, plus one new read, getByIndex. Several fixes change behavior that existing code may rely on: each is marked Breaking, and none needs code changes beyond what the bullet names."
+    },
+    {
+      "id": 650,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "New",
+      "anchor": "new-1",
+      "text": "adapter.getByIndex(indexName, key, fields?, options?) — the findOne of an index: a Query with Limit: 2 on a declared index (its pk, and its sk when key carries it), then, for an indirect index, a GetItem on the base table. Returns the row or undefined; two matches throw the new IndexKeyNotUnique (indexName, key), since DynamoDB keeps no uniqueness on an index key. consistent applies to the read that returns the row and is rejected on a fully projected GSI. Options type GetByIndexOptions (ignoreIndirection lives here now). See Adapter: CRUD methods and the new recipe Find a row by an alternate key."
+    },
+    {
+      "id": 651,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Fixes",
+      "anchor": "fixes",
+      "text": "consistent is honored everywhere it is documented. getByKey, getByKeys, getListByParams, getPageByParams, getListUnder, and the ?consistent= item and by-keys routes used to read eventually consistent without a word. Breaking: strong reads cost twice the read capacity, and ByParams with consistent: true on a declared GSI now throws ConsistentReadOnGSIRejected, as getList / getPage already did. sparse: true works. The built-in prepare drops an undefined or null key attribute of a sparse index on full writes, so the item stays out of the index instead of failing the write; adapter.sparseKeyAttrs lists those attributes. The {onlyWhen} predicate form, never evaluated, is retracted: a truthy sparse means true, and a per-item rule belongs in your prepare hook. Moves check the version they read (with versionField declared): rename, moveAllUnder[By], move(), moveByKeys, moveListByParams, and the REST PUT /-move / PUT /-move-by-keys routes delete a source row only at the version they copied. A source changed mid-move stays, its copy is removed, and the key lands in conflicts (move() throws, its transaction cancelled). Breaking (with versionField): moveByKeys / moveListByParams move item by item (BatchWriteItem takes no condition), so a destination holding a different row lands in failed instead of being overwritten, processed counts items moved, and moveByKeys returns skipped / failed / conflicts too. Resumed moves finish. When a move's put is refused because the destination exists, the move reads it: a row equal to the copy (a resumed run's own) goes on to the source delete; Breaking: any other row lands in failed with ConditionalCheckFailed, where it used to be a silent skipped. A subtree move keeps its root until every child moved. moveAllUnder[By] used to move the root once the descendants' pagination ended, even when some had failed, orphaning them; now a descendant in failed or conflicts holds the root in place as the anchor a re-run starts from."
+    },
+    {
+      "id": 652,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Removed",
+      "anchor": "removed",
+      "text": "getByKey / getByKeys read primary keys only. The params.IndexName path never worked against DynamoDB (GetItem and BatchGetItem cannot read an index); use getByIndex, or getListByParams for many rows. ignoreIndirection is gone from GetOptions and CloneOptions; list reads keep it. Breaking for typings. kind on rename / cloneWithOverwrite. The option was typed and documented but never read. Breaking for typings."
+    },
+    {
+      "id": 653,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Documentation",
+      "anchor": "documentation",
+      "text": "buildKey's default is now described as what it always was: every descendant, the row at the key excluded, not only the next tier; drill-down views point at List records of a tier within a partition. New recipes and sections: Find a row by an alternate key (a GSI with getByIndex, or a uniqueness record claimed in the same transaction), Retrying transaction conflicts (the SDKs don't retry them; the claim that their adaptive retry does is corrected), List a tier by an attribute only it carries, and the leaf-first copy window of a subtree move. Corrections: a null patch leaves a search mirror in place (it doesn't write 'null'); the keys-only GSI recipe declares the prepareListInput hook its getList examples need; getByKeys is length-preserving; the README and llms.txt export lists match the real exports; runPaged is internal; llms-full.txt documents the lower-level provisioning helpers. SECURITY.md scores the HTTP layer AV:N."
+    },
+    {
+      "id": 654,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Internal",
+      "anchor": "internal-1",
+      "text": "The per-item move loop is one method, moveItems, shared by rename, the subtree moves, and the versioned batch moves. CI brought to the fleet standard: three operating systems × Node 22 / 24 / 26, ts-test in CI, a pull-request check workflow. Dev dependencies updated."
+    },
+    {
+      "id": 655,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.8.0 — 2026-07-17",
@@ -5207,7 +5255,7 @@
       "text": "The framework-adapter consolidation plus a broad additive round: cursor pagination end to end, configurable batch retry, and the REST wire gains resumable mass ops, richer results, and a delete-all guard. Additive except one deliberate default flip on the wire (the unscoped-DELETE / guard, below)."
     },
     {
-      "id": 650,
+      "id": 656,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Framework adapters in the box",
@@ -5215,7 +5263,7 @@
       "text": "dynamodb-toolkit/express · /koa · /fetch · /lambda subpath exports. The four standalone dynamodb-toolkit-{express,koa,fetch,lambda} packages are absorbed as thin ports over one shared neutral-result engine (src/http/engine.js) — identical wire contract across all four and the bundled node:http handler, verified by a shared 30+ case contract suite run through each adapter's own harness. Runtime stays zero-dep: frameworks are duck-typed; express / koa / @types/ are devDeps only. dynamodb-toolkit/lambda/local.js ships createNodeListener / createFetchBridge local-debug bridges. The standalone packages get one final release each as frozen re-export thunks and are then archived."
     },
     {
-      "id": 651,
+      "id": 657,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Pagination",
@@ -5223,7 +5271,7 @@
       "text": "Cursor pagination, end to end. New cursorList mass primitive (native LastEvaluatedKey paging — constant cost per page, page-boundary cursors that never skip or duplicate on filtered queries) and adapter.getPage / getPageByParams sharing the whole list pipeline (filter / search / asOf / descriptor hiding / indirect second hop / revive). On the wire: GET /?cursor[=token] returns {data, limit, cursor?}; malformed tokens are 400 BadCursor. Offset paging is unchanged; the new Pagination guide covers the trade-offs and RCU math. NDJSON list output. GET /?format=jsonl streams one item per line, no envelope; in cursor mode the next-page token rides the x-cursor response header. Backed by a new neutral text result type across the engine and all ports."
     },
     {
-      "id": 652,
+      "id": 658,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Batch retry",
@@ -5231,7 +5279,7 @@
       "text": "RetryOptions ({backoff?, maxAttempts?}). The hard-coded backoff(50, 20000) + 8 attempts on BatchWriteItem / BatchGetItem loops is now a policy: pass it via an {options: {retry}} sentinel on applyBatch / getBatch (mirroring applyTransaction's sentinel), as a trailing argument on the mass helpers, or once per Adapter (retry constructor option, per-call options.retry override). A custom finite backoff running dry with work pending throws — no silent partial completion. Transactions are excluded (the SDK's adaptive retry owns those)."
     },
     {
-      "id": 653,
+      "id": 659,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "REST wire",
@@ -5239,7 +5287,7 @@
       "text": "-by-keys routes + keys param are canonical (getByKeys / deleteByKeys naming, mirrored on the wire); the -by-names / names spellings remain as aliases. Unscoped-DELETE / guard — the one default behavior change. A DELETE / with no filter, no search, and an empty exampleFromContext scope is now 400 UnscopedMassDelete unless the request carries ?confirm=true. Restore the old behavior with policy.confirmMassDelete: false. Resumable mass ops on the wire. The mass routes accept ?max-items=N (soft page-boundary cap) and ?resume= ; responses carry the full mass-result body — skipped / failed / conflicts / cursor appear only when non-empty, so clean runs keep the historical {processed: N} shape. New rest-core exports: parseCursor (boundary validation for attacker-controlled tokens), parseMassOptions, buildMassResult; RestPolicyOverrides type (partial envelope / statusCodes overrides now typecheck)."
     },
     {
-      "id": 654,
+      "id": 660,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixes and smaller improvements",
@@ -5247,15 +5295,15 @@
       "text": "random() is now uniform across [0-9a-z] (rejection sampling; the base-36 padStart encoding biased even positions toward 0–7). Mass-op cursors carry a versioned envelope (v: 1); versionless pre-3.8 cursors still decode, unknown versions throw. coerceFilterValue is public — custom filter paths can reuse the declared-type coercion. applyFilter surfaces KCE fallbacks: clauses that lost the one-per-key-component promotion slot are listed on a non-enumerable params.filterFallbacks diagnostic. buildCondition's in op takes the polymorphic value (array), matching the filter-clause shape; the plural values stays as a deprecated alias. paginateList's offset boundary assumption documented (the REST layer clamps; programmatic callers are trusted)."
     },
     {
-      "id": 655,
+      "id": 661,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Internal",
-      "anchor": "internal-1",
+      "anchor": "internal-2",
       "text": "Expression builders share one placeholder allocator (src/expressions/allocator.js) — six hand-rolled copies removed, emitted aliases byte-identical. TypeScript 7 (native tsc) adopted for the type checks; dev deps swept to latest. Tests: 865 Node · 841 Bun · 841 Deno · ts-check / js-check / lint green."
     },
     {
-      "id": 656,
+      "id": 662,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Wiki",
@@ -5263,7 +5311,7 @@
       "text": "Six new design-level guides under a new Guides section: Hierarchical data walkthrough, Key expression patterns, Multi-type tables, Pagination, Mass operation semantics, URL schema design. Five consolidated adapter pages (Framework adapters + one per adapter) replace the satellite wikis; Plain Express routes shows the no-adapter path."
     },
     {
-      "id": 657,
+      "id": 663,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.7.1 — 2026-04-23",
@@ -5271,7 +5319,7 @@
       "text": "Performance fix on the filter compiler plus a substantial documentation refresh. No API-shape changes; drop-in over 3.7.0."
     },
     {
-      "id": 658,
+      "id": 664,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Performance",
@@ -5279,7 +5327,7 @@
       "text": "adapter.applyFilter auto-promotes sort-key comparison ops to KeyConditionExpression. lt / le / gt / ge on an indexed sort key now hit the primary index's key-range instead of landing in FilterExpression — range queries like ?gt-createdAt=2020 now benefit from DynamoDB's key-range optimisation (scan only the qualifying range) instead of the full-partition scan + post-filter path 3.7.0 used. Single-clause-per-key-component enforced: a second clause on the same pk/sk falls back to FilterExpression (DynamoDB rejects over-specified KCE). Previously only eq on pk and eq / beg / btw on sk auto-promoted."
     },
     {
-      "id": 659,
+      "id": 665,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Documentation",
@@ -5287,7 +5335,7 @@
       "text": "llms.txt / llms-full.txt deep refresh. Full coverage of the 3.7.0 surface — constructor options (structuralKey, indices, typeLabels, typeDiscriminator, typeField, technicalPrefix, filterable, versionField, createdAtField, relationships, descriptorKey), methods (typeOf, buildKey, getListUnder, applyFilter, edit / editListByParams, rename, cloneWithOverwrite, cascade primitives, swapPrefix / overlayFields), filter URL grammar (Option W) with op table, MassOpResult envelope, provisioning + CLI, marshalling usage, OC via versionField, scope-freeze via asOf, all error classes, 3.x milestone history. Wiki refresh. Adapter: Hooks gains a \"Built-in steps (composed with your hooks)\" section documenting the automatic prepare / revive / prepareKey steps when declarative options are set, plus a \"Canned prepare builders\" section for stampCreatedAtISO / stampCreatedAtEpoch. Concepts rewritten with eleven new declarative-schema sections (Structural key, Type tags, Filter URL grammar, Optimistic concurrency, Scope-freeze, Cascade, Mass-op envelope, Descriptor record, Marshalling pairs, Declarative schema umbrella, technicalPrefix and managed fields). New Key and field design orientation guide covers pk/sk selection, LSI strategy, GSI patterns (all / keys-only / INCLUDE), and a 13-row technical-fields inventory. Four new recipes: Reservation with auto-release (OC + scope-freeze + resumable sweep), Keys-only GSI with runtime projection (indirect-index pattern with cost tables), Cascade subtree operations (deleteAllUnder / cloneAllUnder[By] / moveAllUnder[By] with partial-failure handling), Querying subtrees with buildKey (children / {self: true} / {partial: 'Dal'} shapes). New Recipes landing page with problem-first navigation. src/handler/handler.d.ts — stale keyFromPath doc comment corrected (adapter.keyFields[0] → adapter.keyFields[0].name to match the 3.2.0 KeyFieldSpec normalisation). AGENTS.md + AI rule files refreshed for the 3.2–3.7 surface (declarative schema, sub-modules, built-in steps, error hierarchy, CLI). Rule files re-synced to byte-identical mirrors."
     },
     {
-      "id": 660,
+      "id": 666,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Tests",
@@ -5295,7 +5343,7 @@
       "text": "554 Node · 548 Bun · 548 Deno · 45 e2e against DynamoDB Local · ts-test 7/19 · npm audit clean · ts-check / js-check / lint green."
     },
     {
-      "id": 661,
+      "id": 667,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.7.0 — 2026-04-23",
@@ -5303,7 +5351,7 @@
       "text": "Design round driven by the post-3.6.1 ergonomics review on the car-rental example. Breaking — no compat shims. Consolidates the naming, simplifies the most-used surfaces, and fills several rough edges (typed dispatch on every tier, bulk-load versioning, descriptor hiding). See dev-docs/car-rental-feedback.md for the full decision log."
     },
     {
-      "id": 662,
+      "id": 668,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Breaking changes",
@@ -5311,7 +5359,7 @@
       "text": "Filter grammar flipped. URL: ? - = (e.g. ?eq-kind=car&gt-dailyPriceCents=5000). The f- prefix is gone; parser gates on a closed op-prefix set (eq|ne|lt|le|gt|ge|in|btw|beg|ct|ex|nx). Left-anchored split, so dashed field names fall out naturally (?eq-rental-name=Dallas → field rental-name). Option renames. options.fFilter → options.filter (structured clauses). Old options.filter (free-form search string) → options.search. Underlying identifiers renamed too: adapter.applyFFilter → applyFilter; parseFFilter → parseFilter; old parseFilter → parseSearch; buildFilter → buildSearch in the expressions subpath. Filenames follow the exports (parse-filter., parse-search., search.). Polymorphic filter-clause shape. No more values: [...] array on every clause; the clause is discriminated by op: no-value ops (ex, nx) — {field, op} (no value) multi-value ops (in, btw) — {field, op, value: [...]} single-value ops — {field, op, value: } ensureTable split into two methods. planTable(adapter) is read-only and returns the plan; ensureTable(adapter) computes the plan, applies it, writes the descriptor, returns {plan, executed, descriptorWritten?}. No more {yes} / {dryRun} flags. CLI mirrors: dynamodb-toolkit plan-table and dynamodb-toolkit ensure-table . adapter.buildKey simplified. Default is children (beginswith(sk, 'base|')); no kind argument. {partial: 'abc'} narrows to items whose next tier starts with abc. {self: true} is new — includes the row at the supplied key plus descendants, via beginswith on base without the trailing separator. kind: 'exact' removed (use getByKey for single-record reads). putItems (native) now initializes versionField. Bulk-loaded items get version: 1 on first write, matching post / put behaviour. BatchWriteItem doesn't support per-item conditions, so optimistic-concurrency enforcement still requires the per-item path — use put or {strategy: 'sequential'} if OC is load-bearing. Descriptor record hidden from list-op Scans. When descriptorKey is declared, getListByParams / deleteListByParams / etc. inject <> :descriptorKey into the FilterExpression on Scans (Queries already exclude it via pk condition). Opt out with {includeDescriptor: true} for introspection tools."
     },
     {
-      "id": 663,
+      "id": 669,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Additions",
@@ -5319,7 +5367,7 @@
       "text": "typeField — auto-populate the type discriminator. New Adapter option. Built-in prepare step writes adapter.typeOf(item) to the named field on every full-write insert when the field is absent. Pair with typeDiscriminator pointing at the same field — typeOf reads back what the built-in wrote. Enables the Pattern-1 sparse-GSI recipe (indices: {'by-kind': {type: 'gsi', pk: 'kind', ...}}) without a custom prepare hook. adapter.getListUnder(partialKey, options) — shorthand for getListByParams(buildKey(partialKey), options). The common children-only case; compose buildKey + getListByParams directly for {self} / {partial} shapes. filterable accepts {ops, type?} shape. E.g. filterable: {year: {ops: ['eq', 'ge', 'le'], type: 'number'}}. Lets non-keyField fields declare their coercion type explicitly; the old [ops] array shape still works. stampCreatedAtISO() / stampCreatedAtEpoch() — canned prepare hook builders exported from the root. Replace the 4-line boilerplate every asOf-using adapter was copying. Generic in TItem, so they flow through typed Adapter hooks. Shorthand for declaration knobs. String forms for structuralKey: 'sk', typeDiscriminator: 'kind', and index pk / sk (pk: 'status' ≡ pk: {name: 'status', type: 'string'}). Matches the keyFields string shorthand. Full descriptor form still accepted. Additive-presence API principles pinned across the round — see dev-docs/car-rental-feedback.md §Design principles. \"Split methods when complex interactions are unavoidable\" is the corollary behind the planTable / ensureTable split."
     },
     {
-      "id": 664,
+      "id": 670,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Example refresh",
@@ -5327,7 +5375,7 @@
       "text": "examples/car-rental/ — every tier (state, facility, car, boat) now carries real data; putItems bulk-loads the whole hierarchy; marshalling wired through the adapter's prepare / revive hooks; new §LSI / §GSI sections. examples/car-rental/ts/ — typed mirror (adapter.ts, seed-data.ts, run.ts). Runs natively on Node 25 (node examples/car-rental/ts/run.ts; no flag, no tsx). Strict discriminated-union record type; surfaces the remaining TS rough edges (record types must extends Record ; two as AnyRecord casts for union-narrowing-through-spread). Everything else flows clean."
     },
     {
-      "id": 665,
+      "id": 671,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Tests",
@@ -5335,7 +5383,7 @@
       "text": "551 Node · 545 Bun · 545 Deno · 45 e2e against DynamoDB Local · npm audit clean · ts-check / js-check green."
     },
     {
-      "id": 666,
+      "id": 672,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.6.1 — 2026-04-22",
@@ -5343,7 +5391,7 @@
       "text": "Bug fixes surfaced by the post-implementation ergonomics review against a realistic hierarchical use case (runnable example at examples/car-rental/). All three fixes restore documented intent; no API-shape changes."
     },
     {
-      "id": 667,
+      "id": 673,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Bug fixes",
@@ -5351,7 +5399,7 @@
       "text": "adapter.buildKey now emits the partition-key equality on composite keys. Previously the helper returned only the sort-key condition (beginswith(#sk, :v) or #sk = :v), so every resulting Query failed with ValidationException: Query condition missed key schema element. Now emits #pk = :pkv AND (…sk condition…) via the primitive's existing pkName / pkValue knobs. Existing buildKey tests updated to assert the corrected shape. adapter.patch + versionField now conditions on existence by default. Calling patch(key, partial) without {expectedVersion} previously emitted attributenotexists( ) — the wrong semantic for patch (fails on every existing record). Now emits attributeexists( ) unless expectedVersion is supplied, matching patch's intended \"update-if-exists\" contract. The version still ADDs +1 via UpdateExpression regardless. Version-conditioned patches ({expectedVersion}) are unchanged. getListByParams now honors options.fFilter / options.filter / options.asOf. Callers who hand-built query params (e.g., via buildKey) and passed them to getListByParams(params, options) found these three options silently dropped — only getList(options, example, index) honored them via buildListParams. Moved option-to-params translation into getListByParams so both entry points funnel through one application point. getList remains a thin wrapper."
     },
     {
-      "id": 668,
+      "id": 674,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Additions",
@@ -5359,7 +5407,7 @@
       "text": "examples/car-rental/ — runnable end-to-end walkthrough against DynamoDB Local exercising the full 3.6.0 surface (typed declaration, buildKey, f- filter grammar, mass ops with cursor resume, cascade primitives, optimistic concurrency, scope-freeze, typeOf dispatch for multi-type-same-tier, ensureTable / verifyTable, descriptor round-trip). Serves as integration test + documentation-adjacent template. See the Ergonomics review note."
     },
     {
-      "id": 669,
+      "id": 675,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Tests",
@@ -5367,7 +5415,7 @@
       "text": "535 Node · 529 Bun · 529 Deno · npm audit clean. Typed + JS checks pass."
     },
     {
-      "id": 670,
+      "id": 676,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.6.0 — 2026-04-22",
@@ -5375,7 +5423,7 @@
       "text": "Consolidated publish of the hierarchical-use-case workstream (3.2 → 3.6). Tags 3.2.0, 3.3.0, 3.4.0, 3.5.0 exist locally for history; 3.6.0 is the first npm publish since 3.1.2. No load-bearing breaking changes — renamed bulk-individual helpers ship alongside deprecated aliases. The sections below cover what landed in each tag, newest first."
     },
     {
-      "id": 671,
+      "id": 677,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.6.0 — T1 / T2 provisioning",
@@ -5383,7 +5431,7 @@
       "text": "New subpath dynamodb-toolkit/provisioning and CLI bin/dynamodb-toolkit. Opt-in; IaC-managed deployments ignore it entirely. ensureTable(adapter, {yes?, dryRun?}) — ADD-only planner. Returns a plan by default ({tableName, steps, summary[]}); {yes: true} executes. Plan steps: create (CreateTable), add-gsi (UpdateTable with a single {Create}), skip-extra-gsi/skip-extra-lsi (reported, never dropped), skip-missing-lsi (surfaced with a note — LSIs can only be declared at CreateTable). Never emits destructive operations. Delegates declaration legality to DynamoDB. verifyTable(adapter, {throwOnMismatch?, requireDescriptor?}) — structured diff. Compares base KeySchema, AttributeDefinitions, GSI/LSI key schemas + projections. Billing mode / stream config compared only when declared on the adapter. Extras in the live table are warn (non-blocking); declared-but-missing are error. {throwOnMismatch: true} throws TableVerificationFailed carrying the same diffs. Opt-in descriptor record via options.descriptorKey on the Adapter (typical value 'adapter'). ensureTable writes a JSON snapshot under toolkitdescriptor on the reserved-key record; verifyTable reads it back and flags drift that DescribeTable can't see (marshalling fields, searchable mirrors, filterable allowlist, versionField/createdAtField names). Absent descriptor is neutral by default; {requireDescriptor: true} opts into \"this table must have been toolkit-provisioned\" strictness. CLI — dynamodb-toolkit ensure-table / verify-table . Loads the module via dynamic ESM import and accepts default or named adapter export. Flags --yes, --strict, --require-descriptor, --json, -h/--help. New error: TableVerificationFailed (root re-export). Tests: unit against a mock client + e2e against DynamoDB Local (Docker, skipped when unavailable)."
     },
     {
-      "id": 672,
+      "id": 678,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.5.0 — Cascade + A6' relationship declaration",
@@ -5391,7 +5439,7 @@
       "text": "Developer-primitive cascade for hierarchical deletes / clones / moves. Relationship gate is explicit — the toolkit does not infer cascade scope from composite keyFields alone. options.relationships: {structural: true} on Adapter construction. Validated (requires keyFields.length > 1 + structuralKey declared). Forward-compatible shape for future cross-adapter / via-GSI kinds. Five cascade primitives — two intentional styles per op (no options-bag overload): deleteAllUnder(srcKey, options) — leaf-first descendant delete + ifExists self-delete (absent → skipped). cloneAllUnder(srcKey, dstKey, options) — root-first prefix-swap subtree clone. options.mapFn composes after the swap via mergeMapFn. cloneAllUnderBy(srcKey, mapFn, options) — mapFn-driven subtree clone; destinations as mapFn dictates (fan-out across different subtrees). moveAllUnder(srcKey, dstKey, options) / moveAllUnderBy(srcKey, mapFn, options) — two-phase idempotent copy+delete (shared subtreeRename with rename). Throws CascadeNotDeclared when cascade primitives are called without relationships.structural. Default REST handler unchanged. DELETE /key stays single-row; developers wire cascade endpoints themselves by calling adapter.deleteAllUnder(key) from their handler. Resumability: maxItems / resumeToken flow through the descendants phase; self-op runs only when pagination completes (and is skipped on resumeToken for cloneAllUnder to prevent re-processing)."
     },
     {
-      "id": 673,
+      "id": 679,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.4.0 — Concurrency + Marshalling",
@@ -5399,7 +5447,7 @@
       "text": "Optimistic-concurrency pair (versionField + asOf) and the new /marshalling subpath. options.versionField — opt-in OC. Requires technicalPrefix. Universal write condition attributenotexists( ) OR = :observed; auto-increment on every write; delete accepts {expectedVersion}; mass editListByParams routes ConditionalCheckFailed to a dedicated conflicts: [{key, reason: 'VersionConflict', sdkError}] bucket. Preserved across revive so callers round-trip versions naturally. options.createdAtField + {asOf} mass-op option — scope-freeze. Mass ops accept {asOf: Date | string | number}; the toolkit AND-merges type pair with concrete dateISO, dateEpoch, url pairs. New errors: CreatedAtFieldNotDeclared."
     },
     {
-      "id": 674,
+      "id": 680,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.3.0 — Mass-op resumability, edit, subtree macros",
@@ -5407,7 +5455,7 @@
       "text": "Cursor-based resumability for list mass ops, plus the edit primitive and two subtree macros. encodeCursor / decodeCursor in dynamodb-toolkit/mass (base64url; Node Buffer fast path + TextEncoder/btoa fallback for Bun/Deno). MassOpOptions (maxItems, resumeToken, ifNotExists, ifExists) + MassOpResult ({processed, skipped, failed, conflicts, cursor?}). Resumable list ops — deleteListByParams / cloneListByParams / moveListByParams return MassOpResult; page-boundary cursor emission; ifNotExists/ifExists on clone switch from BatchWriteItem to per-item PutItem with ConditionExpression. adapter.edit(key, mapFn, {readFields?}) — read → shallow-diff → UpdateCommand. Throws KeyFieldChanged on keyField mutation; {allowKeyChange: true} opts into auto-promotion to a move. No-op short-circuit suppresses WCU on empty diffs. adapter.editListByParams — resumable per-item edit across a scan. adapter.rename(from, to, options) — put-if-not-exists (dst) then delete (src); two idempotent phases. adapter.cloneWithOverwrite(from, to, options) — delete (dst) then put (dst); source stays intact. Canned mapFn builders — swapPrefix(src, dst), mergeMapFn(...fns) for composing transforms. GIGO cleanup: removed AmbiguousDestination, removed typeof mapFn !== 'function' guards, removed ifNotExists + ifExists mutual-exclusion check. TS types are the contract. New errors: KeyFieldChanged."
     },
     {
-      "id": 675,
+      "id": 681,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.2.0 — Foundation: declarative schema, A1', filter grammar, naming cleanup",
@@ -5415,7 +5463,7 @@
       "text": "The largest release of the workstream. Makes hierarchical adapters declarative, ships the read-side key-condition helpers, lands the filter grammar, cleans up misleading \"List\" names."
     },
     {
-      "id": 676,
+      "id": 682,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Declarative schema",
@@ -5423,7 +5471,7 @@
       "text": "options.technicalPrefix (opt-in) — namespaces adapter-managed fields. Prepare rejects incoming user items touching the prefix; revive strips prefixed fields before the user's hook sees them. options.keyFields accepts full descriptors: {name, type?: 'string' | 'number' | 'binary', width?: number}. width required on {type: 'number'} in composite keys (zero-padding). options.structuralKey — required for composite keyFields. Shorthand 'sk' or {name, separator?} (defaults '|'). options.indices — single discriminated map { : {type: 'gsi' | 'lsi', pk?, sk?, projection?, sparse?, indirect?}}. Legacy indirectIndices: {name: 1} entries synthesise into minimal {type: 'gsi', indirect: true, projection: 'keys-only'}. options.typeLabels (paired 1:1 with keyFields) + options.typeDiscriminator — power adapter.typeOf(item) (type detection by discriminator field → structural depth → raw depth). Built-in prepare / revive steps — structural-key formation on prepare (contiguous-from-start + zero-padding), stripping on revive. User hooks still compose after built-ins."
     },
     {
-      "id": 677,
+      "id": 683,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "A1' — read-side key-condition helpers",
@@ -5431,7 +5479,7 @@
       "text": "buildKeyCondition(input, params) primitive in dynamodb-toolkit/expressions. Follows the build convention + counter-based placeholder naming. adapter.buildKey(values, options, params) — ergonomic Adapter method. values is an object keyed by keyFields names (validated contiguous-from-start). options.kind: 'exact' | 'children' | 'partial'; options.partial appends after the separator. Merges params exactly like buildCondition."
     },
     {
-      "id": 678,
+      "id": 684,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Filter grammar",
@@ -5439,7 +5487,7 @@
       "text": "f- - = grammar replaces the v2 prefix/pair conventions. Single prefix f-, no flt-. Op vocabulary: eq, ne, lt, le, gt, ge, in, btw, beg, ct, ex, nx. SQL-standard ge/le (not Django's gte/lte). options.filterable: { : [ops]} — allowlist on the Adapter. Unlisted field → BadFilterField; disallowed op → BadFilterOp. Multi-value via first-character delimiter with , fallback (f-cost-in=,1,2,3 or f-cost-in=|1|2|3). ?prefix= absorbed into f- -beg=… and removed. One grammar."
     },
     {
-      "id": 679,
+      "id": 685,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Naming cleanup (with deprecated aliases)",
@@ -5447,7 +5495,7 @@
       "text": "Triggered by the design-principle audit that distinguished bulk-individual helpers (plural of single-op; caller supplies the set) from list operations (toolkit produces the list). readListByKeys + readOrderedListByKeys → readByKeys (always ordered, length-preserving — undefined at missing positions per the D2 fix). deleteListByKeys → deleteByKeys. writeList → writeItems. Old names remain as deprecated aliases with a one-time console.warn; removed in a future minor. File renames: read-ordered-list-by-keys.js → read-by-keys.js (callers switch); delete-list-by-keys.js → delete-by-keys.js."
     },
     {
-      "id": 680,
+      "id": 686,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "D2 — length-preserving bulk reads",
@@ -5455,7 +5503,7 @@
       "text": "getByKeys and the wire -by-names endpoint no longer silently drop missing items. Result array is length-aligned with the input keys: result[i] === undefined at missing positions. Callers who want a compact array call .filter(Boolean) themselves."
     },
     {
-      "id": 681,
+      "id": 687,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New errors",
@@ -5463,7 +5511,7 @@
       "text": "NoIndexForSortField, ConsistentReadOnGSIRejected, BadFilterField, BadFilterOp (root re-exports). ToolkitError base class for instanceof discrimination."
     },
     {
-      "id": 682,
+      "id": 688,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Standing rules pinned this release",
@@ -5471,7 +5519,7 @@
       "text": "Thin SDK-helper — consumes/produces SDK types, same semantics; introduces toolkit concepts only when strictly needed. No client-side list manipulation — don't sort/filter/reshape lists post-read. Refuse with a clear error when the DB can't answer natively. ?sort= without a matching index now throws NoIndexForSortField instead of in-memory sorting. User callbacks throw; toolkit does not wrap — every caller-supplied extension point (hooks, mapFn, sparse.onlyWhen predicate, exampleFromContext, valueTransform) propagates errors unchanged. Caller's error class / message / stack surfaces intact. GIGO: no runtime type-checking of args — TS types are the contract; no typeof !== 'function' guards on mapFn args, etc."
     },
     {
-      "id": 683,
+      "id": 689,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.1.2 — 2026-04-20",
@@ -5479,7 +5527,7 @@
       "text": "Rest-core extractions + streaming body reader. Purely additive; no breaking changes. Framework adapters (koa / express / fetch / lambda) adopted these extractions at their 0.2.0 release the same day."
     },
     {
-      "id": 684,
+      "id": 690,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Rest-core extractions (Tier-A)",
@@ -5487,7 +5535,7 @@
       "text": "Pulled out of the dynamodb-toolkit/handler + dynamodb-toolkit/rest-core internals so framework adapters can share them: buildListOptions(query) — constructs the ListOptions bag from parsed query state (offset/limit/sort/filter/fields). resolveSort(sortField, options) — maps ?sort= to the resolved index / descending flag. stripMount(path, mountPath) — trailing-slash-safe mount-point stripping. coerceStringQuery(raw) — null-prototype accumulator coercing multi-value query shapes to a flat {k: string | string[]} map. validateWriteBody(body) — gates POST / / PUT /:key / PATCH /:key on object-shaped bodies. Returns 400 BadBody on null, arrays, or primitives. Previously those bodies were silently spread ({...null, ...key} → key-only row)."
     },
     {
-      "id": 685,
+      "id": 691,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Handler",
@@ -5495,7 +5543,7 @@
       "text": "readJsonBody(req, {maxBodyBytes, destroy?}) — streaming TextDecoder per chunk; peak memory ≈ 1× body size (was 3× with the Buffer-concat path). Partial UTF-8 codepoints across chunk boundaries handled by the streaming decoder. matchRoute HEAD → GET auto-promote — HEAD /key now matches the GET /key route (unless a dedicated HEAD handler is registered). Body-always-parsed invariant — PUT /-clone / PUT /-move always receive the parsed body in exampleFromContext, even when the body is empty. Byte-accurate maxBodyBytes — limit applied to raw bytes, not character count."
     },
     {
-      "id": 686,
+      "id": 692,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Security (continued from 3.1.1)",
@@ -5503,7 +5551,7 @@
       "text": "Three CodeQL alerts cleared (workflow permissions, two ReDoS candidates)."
     },
     {
-      "id": 687,
+      "id": 693,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.1.1 — 2026-04-19",
@@ -5511,7 +5559,7 @@
       "text": "Security + correctness hardening sweep. Full module-by-module audit — 19 bug fixes + 9 defensive improvements. All changes are either bug fixes restoring the documented / intended contract, or additive opt-in options with sensible defaults — so this is a patch release."
     },
     {
-      "id": 688,
+      "id": 694,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Security",
@@ -5519,7 +5567,7 @@
       "text": "Prototype pollution guards (4 vectors closed): paths/getPath no longer reads through the prototype chain. getPath({}, 'toString') now returns defaultValue instead of Function.prototype.toString. paths/setPath / paths/deletePath refuse to walk or write through proto / constructor / prototype segments. rest-core/parsePatch uses a null-prototype accumulator — a PATCH body containing \"proto\" no longer reassigns the patch's prototype. mass/readOrderedListByKeys uses Object.create(null) accumulators — a record with partition-key value 'proto' no longer pollutes Object.prototype globally. DoS-on-self vectors closed (3): batchWrite / batchGet cap at 8 retry attempts (was infinite loop on persistent throttling). handler rejects bodies larger than 1 MB with HTTP 413 PayloadTooLarge (was unbounded memory accumulation). parsePaging caps ?offset= at 100 000 by default (was unbounded — ?offset=1e15 could DoS via astronomical skip-page calls). AWS-aligned retry backoff: backoff() default per-retry cap is now 20 s (was undocumented 60 s with infinite retries). Matches AWS SDK v3 default and AWS DynamoDB retry guidance (\"stop around one minute\"). With MAXATTEMPTS = 8, worst-case total wait is 43 s."
     },
     {
-      "id": 689,
+      "id": 695,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Correctness",
@@ -5527,7 +5575,7 @@
       "text": "Adapter.moveByKeys and mass/moveList now pair put + delete per item. Previously, a falsy mapFn return could drop the put but leave the delete in flight — silent data loss. Now both legs drop together. Adapter constructor rejects non-array keyFields. new Adapter({..., keyFields: 'name'}) previously silently produced broken queries (attribute alias 'n'); now throws. applyBatch / applyTransaction throw on unknown action values (were silently dropped — caused phantom \"processed\" counts and missing writes). buildUpdate throws on unknown arrayOp.op values (typos like 'increment' were silently dropped, producing partial UpdateExpressions). buildUpdate guards options.delete and options.arrayOps with Array.isArray (string input no longer iterates characters). applyBatch total counts only items actually added to the batch (was inflating the count with dropped items). normalizeFields(',,,') now returns null instead of [] (restores the \"no fields requested → project everything\" contract). applyPatch(o, null) returns o unchanged instead of crashing on Object.keys(null). applyPatch options.delete now gated with Array.isArray. cloneParams(null) returns a fresh clone instead of crashing. handler strips leading // from req.url so GET //evil.com/path cannot pivot the URL's origin; sanitizes the Host header to prevent crashes on malformed headers. handler 405 error body no longer echoes url.pathname (minor information disclosure removed)."
     },
     {
-      "id": 690,
+      "id": 696,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Additive options (opt-in, sensible defaults)",
@@ -5535,7 +5583,7 @@
       "text": "createHandler(adapter, {maxBodyBytes}) — HTTP body-size cap. Default 1 MB. parseFields(input, {maxItems}) — output-length cap. Default 1000. parseNames(input, {maxItems}) — output-length cap. Default 1000. parseFilter(input, {maxLength}) — query-string length cap. Default 1024. parsePaging(input, {maxOffset}) — offset ceiling. Default 100 000. defaultPolicy.maxOffset added (same default)."
     },
     {
-      "id": 691,
+      "id": 697,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Behavior changes to be aware of (all fix footguns)",
@@ -5543,7 +5591,7 @@
       "text": "Change Before After ----------------------------------------------------- ----------------------------- --------------------- backoff() default cap undocumented 60 s 20 s batchWrite / batchGet attempts infinite retry 8 (throws after) Unknown action in applyBatch / applyTransaction silent drop throws Unknown arrayOp.op in buildUpdate silent drop throws Adapter with non-array keyFields silently accepted (broken) throws Handler request body > 1 MB unbounded 413 PayloadTooLarge ?offset= on list routes unbounded capped at 100 000 getPath({}, 'toString') Function.prototype.toString defaultValue See the per-page wiki updates (REST core, HTTP handler, Batch and transactions, Mass operations) for the detailed surface."
     },
     {
-      "id": 692,
+      "id": 698,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.1.0 — 2026-04-18",
@@ -5551,7 +5599,7 @@
       "text": "Additive features. No breaking changes. returnFailedItem option on post / put / patch / delete and their make batch builders. Sets ReturnValuesOnConditionCheckFailure: 'ALLOLD'; the thrown ConditionalCheckFailedException carries the colliding item on its Item field (or the matching CancellationReason.Item inside a transaction). {options: ...} sentinel for applyTransaction — position-independent descriptor carrying transaction-level knobs: clientRequestToken (idempotency), returnConsumedCapacity, returnItemCollectionMetrics. explainTransactionCancellation(err, ...descriptors) in /batch. Maps TransactionCanceledException.CancellationReasons back to the input descriptors and returns {failures, message} | null. Paired with returnFailedItem to surface the colliding item in one call. Cross-runtime test matrix — Node, Deno, Bun (npm test, npm run test:deno, npm run test:bun). CJS smoke test + TypeScript smoke test wired into the suite. LICENSE file shipped (BSD-3-Clause). llms.txt + llms-full.txt included in the npm tarball. CI lint step re-enabled (.github/dependabot.yml in .prettierignore). Three CodeQL alerts cleared (workflow permissions, two ReDoS candidates). Typed .d.ts sidecars updated throughout. See Adapter: CRUD methods, Batch and transactions, and Compatibility for the detailed coverage."
     },
     {
-      "id": 693,
+      "id": 699,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.0.0 — 2026-04-16",
@@ -5559,7 +5607,7 @@
       "text": "Green-field rewrite on AWS SDK v3. Not a drop-in upgrade from v2. v2 consumers stay on dynamodb-toolkit@2.3.0. The v3 line is the actively-developed branch. Highlights: AWS SDK v3 (@aws-sdk/client-dynamodb + @aws-sdk/lib-dynamodb) peer deps, replacing v2's aws-sdk. ESM-only, \"type\": \"module\", hand-written .d.ts sidecars next to every .js. No build step. One data format — plain JS via lib-dynamodb middleware. The v2 Raw / DbRaw pair collapsed into a single Raw bypass marker. Options bags everywhere: put(item, {force: true}) instead of put(item, true); patch(key, patch, {delete, separator, arrayOps, conditions}). Hooks renamed: prepareListParams → prepareListInput, updateParams → updateInput. Hooks bag (options.hooks) is the canonical extension point. Patch wire format: delete / separator (single underscore); configurable via policy.metaPrefix. REST split: dynamodb-toolkit/rest-core is framework-agnostic; dynamodb-toolkit/handler is the node:http adapter. Koa / Express / Hono / Fetch / Lambda adapters live in separate packages. Transaction auto-upgrade: single-op CRUD automatically upgrades to TransactWriteItems when checkConsistency returns extra descriptors. Indirect-index second-hop for sparse GSIs with key-only projection. Dropped: makeClient, getProfileName, specialTypes, converter, converterOptions — use @aws-sdk/credential-providers directly. See Migration: v2 to v3 and SDK v2 to v3 cheat sheet."
     },
     {
-      "id": 694,
+      "id": 700,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "v2.x and earlier",
@@ -5567,7 +5615,7 @@
       "text": "The v2 documentation snapshot lives at the v2.3-docs git tag of this wiki repo. The v2 source code remains on npm as dynamodb-toolkit@2.3.0 and on GitHub at the matching git tag."
     },
     {
-      "id": 695,
+      "id": 701,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "SDK v2 → v3 cheat sheet",
@@ -5575,7 +5623,7 @@
       "text": "The toolkit's v3 release coincides with the AWS SDK v2 → v3 migration. This page covers the SDK-level changes most consumers hit when upgrading. AWS's official guide has the canonical reference; this is the toolkit-flavored summary."
     },
     {
-      "id": 696,
+      "id": 702,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Imports",
@@ -5583,7 +5631,7 @@
       "text": "v2 v3 --------------------------------------- ------------------------------------------------------------------------------------------ require('aws-sdk') (one mega-package) @aws-sdk/client- per service + @aws-sdk/lib- for high-level wrappers AWS.DynamoDB import {DynamoDBClient} from '@aws-sdk/client-dynamodb' AWS.DynamoDB.DocumentClient import {DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb' AWS.DynamoDB.Converter import {marshall, unmarshall} from '@aws-sdk/util-dynamodb' Tree-shakable: only the Commands you import end up in your bundle."
     },
     {
-      "id": 697,
+      "id": 703,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Client construction",
@@ -5591,7 +5639,7 @@
       "text": "// v2 const AWS = require('aws-sdk'); AWS.config.update({region: 'us-east-1'}); const client = new AWS.DynamoDB.DocumentClient(); // v3 import {DynamoDBClient} from '@aws-sdk/client-dynamodb'; import {DynamoDBDocumentClient} from '@aws-sdk/lib-dynamodb'; const baseClient = new DynamoDBClient({region: 'us-east-1'}); const client = DynamoDBDocumentClient.from(baseClient, { marshallOptions: {removeUndefinedValues: true}, unmarshallOptions: {wrapNumbers: false} }); Region is passed at construction (no global AWS.config). Marshall options replace convertEmptyValues / convertClassInstanceToMap from v2."
     },
     {
-      "id": 698,
+      "id": 704,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Commands replace methods",
@@ -5599,7 +5647,7 @@
       "text": "// v2 client.get({TableName, Key}, (err, data) => ...); const data = await client.get({TableName, Key}).promise(); // v3 import {GetCommand} from '@aws-sdk/lib-dynamodb'; const data = await client.send(new GetCommand({TableName, Key})); Every operation is a Command class. client.send(command) always returns a Promise. .promise() is gone. DynamoDB Command class names from @aws-sdk/lib-dynamodb: GetCommand, PutCommand, UpdateCommand, DeleteCommand, QueryCommand, ScanCommand, BatchGetCommand, BatchWriteCommand, TransactGetCommand, TransactWriteCommand."
     },
     {
-      "id": 699,
+      "id": 705,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Paginators",
@@ -5607,7 +5655,7 @@
       "text": "// v2 — manual loop let lastKey; do { const data = await client.scan({...params, ExclusiveStartKey: lastKey}).promise(); process(data.Items); lastKey = data.LastEvaluatedKey; } while (lastKey); // v3 — built-in async iterator import {paginateScan} from '@aws-sdk/lib-dynamodb'; for await (const page of paginateScan({client}, params)) { process(page.Items); } The toolkit's iterateList / iterateItems provide an equivalent ergonomic surface that works against Query and Scan uniformly — see Mass operations. Note: SDK paginators do not resubmit UnprocessedKeys / UnprocessedItems and they don't help with Limit-vs-FilterExpression short-page semantics. The toolkit's applyBatch / getBatch / paginateList handle those."
     },
     {
-      "id": 700,
+      "id": 706,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Credential providers",
@@ -5615,7 +5663,7 @@
       "text": "// v2 — implicit config; or AWS.SharedIniFileCredentials AWS.config.credentials = new AWS.SharedIniFileCredentials({profile: 'staging'}); // v3 — explicit on the client import {fromIni, fromNodeProviderChain} from '@aws-sdk/credential-providers'; const client = new DynamoDBClient({ region: 'us-east-1', credentials: fromIni({profile: 'staging'}) }); fromNodeProviderChain() is the default chain (env vars → SSO → profile → EC2 metadata → ECS task role)."
     },
     {
-      "id": 701,
+      "id": 707,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Marshalling",
@@ -5623,7 +5671,7 @@
       "text": "@aws-sdk/lib-dynamodb middleware handles plain JS ↔ DynamoDB AttributeValues automatically — same idea as v2's DocumentClient. v2 quirk v3 behavior -------------------------------------------- ------------------------------------------------------------------------------------------------------ Empty strings: rejected by default Allowed (DynamoDB has accepted them since 2020) undefined values: silently dropped Throws unless marshallOptions.removeUndefinedValues: true Numbers > Number.MAXSAFEINTEGER: lossy Set unmarshallOptions.wrapNumbers: true to get NumberValue instances BigInt: not supported by Converter Round-trips as BigInt (note: JSON.stringify breaks on BigInt without a custom replacer) Sets via client.createSet([...]) Pass new Set([...]) — type detected from element types (strings → SS, numbers → NS, Uint8Array → BS) Binary sets had marshalling bugs in early v3 Cover round-trips of new Set([Uint8Array.of(...)]) in your tests The toolkit's Adapter requires a DynamoDBDocumentClient — you control marshall behavior at construction time."
     },
     {
-      "id": 702,
+      "id": 708,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Errors",
@@ -5631,7 +5679,7 @@
       "text": "v3 errors have a name field (the AWS error code) and a $metadata object with the response status: try { await adapter.put(item); } catch (err) { console.error(err.name); // e.g. 'ConditionalCheckFailedException' console.error(err.$metadata.httpStatusCode); // e.g. 400 } The toolkit's REST handler maps error names to HTTP statuses via mapErrorStatus — see REST core."
     },
     {
-      "id": 703,
+      "id": 709,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "Removed v2 features",
@@ -5639,7 +5687,7 @@
       "text": "AWS.config global — no replacement; pass options per client. 'success'/'error' event emitters — Promises only. service.makeRequest() — no v3 equivalent; use Commands. AWS.util — internal v2 utility module; no v3 equivalent."
     },
     {
-      "id": 704,
+      "id": 710,
       "page": "SDK-v2-to-v3-cheat-sheet",
       "title": "SDK v2 → v3 cheat sheet",
       "heading": "What the toolkit handles for you",
@@ -5647,7 +5695,7 @@
       "text": "BatchWriteItem / BatchGetItem chunking + UnprocessedItems retry → applyBatch / getBatch. TransactWriteItems action ceiling check → applyTransaction. Limit-vs-FilterExpression short-page accumulation → paginateList. BatchGetItem order preservation → readOrderedListByKeys. Sparse-GSI second-hop reads → Adapter.indirectIndices. Patch builder + atomic array ops → expressions/buildUpdate. These are not in the SDK. If you bypass the toolkit you'll need to build them yourself."
     },
     {
-      "id": 705,
+      "id": 711,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "URL schema design",
@@ -5655,7 +5703,7 @@
       "text": "How to shape the URLs in front of a DynamoDB-backed API. The toolkit ships one canonical scheme (the HTTP handler's route pack); this page explains the design behind it, two other schemes worth building when it doesn't fit, and the rules that hold across all three. The toolkit philosophy applies: these are options, not mandates — the REST layer is composable parsers + builders, so any scheme can reuse the parts."
     },
     {
-      "id": 706,
+      "id": 712,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Ground rules (scheme-independent)",
@@ -5663,7 +5711,7 @@
       "text": "Operations must never collide with keys. Any URL scheme that mixes \"names of things\" with \"names of operations\" in the same path position needs a namespacing rule. The toolkit's answer is the method prefix: /-clone can't collide with a key /Tatooine because keys are sanitized to never start with - (policy.methodPrefix, configurable). If your scheme uses meta-markers (--cars), the same rule applies: the marker alphabet must be outside the legal value alphabet. Two set-selection idioms, keep both. Query-derived sets (GET /?eq-status=open&sort=-createdAt) compose filtering, sorting, projection, and paging in one request. Enumerated sets (GET /-by-keys?keys=A,B,C) fetch a caller-known selection, order-preserving with null at misses. They are different questions — don't force one through the other. Casing: kebab-case for paths and multi-word query params (/-by-keys, max-items), camelCase for envelope keys (processed, cursor). Pick once, hold the line. Versioning is the app's concern. The toolkit deliberately ships no /v1/ convention; mount the adapter under whatever prefix your versioning policy wants (mountPath on fetch/lambda, router mounts on Express/Koa). Guard the destructive defaults. A mass route whose unscoped form is catastrophic should refuse to default into it — the shipped pack returns 400 UnscopedMassDelete for a bare DELETE / unless ?confirm=true or a scope (filter, search, tenant example) is present."
     },
     {
-      "id": 707,
+      "id": 713,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Scheme 1 — flat collection + method prefix (the shipped pack)",
@@ -5671,7 +5719,7 @@
       "text": "One collection root, keys as single segments, operations under the - prefix at both levels: GET / list (offset or ?cursor paging; ?format=jsonl) POST / create GET /:key read PUT /:key replace PATCH /:key partial DELETE /:key delete one PATCH /?eq-status=stale patch the filtered set (guarded when unscoped) DELETE /?eq-status=stale delete the filtered set (guarded when unscoped) GET /-by-keys?keys=A,B enumerated bulk read PUT /-load bulk insert (array body) PUT /-clone /-move mass copy / rename of a filtered set PUT /:key/-clone copy one Why it works: one operation vocabulary on every collection (a UI table component learns it once), the - prefix keeps the key namespace clean, and every list knob is a composable query param — filter grammar ( - =), sort, fields, paging (offset/limit or cursor), search. It's deliberately flat: the key is one URL segment, even for composite keys (see keyFromPath below). Use it when: your resources are one logical collection per adapter and clients are UIs or services that benefit from uniformity. It's the zero-design-work option — mount and go. import {createFetchAdapter} from 'dynamodb-toolkit/fetch'; export default {fetch: createFetchAdapter(adapter, {mountPath: '/api/rentals'})};"
     },
     {
-      "id": 708,
+      "id": 714,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Scheme 2 — composite key in one segment",
@@ -5679,7 +5727,7 @@
       "text": "The flat pack with a delimiter inside the key segment — the smallest step up for hierarchical data: GET /TX:Dallas%20Rental:1FTEW1E53PKE00001 keyFromPath owns the split (and the validation — thrown errors with a status map straight onto the wire): const keyFromPath = (raw, adp) => { const parts = raw.split(':'); if (!parts[0]) throw Object.assign(new Error('empty key'), {status: 400, code: 'BadKey'}); const key = {}; adp.keyFields.forEach((f, i) => { if (parts[i] !== undefined && parts[i] !== '') key[f.name] = parts[i]; }); return key; }; Pick a delimiter that's URL-safe and outside the value alphabet: : and | survive without encoding in a path segment; / fights the router; , fights ?keys= parsing. Partial keys (fewer segments) address higher tiers — /TX:Dallas%20Rental is the facility record — which keeps the whole hierarchy addressable without any new routes. Use it when: composite keys, but you want to keep the uniform route pack and its wire contract untouched."
     },
     {
-      "id": 709,
+      "id": 715,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Scheme 3 — hierarchical paths + meta-markers",
@@ -5687,7 +5735,7 @@
       "text": "URLs that mirror the hierarchy, with meta-markers naming the dependent sets: GET /TX the state record GET /TX/Dallas%20Rental the facility record GET /TX/--facilities all facilities in Texas (paginated) GET /TX/Dallas%20Rental/--cars all cars at the facility DELETE /TX the state AND everything under it (cascade) DELETE /TX/--cars all cars in Texas, facilities kept This is the most legible scheme for deeply hierarchical domains — the URL is the subtree address, and mutating verbs on non-leaf URLs upgrade naturally to cascade operations. It is also the most design work: the toolkit doesn't ship it as a pack. Build it from plain framework routes over the Adapter + rest-core parts — the Plain Express routes page shows the approach; getListUnder, buildKey, deleteAllUnder, and parsePaging/buildEnvelope do the heavy lifting per route. Rules that keep it sound: The marker prefix (-- above) must be illegal in every value at every tier — sanitize on write, reject on parse. If a legal name could start with --, pick another prefix; the marker vocabulary is yours (localize it if your team writes French). Every tier needs an explicit decision about verbs on non-leaf URLs: does DELETE /TX cascade or 409? Whichever you pick, make it uniform across tiers and document it — surprise cascades are the worst API bug. Branching hierarchies fit: /:state/:facility/cars/:vin and /:state/:facility/boats/:vin — the static segment (cars) plays the same namespacing role as a marker. Use it when: the hierarchy is the product (admin consoles, file-system-like domains) and you can afford per-tier route code."
     },
     {
-      "id": 710,
+      "id": 716,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Choosing",
@@ -5695,7 +5743,7 @@
       "text": "Situation Scheme -------------------------------------------------- ---------------------------------- One collection per adapter, uniform clients 1 — shipped pack, zero design work Composite keys, standard wire contract 2 — pack + keyFromPath delimiter Deep hierarchy, subtree operations are the product 3 — hierarchical paths + markers They compose: a hierarchical admin API (scheme 3) can mount the shipped pack (scheme 1) one level down for each leaf collection, and the enumerated-set routes (/-by-keys) are worth keeping in any scheme — they answer a question path shapes can't."
     },
     {
-      "id": 711,
+      "id": 717,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "The scale seam",
@@ -5703,7 +5751,7 @@
       "text": "Enumerated sets travel in the URL (?keys=A,B,C…), which caps around 2k characters in practice — hundreds of keys, not thousands. Beyond that the current answer is the array body (DELETE /-by-keys accepts one). A saved server-side selection referenced by id (?selection= ) is the scalable design; it implies server-side state, which is why the toolkit doesn't ship it — if you build one, keep the selection immutable and expirable, and the rest of the route pack composes with it unchanged."
     },
     {
-      "id": 712,
+      "id": 718,
       "page": "URL-schema-design",
       "title": "URL schema design",
       "heading": "Related",

@@ -64,11 +64,11 @@ const partial = await adapter.getListByParams(
 
 This is useful when you only need to know which items match (not their full content) — one hop, much faster. Common uses: existence checks, "give me the keys so I can delete them", cardinality counts where you'd also pass `{needTotal: false, fields: keyFields}`.
 
-The `ignoreIndirection` option is available on every read method that honors indirect indices: `getList`, `getListByParams`, `getPage`, `getPageByParams`, and `getByIndex`.
+The `ignoreIndirection` option is available on every read method that honors indirect indices: `getList`, `getListUnder`, `getListByParams`, `getPage`, `getPageByParams`, the `iterateList*` generators, and `getByIndex`.
 
 ## Mass writes through an index
 
-`cloneListByParams`, `moveListByParams`, and `editListByParams` need whole items. Through a declared index that doesn't project every attribute, they read the keys from the index and the items from the base table, with one `BatchGetItem` call for each 100 entries. This applies to a `'keys-only'` projection and to a list of attributes, with or without `indirect: true`. An entry whose item is gone from the base table is skipped.
+`cloneListByParams`, `moveListByParams`, `editListByParams`, and `patchListByParams` read whole items. Through a declared index that doesn't project every attribute, they read the keys from the index and the items from the base table, with one `BatchGetItem` call for each 100 entries. This applies to a `'keys-only'` projection and to a list of attributes, with or without `indirect: true`. An entry whose item is gone from the base table is skipped.
 
 `deleteListByParams` uses only the keys, so it makes no second read.
 

@@ -2,6 +2,51 @@
 
 Reverse-chronological. Links to the [npm version history](https://www.npmjs.com/package/dynamodb-toolkit?activeTab=versions) and this repo's [git tags](https://github.com/uhop/dynamodb-toolkit/tags).
 
+## 3.10.0 — 2026-12-18
+
+A safety round for mass operations, `edit`, and the REST layer, followed by HTTP conformance and iterators over whole lists. **Upgrade if you serve `DELETE /`, `PUT /-move`, or `PUT /-clone`, or if you call `edit` or `editListByParams` with `allowKeyChange`:** earlier versions can delete or truncate the wrong rows. A change that existing code can notice is marked **Breaking**.
+
+### Data-loss fixes
+
+- **The mass routes keep to their filters.** From 3.6.1 through 3.9.0, `DELETE /`, `PUT /-move`, and `PUT /-clone` ignored the filter and the search in the URL, so `DELETE /?eq-status=stale` deleted every row. They now touch the rows that `GET /` lists with the same parameters. A filter that isn't allowed, or a search that covers no searchable field, refuses the request before anything is read.
+- **The `*ListByParams` mass methods take `filter`, `search`, `fields`, and `caseSensitive`** (`MassListOptions`), with the same scope. A search that adds no condition throws with `code: 'BadSearch'`, because the operation would run on every row.
+- **Mass writes through an index keep whole rows.** Through an index that doesn't project every attribute, `cloneListByParams`, `moveListByParams`, and `editListByParams` wrote back only what the index holds. They now read the rows from the base table. Declare every partial index in `indices`: the Adapter can't tell that an undeclared one is partial. See [Mass writes through an index](Adapter：-Indirect-indices#mass-writes-through-an-index).
+- **An edit that becomes a move takes the right row, whole.** With `allowKeyChange`, from 3.6.0 through 3.9.0, `editListByParams` on composite keys deleted the parent of the row and left the row in place. `edit` with `readFields` dropped the other fields from the copy, and a change made between the two reads was lost. The move now reads the whole row again and runs `mapFn` on it, so `mapFn` runs twice.
+- **`patch` and `edit` don't bring back a deleted item.** With `versionField`, a `patch` at an `expectedVersion`, or an `edit`, created a partial row when the item was gone. **Breaking:** both now throw `ConditionalCheckFailedException`. Use `put` to create the item again.
+- **`edit` works on more rows.** With `versionField`, it failed on an item written before the field was declared, and when `readFields` left the version out.
+- **`edit` and `editListByParams` apply their `conditions`,** which were documented and ignored. **Breaking:** an edit whose conditions fail throws, and a listed row is counted as `skipped`, or lands in `conflicts` with `versionField`. `move` takes `conditions` on its source too.
+
+### New
+
+- **Iterators over whole lists.** `adapter.iterateList`, `iterateListUnder`, and `iterateListByParams` are async generators of revived items. They read each page as the loop consumes it, and leaving the loop stops the reads. See [Pagination](Pagination).
+- **Conditional requests.** With `versionField` declared, an item's version is its `ETag`. `If-None-Match` on `GET /:key` answers 304. `If-Match` on `PUT`, `PATCH`, or `DELETE /:key` answers `412 PreconditionFailed` when the item changed or is gone. `PUT /:key` with `If-None-Match: *` only creates, with or without `versionField`. See [Conditional requests](HTTP-handler#conditional-requests).
+- **Bulk patch.** `adapter.patchListByParams(params, patch, options?)` sends the update of `patch` to each listed row, so `arrayOps` stay atomic. Over HTTP it is `PATCH /` with a filter or a search. An unscoped request needs `?confirm=true`, and a patch that changes nothing is `400 BadPatch`. **The route is live in every mounted adapter after the upgrade, so check that your authorization covers it.**
+- **`OPTIONS` and `Allow`.** `OPTIONS` on a route answers 204 with the route's methods in `Allow`, where it answered 405, and a 405 carries the same header. CORS headers stay with your app.
+- **`post` takes `params`,** and TypeScript accepts `asOf` on the list methods. The package exports the option types `PostOptions`, `EditOptions`, `MassListOptions`, `ListByParamsOptions`, `IterateOptions`, `IterateByParamsOptions`, `CloneAllUnderOptions`, and `MoveAllUnderOptions`.
+
+### HTTP behavior
+
+- **Breaking: a malformed request gets a 4xx with a `code`.** Refused filters and sorts, unknown `?fields=` wildcards, malformed keys, and reserved fields answered 500. The `node:http` handler wrote a body of `null`, an array, or a string, and answered 204. Incomplete `_arrayOps` entries reached DynamoDB, and an `index` sent as text went into the update expression, where it could remove other attributes. For the codes, see [Error mapping](HTTP-handler#error-mapping).
+- **Breaking: `_delete` and `_arrayOps` can't reach managed fields.** With `technicalPrefix` declared, a path that starts with the prefix is `422 ReservedField`, in `adapter.patch` too. A `raw()` patch can still change them.
+- **Breaking: a sort needs one partition.** DynamoDB orders the rows of one partition, and a sort with no partition key fixed ran a Scan that ignored the order. It is now `422 SortWithoutPartitionKey`, in `getList` and `getPage` too. Fix the key with an `eq` filter or in `prepareListInput`. When several indexes sort by the field, the one whose partition key is fixed wins.
+- **Breaking: a Query refuses a filter on a key attribute that DynamoDB can't take** with `422 BadFilterCombination`. `ge` with `le` on the sort key becomes one `BETWEEN`. A Scan filters by all of them, and `params.filterFallbacks` lists the sort-key clauses that it filters by.
+- **`?sort=` needs no `sortableIndices` in the Express, Koa, Fetch, and Lambda adapters.** The default is the sort key of every declared index, as in the `node:http` handler. Before, the four adapters refused every sort without the map. To allow none, pass `{}`.
+- **A 404 for a missing item has a body,** `{code: 'NotFound', message}`. A `policy.statusCodes.miss` under 400 still answers with no body.
+- **Breaking: the `failed` and `conflicts` entries of a mass response leave out `sdkError`,** which carried request IDs and other internals of the AWS SDK. The Adapter methods still return it.
+
+### Options and search
+
+- **`descending` and `keysOnly` work in every list method.** `getListByParams`, `getListUnder`, and `getPageByParams` ignored them. **Breaking** if you pass them today: the results change. `keysOnly` also wins over `fields` in `getList`, as documented.
+- **`params` reaches the write** in `clone` without `force` and in a sequential `deleteByKeys`. A `ConditionExpression` in the `params` of `clone`, `move`, or `edit` goes to the write alone. DynamoDB refused the read that carried it.
+- **A search mirror goes with its field.** A patch that deletes a `searchable` field, or sets it to `null`, removes the mirror, so a search doesn't find the old value.
+- **Breaking for typings:** options that did nothing are gone from the types. They are `prefix` of `ListOptions`, `reviveItems` of `clone` and `move`, and `sort` and `useIndex` of the methods that take finished `params`, where `params.IndexName` chooses the index.
+
+### Internal
+
+- The `node:http` handler is a port over `src/http/engine.js`, like the framework adapters, and the routes are in one table. A change to a route lands once and is tested through all five.
+- Every module in `src/` has a type sidecar, and a test checks it. Dev dependencies updated. A test run that dies takes its DynamoDB Local container with it.
+- The finished design documents left the repository. They are [in the history](https://github.com/uhop/dynamodb-toolkit/tree/7e72ccf5bb2f0545e6bb33dacbd8218e6a33d4de/dev-docs).
+
 ## 3.9.0 — 2026-12-08
 
 A correctness round driven by the toolkit's first production consumer, plus one new read, `getByIndex`. Several fixes change behavior that existing code may rely on: each is marked **Breaking**, and none needs code changes beyond what the bullet names.
