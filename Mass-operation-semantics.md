@@ -77,7 +77,7 @@ export const handler = async event => {
 
 Feed `cursor` back through your loop mechanism of choice — Step Functions `Choice` state, SQS self-enqueue, EventBridge retry — until it comes back absent. Progress metrics fall out of the envelope (`processed` per tick); the buckets are your alerting surface.
 
-**The same loop works over HTTP.** The mass routes accept `?max-items=` and `?resume=`, and return the full envelope (optional buckets appear only when non-empty):
+**The same loop works over HTTP.** The mass routes accept `?max-items=` and `?resume=`, and return the full envelope (optional buckets appear only when non-empty, and their entries leave out `sdkError`):
 
 ```
 DELETE /vehicles/?eq-status=retired&max-items=2000

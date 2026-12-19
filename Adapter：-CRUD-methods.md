@@ -323,7 +323,7 @@ patchListByParams(
 
 Resumable `patch` of every item matching `params`. Each item gets the same `UpdateItem`, so `arrayOps` stay atomic. Use `editListByParams` when the change depends on the item.
 
-- A patch that `patch` would refuse throws before anything is read.
+- A patch that `patch` would refuse throws before anything is read. So does a patch that changes nothing, with `code: 'BadPatch'`.
 - An item deleted after the read counts as `skipped`. With `versionField` declared, an item changed or deleted after the read lands in `conflicts`.
 - `append`, `prepend`, and `add` aren't idempotent. If a run stops with a `cursor`, continue from it instead of starting again.
 

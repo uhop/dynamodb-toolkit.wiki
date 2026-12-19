@@ -45,11 +45,11 @@ When no item has the key, the 404 carries the [error envelope](REST-core) with `
 
 **Unscoped-delete guard.** `DELETE /` with no scoping — no filter, no search, and an empty `exampleFromContext` — is rejected with `400 UnscopedMassDelete` unless the request carries `?confirm=true`. Disable via `policy.confirmMassDelete: false`. An unscoped `PATCH /` is refused the same way, with `400 UnscopedMassPatch`, and no policy turns that off.
 
-**Bulk patch.** `PATCH /` sends each matching row the update that `PATCH /:key` sends, `_delete` and `_arrayOps` included, so a counter stays atomic. A body that `PATCH /:key` refuses is refused before anything is read. `append`, `prepend`, and `add` aren't idempotent: if a run stops with a `cursor`, resume from it instead of starting again.
+**Bulk patch.** `PATCH /` sends each matching row the update that `PATCH /:key` sends, `_delete` and `_arrayOps` included, so a counter stays atomic. A body that `PATCH /:key` refuses is refused before anything is read, and so is one that changes nothing, such as `{}` or a body with the key fields alone. `append`, `prepend`, and `add` aren't idempotent: if a run stops with a `cursor`, resume from it instead of starting again.
 
 **Scope of the mass routes.** A filter or a search on `PATCH /`, `DELETE /`, `PUT /-clone`, or `PUT /-move` limits the operation to the rows that `GET /` lists with the same parameters. A request that can't be scoped is refused before anything is read: a filter outside `filterable` with `BadFilterField` or `BadFilterOp`, and a search that is blank or covers no searchable field with `400 BadSearch`.
 
-**Resumable mass ops on the wire.** The mass routes (`PATCH /`, `DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`.
+**Resumable mass ops on the wire.** The mass routes (`PATCH /`, `DELETE /`, `PUT /-clone`, `PUT /-move`) accept `?max-items=N` (soft per-request cap, page-boundary enforced) and `?resume=<token>` (the `cursor` from a prior response). The optional mass-result keys (`skipped` / `failed` / `conflicts` / `cursor`) appear only when non-empty — a clean run still answers `{processed: N}`. An entry of `failed` or `conflicts` has the `key`, the `reason`, and any `details`; the AWS SDK's error stays on the server.
 
 ## Conditional requests
 
@@ -135,28 +135,28 @@ Unhandled errors flow through the policy's `mapErrorStatus` and `errorBody`. Def
 
 A request that the client got wrong is answered with a 4xx status and one of these codes:
 
-| Code                          | Status | Cause                                                                                 |
-| ----------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `BadBody`                     | 400    | The body of `POST /`, `PUT /:key`, or `PATCH /:key` isn't a JSON object.              |
-| `BadJsonBody`                 | 400    | The body isn't valid JSON.                                                            |
-| `BadLoadBody`                 | 400    | The body of `PUT /-load` isn't an array.                                              |
-| `BadPatch`                    | 400    | An entry of `_delete` isn't a path, or an entry of `_arrayOps` is incomplete.         |
-| `BadKey`                      | 400    | The key in the path has a malformed percent-encoding.                                 |
-| `BadFields`                   | 400    | `?fields=` has a wildcard other than `*keys`.                                         |
-| `BadCursor`                   | 400    | `?cursor=` or `?resume=` isn't a token from this API.                                 |
-| `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                             |
-| `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.                |
-| `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                                       |
-| `UnscopedMassPatch`           | 400    | `PATCH /` has no scope and no `?confirm=true`.                                        |
-| `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                          |
-| `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                                   |
-| `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                     |
-| `BadFilterCombination`        | 422    | A Query can't take the filters on a key attribute, such as `gt` with `lt`.            |
-| `NoIndexForSortField`         | 422    | No index sorts by the field.                                                          |
-| `SortWithoutPartitionKey`     | 422    | `?sort=` is used, and nothing fixes the partition key of its index.                   |
-| `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.            |
-| `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`. |
-| `BadVersion`                  | 422    | The body's `versionField` isn't a number.                                             |
+| Code                          | Status | Cause                                                                                                       |
+| ----------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `BadBody`                     | 400    | The body of `POST /`, `PUT /:key`, or `PATCH /:key` isn't a JSON object.                                    |
+| `BadJsonBody`                 | 400    | The body isn't valid JSON.                                                                                  |
+| `BadLoadBody`                 | 400    | The body of `PUT /-load` isn't an array.                                                                    |
+| `BadPatch`                    | 400    | An entry of `_delete` isn't a path, an entry of `_arrayOps` is incomplete, or a bulk patch changes nothing. |
+| `BadKey`                      | 400    | The key in the path has a malformed percent-encoding.                                                       |
+| `BadFields`                   | 400    | `?fields=` has a wildcard other than `*keys`.                                                               |
+| `BadCursor`                   | 400    | `?cursor=` or `?resume=` isn't a token from this API.                                                       |
+| `BadFormat`                   | 400    | `?format=` is neither `json` nor `jsonl`.                                                                   |
+| `BadSearch`                   | 400    | A mass route has a search that is blank or covers no searchable field.                                      |
+| `UnscopedMassDelete`          | 400    | `DELETE /` has no scope and no `?confirm=true`.                                                             |
+| `UnscopedMassPatch`           | 400    | `PATCH /` has no scope and no `?confirm=true`.                                                              |
+| `BadFilterField`              | 422    | A filter names a field outside `filterable`.                                                                |
+| `BadFilterOp`                 | 422    | The filter's operation isn't allowed for the field.                                                         |
+| `BadFilterValue`              | 422    | The filter's value doesn't fit the operation or the field's type.                                           |
+| `BadFilterCombination`        | 422    | A Query can't take the filters on a key attribute, such as `gt` with `lt`.                                  |
+| `NoIndexForSortField`         | 422    | No index sorts by the field.                                                                                |
+| `SortWithoutPartitionKey`     | 422    | `?sort=` is used, and nothing fixes the partition key of its index.                                         |
+| `ConsistentReadOnGSIRejected` | 422    | `?consistent=` is combined with a sort that uses a global secondary index.                                  |
+| `ReservedField`               | 422    | The body, `_delete`, or `_arrayOps` names a field that starts with `technicalPrefix`.                       |
+| `BadVersion`                  | 422    | The body's `versionField` isn't a number.                                                                   |
 
 Four more codes have statuses of their own: `NotFound` (404), `MethodNotAllowed` (405), `PreconditionFailed` (412), and `PayloadTooLarge` (413).
 

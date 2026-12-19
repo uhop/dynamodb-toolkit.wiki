@@ -85,6 +85,8 @@ When the result has no `total` (e.g., `needTotal: false`), the `total` key is om
 
 Wire body for a mass-operation response: `{processed, skipped?, failed?, conflicts?, cursor?}`. Optional keys appear only when non-empty, so a clean run keeps the historical `{processed: N}` shape.
 
+The `sdkError` of an entry in `failed` or `conflicts` is left out, because it carries request IDs and other internals of the AWS SDK. Code that calls the Adapter still gets it.
+
 ### `buildErrorBody(err, options?)`
 
 Default error envelope: `{code, message}`. With `{includeDebug: true}` adds `stack`. With `{errorId}` echoes the supplied ID.
